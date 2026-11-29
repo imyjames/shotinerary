@@ -172,6 +172,8 @@
   // ---------- Share a city with a friend (a one-off copy: no accounts, no server, no live sync) ----------
   const NO_PHOTO = { fullId: null, thumbId: null, noPhoto: true, w: 4, h: 3 };
   const PRIVATE = ["bytes", "sha", "dhash", "suggest", "whenSuggest", "shot"]; // file details that mean nothing on another phone, and your own ticks (they start fresh)
+  // The note that goes with the file, so a friend without the app knows what to do
+  window.shotShareText = (name) => { const link = location.origin + location.pathname.replace(/index\.html$/, ""); return `Here are my ${name} photo spots in Shotinerary.\n1. Open ${link} in Safari. It's free, no sign-up. To keep it, tap Share, then Add to Home Screen.\n2. Save the attached file, then in Shotinerary tap "Open a shared city…" at the bottom of the home page.`; };
   window.shotShareCity = async (cityId, opts = {}) => {
     await ready;
     const c = coll("cities")[cityId]; if (!c) throw new Error("That city isn't here any more.");
@@ -183,7 +185,7 @@
     const file = new File([JSON.stringify(out)], safe(`${name}${out.from ? " from " + out.from : ""} (Shotinerary).json`), { type: "application/json" });
     if (opts.dryRun) return { file, size: file.size, photos: photos.length };
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `${name} in Shotinerary` }); return { shared: true, photos: photos.length }; }
+      try { await navigator.share({ files: [file], title: `${name} in Shotinerary`, text: window.shotShareText(name) }); return { shared: true, photos: photos.length }; }
       catch (e) { if (e && e.name === "AbortError") return { cancelled: true }; }
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
