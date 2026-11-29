@@ -127,6 +127,7 @@ body.selecting { padding-bottom: 120px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sugrow.had { opacity: .45; cursor: default; }
 .sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 14px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
@@ -1393,11 +1394,14 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
       <label class="shrow"><span>Include photos${nPh ? ` (${nPh})` : ""}<small>Turn off to send the spots only, without the pictures.</small></span><input type="checkbox" class="switch" id="shPhotos" role="switch"${nPh ? " checked" : " disabled"}></label>
       <label class="shrow"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
-      <button type="button" class="sheetbtn" id="shGo"><b>Share…</b></button>
-      <div class="sugnote note">It's a copy: changes you make later won't reach them. Share again to send an update.</div>`);
+      <button type="button" class="sheetbtn" id="shGo"></button>
+      <div class="sugnote note" id="shNote"></div>`);
+    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. They open it in Shotinerary." : "Sends a link. They tap it and see your spots straight away, no file needed.") + " It's a copy: changes you make later won't reach them."; };
+    $("shPhotos").onchange = label; label();
     $("shGo").onclick = async () => {
       const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
       const photos = $("shPhotos").checked; $("shGo").disabled = true; $("shGo").textContent = "Getting it ready…";
+      if (!photos && window.shotShareLink) { try { const r = await window.shotShareLink(c.id, from); closeSheet(); if (r.copied) toast("Link copied. Paste it into Messages or WhatsApp."); else if (r.failed) toast("Couldn't share the link."); } catch (e) { closeSheet(); toast("Couldn't share it. " + ((e && e.message) || "")); } return; }
       try { const r = await window.shotShareCity(c.id, { photos, from }); closeSheet(); if (r.downloaded) toast(`Saved ${c.name} as a file. Send it to them by AirDrop, Messages or email.`); else if (r.shared) toast(`Shared ${c.name}.`); }
       catch (e) { closeSheet(); toast("Couldn't share it. " + ((e && e.message) || "")); }
     };
@@ -1408,12 +1412,14 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
     const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
       <button type="button" class="sheetbtn" id="imSep"><b>Keep separate</b><small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
+      ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy link</button>, open Shotinerary, then tap Open a shared city…</div>` : ""}
       ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to my ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
     const go = async (mode) => {
       if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
       try { const r = await window.shotImportCity(d, mode, mine && mine.id); setTimeout(() => { selectCity(r.cityId); toast(mode === "add" ? `Added ${r.added} to your ${mine.name}${r.same ? ` (${r.same} you already had)` : ""}.` : `Added ${d.city.name} from ${who}.`); }, 300); }
       catch (e) { toast("Couldn't add it. " + ((e && e.message) || "")); }
     };
+    if ($("imCopy")) $("imCopy").onclick = async () => { try { await navigator.clipboard.writeText(d.viaLink); toast("Link copied. Now open Shotinerary from your Home Screen."); } catch { toast("Couldn't copy it."); } };
     $("imSep").onclick = () => go("separate"); if ($("imAdd")) $("imAdd").onclick = () => go("add");
   }
   // ---------- Suggest spots: the AI lists a city's best-known photo spots; you tick the ones you want ----------
@@ -1423,9 +1429,6 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     b.innerHTML = `<span>📍 Suggest spots</span><small>Best-known photo spots ›</small>`; b.onclick = () => openSuggest(c); return b;
   }
   // Style: what Jamie likes to shoot (optional), remembered on this phone
-  const SUG_STYLES = ["Architecture", "Interiors", "Skylines", "Street", "Night", "Landscapes"];
-  function sugStyles() { try { return (JSON.parse(localStorage.getItem("shot.sugStyle") || "[]") || []).filter((x) => SUG_STYLES.includes(x)); } catch { return []; } }
-  function setSugStyles(a) { try { localStorage.setItem("shot.sugStyle", JSON.stringify(a)); } catch {} }
   // Their taste: the names and light of places they saved themselves (all cities). Text only, never photos.
   function tasteList() {
     const out = [];
@@ -1438,7 +1441,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   }
   function spotHad(cityId, r) { const k = placeKeys({ spot: r.spot_name, placeName: r.place_name }); return knownPlaces(cityId, "").some((g) => g.items.some((x) => k.some((kk) => placeKeys(x).includes(kk)))); }
   async function askSpots(c, signal) {
-    const s = spotSugs[c.id], styles = sugStyles(), taste = tasteList(), saved = knownPlaces(c.id, "").map((g) => g.title).slice(0, 80), listed = (s.list || []).map((r) => r.spot_name);
+    const s = spotSugs[c.id], want = (s.want || "").trim(), taste = tasteList(), saved = knownPlaces(c.id, "").map((g) => g.title).slice(0, 80), listed = (s.list || []).map((r) => r.spot_name);
     const prompt = [
       "This is for a photography app, not a tour guide. The photographer wants the spots other photographers rate as the best shots in the city, not the top tourist sights.",
       `They are a travel, architecture and fine-art photographer planning to photograph ${c.name}${c.country && normName(c.country) !== normName(c.name) ? ", " + c.country : ""}.`,
@@ -1450,7 +1453,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       "Missing a famous photo spot is the worst mistake. Before you answer, think through what photographers post from this city (architecture, interiors, skyline, street, night) and check that every well-known photo spot is there, including ones tourists often skip.",
       "Quality over quantity: give only the strong ones, best first. A big photo city might have 10 to 15; a smaller city might have only 5 to 8. Never pad the list. They can ask for more later.",
       "For each one, give a specific, real, publicly reachable place to stand (a street corner, bridge, deck, gallery floor, the entrance of a reading room) and what to aim at. For interiors, say where inside to stand. Use real places that exist; never invent one.",
-      styles.length ? `They mostly shoot: ${styles.join(", ")}. Only suggest spots of that kind.` : "",
+      want ? `This time they're looking for: "${want.replace(/"/g, "'")}". Suggest only spots that suit that (it may be a kind of photography, such as weddings or portraits, a subject or a mood). This matters more than their usual taste below.` : "",
       taste.length ? `Places they've saved themselves in their cities, which show their taste: ${taste.map((t) => `"${t}"`).join(", ")}. Put spots like these first, and leave out ones that don't match this taste.` : "",
       listed.length ? `Already suggested, so don't repeat these or the same landmarks seen from the same place: ${[...new Set([...saved, ...listed])].map((t) => `"${t}"`).join(", ")}. Different viewpoints of the same landmark are fine.` : "",
       listed.length ? "They've asked for more, so give the next-best spots, still only real photo spots (fewer is fine)." : "",
@@ -1491,12 +1494,11 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
     if (s.status === "start") {
-      const on = sugStyles();
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>What do you like to shoot? Pick any, or none for everything.</div><div class="sugstyles">${SUG_STYLES.map((x) => `<button type="button" class="chip" aria-pressed="${on.includes(x)}" data-st="${x}">${x}</button>`).join("")}</div>
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow"><input type="text" id="sugWant" placeholder="Looking for something specific? (optional)" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos). Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
-      g.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { const a = sugStyles(), x = b.dataset.st; setSugStyles(a.includes(x) ? a.filter((y) => y !== x) : [...a, x]); renderSugSheet(c); });
-      $("sugGo").onclick = () => runSpots(c, true); return;
+      const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
+      $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}… this takes a minute or two.</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
@@ -1509,7 +1511,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const rows = s.list.map((r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
       return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}<small>${had ? "Already in your list" : esc([L(r.light), r.when].filter(Boolean).join(" · "))}</small>${refLinks(r.place_name || r.spot_name, c.name)}</span></div>`; }).join("");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><div class="sugstyle">${esc(sugStyles().join(", ") || "All styles")} · <button type="button" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Change</button></div>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${s.noWeb ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
+    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><div class="sugstyle">${s.want ? `Looking for: “${esc(s.want)}” · ` : "Looking for something specific? "}<button type="button" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>${s.want ? "Change" : "Search"}</button></div>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${s.noWeb ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add"}</button></div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
       <div class="sugnote note">${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list. Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
@@ -3261,7 +3263,18 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     renderAI();
     $("bkBtn").onclick = async () => { $("bkBtn").disabled = true; try { const r = await window.shotBackup(); if (!r.cancelled) toast(`Backed up ${r.photos} photos. Keep the file in iCloud Drive or on your Mac.`); } catch (e) { toast("Couldn't make the backup. " + ((e && e.message) || "")); } $("bkBtn").disabled = false; showLast(); if (state.view === "home") renderHome(); };
     $("rsBtn").onclick = () => $("rsFile").click();
-    $("shOpen").onclick = () => $("rsFile").click();
+    $("shOpen").onclick = () => actionSheet("Open a shared city", [
+      { label: "Paste a shared link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
+      { label: "Choose a file…", run: () => $("rsFile").click() },
+    ]);
+    const pasteLink = () => { openSheetHtml(`<div class="sheettitle">Paste the link they sent you</div><label class="shrow"><input type="text" id="plIn" placeholder="https://…#share=…" autocomplete="off" autocapitalize="off" autocorrect="off"></label><button type="button" class="sheetbtn" id="plGo"><b>Open</b></button>`);
+      $("plGo").onclick = async () => { const s = $("plIn").value; const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else toast("That isn't a Shotinerary share link."); }; };
+    // Opened from a shared link: offer to add it once the app has loaded
+    // (kept for this tab too, since the very first visit reloads once while the app installs itself)
+    let pend = null; try { pend = sessionStorage.getItem("shot.pendingShare"); } catch {}
+    if (/^#share=/.test(location.hash)) { pend = location.href; try { sessionStorage.setItem("shot.pendingShare", pend); } catch {} history.replaceState(null, "", location.pathname + location.search); }
+    if (pend) { const link = pend;
+      const wait = setInterval(async () => { if (!state.citiesLoaded || !state.photosLoaded) return; clearInterval(wait); try { sessionStorage.removeItem("shot.pendingShare"); } catch {} const d = await window.shotReadShareLink(link); if (d) { d.viaLink = link; askImport(d); } else toast("That share link looks incomplete. Ask them to send it again."); }, 200); }
     $("rsFile").onchange = async (e) => { let fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
       const shared = []; for (const f of fs) { const d = await window.shotReadShare(f); if (d) shared.push(d); } if (shared.length) { askImport(shared[0]); return; }
       toast("Restoring…"); let n = 0, bad = 0; for (const f of fs) { try { n += (await window.shotRestore(f)).photos; } catch (err) { bad++; } } toast(bad && !n ? "Couldn't read that file. Pick a Shotinerary backup." : `Restored ${n} photos${bad ? ` (${bad} file${bad > 1 ? "s" : ""} couldn't be read)` : ""}.`); };

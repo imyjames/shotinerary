@@ -183,13 +183,35 @@
     if (opts.photos) for (const id of new Set(photos.flatMap((p) => [p.fullId, p.thumbId]).filter(Boolean))) { const b = blobs.get(id); if (b) out.blobs[id] = await toDataUrl(b); }
     const safe = (s) => s.replace(/[\\/:*?"<>|]+/g, " ").trim();
     const file = new File([JSON.stringify(out)], safe(`${name}${out.from ? " from " + out.from : ""} (Shotinerary).json`), { type: "application/json" });
-    if (opts.dryRun) return { file, size: file.size, photos: photos.length };
+    if (opts.dryRun) return { file, data: out, size: file.size, photos: photos.length };
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `${name} in Shotinerary`, text: window.shotShareText(name) }); return { shared: true, photos: photos.length }; }
       catch (e) { if (e && e.name === "AbortError") return { cancelled: true }; }
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
     return { downloaded: true, photos: photos.length };
+  };
+  // Share as a link (spots only): the whole list rides inside the link, so no server is needed.
+  const b64u = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const squeeze = async (obj) => b64u(new Uint8Array(await new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()));
+  const unsqueeze = async (s) => JSON.parse(await new Response(new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+  const appLink = () => location.origin + location.pathname.replace(/index\.html$/, "");
+  window.shotShareLinkUrl = async (cityId, from) => {
+    const { data } = await window.shotShareCity(cityId, { photos: false, from, dryRun: true });
+    data.photos = data.photos.map((p) => { const o = { ...p }; ["fullId", "thumbId", "noPhoto", "w", "h", "createdAt", "name", "cityId", "camApprox", "locSource"].forEach((k) => delete o[k]); return o; });
+    delete data.blobs; return appLink() + "#share=" + await squeeze(data);
+  };
+  window.shotShareLink = async (cityId, from) => {
+    const url = await window.shotShareLinkUrl(cityId, from), name = (coll("cities")[cityId] || {}).name || "";
+    const text = `Here are my ${name} photo spots in Shotinerary. Tap to open them (free, no sign-up):\n${url}`;
+    if (navigator.share) { try { await navigator.share({ text }); return { shared: true, url }; } catch (e) { if (e && e.name === "AbortError") return { cancelled: true }; } }
+    try { await navigator.clipboard.writeText(text); return { copied: true, url }; } catch { return { failed: true, url }; }
+  };
+  // A shared link (or just its #share=… part) -> the shared city, or null
+  window.shotReadShareLink = async (s) => {
+    const m = /#share=([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) return null;
+    try { const d = await unsqueeze(m[1]); return d && d.app === "shotinerary" && d.kind === "city" && d.city && Array.isArray(d.photos) ? d : null; } catch { return null; }
   };
   // Reads a file; returns the shared city inside it, or null if it's something else (a backup).
   window.shotReadShare = async (file) => {
@@ -224,7 +246,7 @@
     for (const p of d.photos) {
       const { id, ...v } = p;
       const o = swap({ ...v, cityId }); o.sharedFrom = d.from || "";
-      if (o.fullId && !blobs.has(o.fullId)) Object.assign(o, NO_PHOTO);
+      if (!o.fullId || !blobs.has(o.fullId)) Object.assign(o, NO_PHOTO);
       const k = sk(o); if (mode === "add" && k && have[k] && (!o.fullId || have[k].has(o.fullId))) { same++; continue; }
       await put("photos", map[id], o); coll("photos")[map[id]] = o; added++;
     }
