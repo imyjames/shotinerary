@@ -1408,6 +1408,18 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   }
   // Opening a shared city: Keep separate (default) or Add to my <City>. Nothing of theirs is changed or removed.
   function askImport(d) {
+    // iPhone: a link from Messages opens in Safari, which keeps its own empty list, not the Home Screen app's.
+    // If this Safari has no cities, they almost surely use the Home Screen app (or are new): ask first, never add it silently here.
+    if (d.viaLink && !d.here && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !state.cities.length) {
+      const who0 = d.from || "a friend";
+      openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who0)}<br>This opened in Safari. On iPhone, Safari and the Shotinerary icon on your Home Screen keep separate lists.</div>
+        <button type="button" class="sheetbtn" id="imApp"><b>Add it to my Shotinerary app</b><small>Copies the link. Then open Shotinerary from your Home Screen, tap Open a shared city… at the bottom, then Paste a shared link.</small></button>
+        <button type="button" class="sheetbtn" id="imHere">Open it here in Safari<small>If you don't have Shotinerary on your Home Screen yet.</small></button>`);
+      $("imApp").onclick = async () => { let okc = false; try { await navigator.clipboard.writeText(d.viaLink); okc = true; } catch {}
+        openSheetHtml(`<div class="sheettitle">${okc ? "Link copied." : "Couldn't copy it. Go back to the message, press and hold the link, then Copy."}<br><br>Now open Shotinerary from your Home Screen, tap Open a shared city… at the bottom of the home page, then Paste a shared link.</div>`); };
+      $("imHere").onclick = () => { if (sheetJustOpened()) return; d.here = true; askImport(d); };
+      return;
+    }
     const nPl = placeGroups(d.photos).length, nPh = Object.keys(d.blobs || {}).length ? d.photos.filter((p) => p.fullId).length : 0;
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
     const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
