@@ -1392,11 +1392,11 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
     const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
-      <label class="shrow"><span>Include photos${nPh ? ` (${nPh})` : ""}<small>Turn off to send the spots only, without the pictures.</small></span><input type="checkbox" class="switch" id="shPhotos" role="switch"${nPh ? " checked" : " disabled"}></label>
+      <label class="shrow"><span>Include photos${nPh ? ` (${nPh})` : ""}<small>Sends a file instead of a link. They'll need to save it first, then open it in the app.</small></span><input type="checkbox" class="switch" id="shPhotos" role="switch"${nPh ? "" : " disabled"}></label>
       <label class="shrow"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
       <button type="button" class="sheetbtn" id="shGo"></button>
       <div class="sugnote note" id="shNote"></div>`);
-    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. They open it in Shotinerary." : "Sends a link. They tap it and see your spots straight away, no file needed.") + " It's a copy: changes you make later won't reach them."; };
+    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. On iPhone a file can't open the app by itself: they save it, then tap Open a shared city… in Shotinerary." : "Sends a link. They tap it and see your spots straight away, nothing to save.") + " It's a copy: changes you make later won't reach them."; };
     $("shPhotos").onchange = label; label();
     $("shGo").onclick = async () => {
       const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
