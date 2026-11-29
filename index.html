@@ -128,6 +128,7 @@ body.selecting { padding-bottom: 120px; }
 .sugrow.had { opacity: .45; cursor: default; }
 .sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+.sugaway { color: var(--accent) !important; }
 .shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 14px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
@@ -1460,6 +1461,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       "List the spots there that photographers actually shoot and share: the ones that show up again and again in photographers' portfolios and on photo-spot sites. Think iconic or striking architecture (old and modern), beautiful interiors (libraries, churches, arcades, stations, museums, stairwells), skylines and viewpoints, and street and night scenes.",
       "They want striking, iconic shots: bold or beautiful architecture, landmark views and standout interiors. Leave out pleasant but ordinary scenes (a plain jetty, a rotunda, a small park or a quiet street) unless photographers really rate them.",
       "Also include what makes this city special to photograph beyond buildings, when photographers rate it: wildlife (for example a flying-fox or bat colony at its dusk fly-out, bird roosts, penguins or seals), nature and landscape (gorges, waterfalls, coastline, lookouts), and seasonal or event subjects (blossom, autumn colour, light festivals, fireworks, lit-up events). These are often a city's best and most unusual shots, so don't skip them for being in a park or outside the centre. For these, when_to_go must give the exact timing: time of day, season or months, and anything to check (event dates, tides).",
+      `Spots up to about an hour from ${c.name} count too, but only if they're truly worth the trip for a photographer (a famous lookout, coastline, wildlife site or historic town). For those, set travel to the rough travel time from the city centre, like "About 1 hr drive" or "45 min by train". For spots in the city, leave travel empty.`,
       "Always include the city's standout interiors that photographers seek out, such as grand historic library reading rooms, arcades, cathedrals, stations and stairwells, even when they're inside a library, museum or university.",
       "Leave out general tourist attractions that aren't really photo spots (zoos, shopping centres, markets, beaches or parks with no standout view or wildlife, museums that are only good inside for their exhibits). If you're unsure whether photographers would travel to shoot it, leave it out.",
       "Use web search first: look at photography guides, photographers' blogs and photo-sharing posts about where to photograph this city, and use what they agree on. Don't use or name Locationscout or 500px.",
@@ -1472,7 +1474,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       listed.length ? "They've asked for more, so give the next-best spots, still only real photo spots (fewer is fine)." : "",
       WHEN_RULES.replace("(judge from the photo itself, e.g. lit-up buildings mean night, warm side light means sunset; anytime for interiors like lobbies)", "(e.g. night for lit-up skylines, sunset for west-facing views; anytime for interiors)"),
       "Reply with only JSON, like this:",
-      '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "timezone": "Asia/Singapore"}]}',
+      '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "timezone": "Asia/Singapore"}]}',
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
     ].filter(Boolean).join("\n");
     let j;
@@ -1482,7 +1484,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     if (!arr) throw { code: "invalid_json" };
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
     s.searches = (state.sample && state.sample.lastSearches) || 0;
-    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); return r; }).filter(Boolean).slice(0, 20);
+    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); return r; }).filter(Boolean).slice(0, 20);
   }
   async function runSpots(c, fresh) {
     const s = spotSugs[c.id] = spotSugs[c.id] || { list: [], picked: new Set() };
@@ -1522,7 +1524,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       $("sugAgain").onclick = () => runSpots(c); return;
     }
     const rows = s.list.map((r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}<small>${had ? "Already in your list" : esc([L(r.light), r.when].filter(Boolean).join(" · "))}</small>${refLinks(r.place_name || r.spot_name, c.name)}</span></div>`; }).join("");
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}<small>${had ? "Already in your list" : esc([L(r.light), r.when].filter(Boolean).join(" · "))}</small>${refLinks(r.place_name || r.spot_name, c.name)}</span></div>`; }).join("");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><div class="sugstyle">${s.want ? `Looking for: “${esc(s.want)}” · ` : "Looking for something specific? "}<button type="button" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>${s.want ? "Change" : "Search"}</button></div>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${s.noWeb ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add"}</button></div>
@@ -1544,7 +1546,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       if (r.subject) { doc.subj = r.subject; doc.facing = Math.round(bearing(r.camera, r.subject)); }
       if (r.light && r.light.length) doc.lights = r.light;
       if (r.when) doc.when = r.when;
-      const notes = [r.aim ? "Aim at: " + r.aim : "", r.why].filter(Boolean).join("\n"); if (notes) doc.notes = notes;
+      const notes = [r.travel ? `${r.travel} from ${c.name}` : "", r.aim ? "Aim at: " + r.aim : "", r.why].filter(Boolean).join("\n"); if (notes) doc.notes = notes;
       try { await withRetry(() => state.db.collection("photos").doc(newId()).set(doc)); n++; } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); }
     }
     s.picked.clear();
