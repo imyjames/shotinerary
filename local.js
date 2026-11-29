@@ -169,6 +169,66 @@
     emit("cities"); emit("photos");
     return { photos: data.photos.length, cities: (data.cities || []).length, images: nb };
   };
+  // ---------- Share a city with a friend (a one-off copy: no accounts, no server, no live sync) ----------
+  const NO_PHOTO = { fullId: null, thumbId: null, noPhoto: true, w: 4, h: 3 };
+  const PRIVATE = ["bytes", "sha", "dhash", "suggest", "whenSuggest", "shot"]; // file details that mean nothing on another phone, and your own ticks (they start fresh)
+  window.shotShareCity = async (cityId, opts = {}) => {
+    await ready;
+    const c = coll("cities")[cityId]; if (!c) throw new Error("That city isn't here any more.");
+    const photos = Object.entries(coll("photos")).filter(([, v]) => v.cityId === cityId).map(([id, v]) => { const o = { id, ...v }; PRIVATE.forEach((k) => delete o[k]); if (!opts.photos) Object.assign(o, NO_PHOTO); return o; });
+    const { trip, tz, country, name } = c;
+    const out = { app: "shotinerary", kind: "city", format: 1, from: (opts.from || "").trim().slice(0, 40), created: new Date().toISOString(), city: { name, country: country || "", tz: tz || null, trip: trip || null }, photos, blobs: {} };
+    if (opts.photos) for (const id of new Set(photos.flatMap((p) => [p.fullId, p.thumbId]).filter(Boolean))) { const b = blobs.get(id); if (b) out.blobs[id] = await toDataUrl(b); }
+    const safe = (s) => s.replace(/[\\/:*?"<>|]+/g, " ").trim();
+    const file = new File([JSON.stringify(out)], safe(`${name}${out.from ? " from " + out.from : ""} (Shotinerary).json`), { type: "application/json" });
+    if (opts.dryRun) return { file, size: file.size, photos: photos.length };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: `${name} in Shotinerary` }); return { shared: true, photos: photos.length }; }
+      catch (e) { if (e && e.name === "AbortError") return { cancelled: true }; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+    return { downloaded: true, photos: photos.length };
+  };
+  // Reads a file; returns the shared city inside it, or null if it's something else (a backup).
+  window.shotReadShare = async (file) => {
+    if (file.size < 2) return null;
+    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer()); if (head[0] === 0x50 && head[1] === 0x4b) return null;
+    let d; try { d = JSON.parse(await file.text()); } catch { return null; }
+    return d && d.app === "shotinerary" && d.kind === "city" && d.city && Array.isArray(d.photos) ? d : null;
+  };
+  // Brings a shared city in. mode "separate": a new city "<City> · from <name>". mode "add": adds the places to intoId.
+  // Never replaces or removes anything already here. Everything gets new ids, so nothing on this phone can be overwritten.
+  window.shotImportCity = async (d, mode, intoId) => {
+    await ready;
+    for (const [id, u] of Object.entries(d.blobs || {})) { if (blobs.has(id)) continue; const b = await fromDataUrl(u); await tx("blobs", "readwrite", (s) => s.put(b, id)); blobs.set(id, b); }
+    const map = {}; d.photos.forEach((p) => { map[p.id] = newId(); });
+    const swap = (v) => v == null ? v : JSON.parse(Object.entries(map).reduce((s, [a, b]) => s.split(a).join(b), JSON.stringify(v)));
+    let cityId = intoId, added = 0, same = 0;
+    const cities = coll("cities");
+    if (mode === "add") {
+      if (!cities[cityId]) throw new Error("That city isn't here any more.");
+      const tgt = cities[cityId]; if (!tgt.tz && d.city.tz) { tgt.tz = d.city.tz; await put("cities", cityId, tgt); }
+    } else {
+      cityId = newId(); const base = `${d.city.name}${d.from ? " · from " + d.from : " · shared"}`;
+      let nm = base, i = 2; const taken = new Set(Object.values(cities).map((c) => (c.name || "").toLowerCase())); while (taken.has(nm.toLowerCase())) nm = `${base} (${i++})`;
+      const v = { name: nm, country: d.city.country || "", createdAt: new Date().toISOString(), sharedFrom: d.from || "", sharedAt: d.created || "" };
+      if (d.city.tz) v.tz = d.city.tz; if (d.city.trip) v.trip = swap(d.city.trip);
+      await put("cities", cityId, v); cities[cityId] = v;
+    }
+    const mine = Object.values(coll("photos")).filter((p) => p.cityId === cityId);
+    // A place you already have is skipped unless it brings a new photo of it.
+    const sk = (p) => (p.spot || p.placeName || "").trim().toLowerCase(), have = {};
+    for (const p of mine) { const k = sk(p); if (k) (have[k] = have[k] || new Set()).add(p.fullId || ""); }
+    for (const p of d.photos) {
+      const { id, ...v } = p;
+      const o = swap({ ...v, cityId }); o.sharedFrom = d.from || "";
+      if (o.fullId && !blobs.has(o.fullId)) Object.assign(o, NO_PHOTO);
+      const k = sk(o); if (mode === "add" && k && have[k] && (!o.fullId || have[k].has(o.fullId))) { same++; continue; }
+      await put("photos", map[id], o); coll("photos")[map[id]] = o; added++;
+    }
+    emit("cities"); emit("photos");
+    return { cityId, added, same };
+  };
   window.shotLastBackup = () => { try { return localStorage.getItem("shot.lastBackup"); } catch { return null; } };
 
   // ---------- Works offline, and updates itself ----------

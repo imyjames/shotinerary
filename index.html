@@ -127,6 +127,7 @@ body.selecting { padding-bottom: 120px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sugrow.had { opacity: .45; cursor: default; }
 .sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
+.shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 14px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
@@ -1384,6 +1385,37 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     row.querySelector(".sw-edit").onclick = () => { set(0, true); selectCity(c.id); editing.city = "rename"; renderGallery(); };
     row.querySelector(".sw-del").onclick = () => { set(0, true); askDeleteCity(c); };
   }
+  // ---------- Share a city: a copy for a friend (spots, tips, camera notes, Shot plan; photos optional) ----------
+  const myName = () => { try { return localStorage.getItem("shot.myName") || ""; } catch { return ""; } };
+  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
+  function openShare(c) {
+    const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
+    const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
+      <label class="shrow"><span>Include photos${nPh ? ` (${nPh})` : ""}<small>Turn off to send the spots only, without the pictures.</small></span><input type="checkbox" class="switch" id="shPhotos" role="switch"${nPh ? " checked" : " disabled"}></label>
+      <label class="shrow"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
+      <button type="button" class="sheetbtn" id="shGo"><b>Share…</b></button>
+      <div class="sugnote note">It's a copy: changes you make later won't reach them. Share again to send an update.</div>`);
+    $("shGo").onclick = async () => {
+      const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
+      const photos = $("shPhotos").checked; $("shGo").disabled = true; $("shGo").textContent = "Getting it ready…";
+      try { const r = await window.shotShareCity(c.id, { photos, from }); closeSheet(); if (r.downloaded) toast(`Saved ${c.name} as a file. Send it to them by AirDrop, Messages or email.`); else if (r.shared) toast(`Shared ${c.name}.`); }
+      catch (e) { closeSheet(); toast("Couldn't share it. " + ((e && e.message) || "")); }
+    };
+  }
+  // Opening a shared city: Keep separate (default) or Add to my <City>. Nothing of theirs is changed or removed.
+  function askImport(d) {
+    const nPl = placeGroups(d.photos).length, nPh = Object.keys(d.blobs || {}).length ? d.photos.filter((p) => p.fullId).length : 0;
+    const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
+    const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
+      <button type="button" class="sheetbtn" id="imSep"><b>Keep separate</b><small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
+      ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to my ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
+    const go = async (mode) => {
+      if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
+      try { const r = await window.shotImportCity(d, mode, mine && mine.id); setTimeout(() => { selectCity(r.cityId); toast(mode === "add" ? `Added ${r.added} to your ${mine.name}${r.same ? ` (${r.same} you already had)` : ""}.` : `Added ${d.city.name} from ${who}.`); }, 300); }
+      catch (e) { toast("Couldn't add it. " + ((e && e.message) || "")); }
+    };
+    $("imSep").onclick = () => go("separate"); if ($("imAdd")) $("imAdd").onclick = () => go("add");
+  }
   // ---------- Suggest spots: the AI lists a city's best-known photo spots; you tick the ones you want ----------
   const spotSugs = {}; // cityId -> { status: "looking"|"done"|"error", list, picked, error, ctl }
   function suggestBtn() {
@@ -1527,7 +1559,8 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       };
       setTimeout(() => { const i = $("cityRename"); if (i) { i.focus(); i.select(); } }, 0);
     } else {
-      el.innerHTML = `<button class="btn sm" id="cityRenameBtn" type="button">✎ Edit ${esc(c.name)}${c.country ? "" : " (add country)"}</button><button class="btn ghost sm" id="cityDelBtn" type="button">Delete ${esc(c.name)}</button>`;
+      el.innerHTML = `<button class="btn sm" id="cityRenameBtn" type="button">✎ Edit ${esc(c.name)}${c.country ? "" : " (add country)"}</button><button class="btn ghost sm" id="cityDelBtn" type="button">Delete ${esc(c.name)}</button>${window.shotShareCity ? `<button class="btn sm" id="cityShareBtn" type="button">Share ${esc(c.name)}…</button>` : ""}`;
+      const sb = el.querySelector("#cityShareBtn"); if (sb) sb.onclick = () => openShare(c);
       el.querySelector("#cityRenameBtn").onclick = () => { editing.city = "rename"; renderGallery(); };
       el.querySelector("#cityDelBtn").onclick = () => { editing.city = "delete"; renderGallery(); };
     }
@@ -3199,7 +3232,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     $("footNote").textContent = "Your photos and plans are stored on this device only. Back up now and then.";
     const lt = $("localTools"); lt.hidden = false;
     const showLast = () => { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; $("lastBk").textContent = l ? `Last backup: ${d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"}` : "Not backed up yet"; $("lastBk").style.color = d === null || d > 14 ? "var(--warn)" : ""; };
-    lt.innerHTML = `<div class="bkrow"><button class="btn" type="button" id="bkBtn">Back up</button><button class="btn ghost" type="button" id="rsBtn">Restore from a backup…</button><input type="file" id="rsFile" multiple hidden></div><span id="lastBk"></span>`;
+    lt.innerHTML = `<div class="bkrow"><button class="btn" type="button" id="bkBtn">Back up</button><button class="btn ghost" type="button" id="rsBtn">Restore from a backup…</button><input type="file" id="rsFile" multiple hidden></div><div class="bkrow"><button class="btn ghost" type="button" id="shOpen">Open a shared city…</button></div><span id="lastBk"></span>`;
     showLast();
     // Photo finder: Jamie's own AI key, kept on this phone only (never in backups)
     const aiBox = document.createElement("div"); aiBox.className = "aibox"; aiBox.id = "aiBox"; lt.appendChild(aiBox);
@@ -3228,7 +3261,10 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     renderAI();
     $("bkBtn").onclick = async () => { $("bkBtn").disabled = true; try { const r = await window.shotBackup(); if (!r.cancelled) toast(`Backed up ${r.photos} photos. Keep the file in iCloud Drive or on your Mac.`); } catch (e) { toast("Couldn't make the backup. " + ((e && e.message) || "")); } $("bkBtn").disabled = false; showLast(); if (state.view === "home") renderHome(); };
     $("rsBtn").onclick = () => $("rsFile").click();
-    $("rsFile").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return; toast("Restoring…"); let n = 0, bad = 0; for (const f of fs) { try { n += (await window.shotRestore(f)).photos; } catch (err) { bad++; } } toast(bad && !n ? "Couldn't read that file. Pick a Shotinerary backup." : `Restored ${n} photos${bad ? ` (${bad} file${bad > 1 ? "s" : ""} couldn't be read)` : ""}.`); };
+    $("shOpen").onclick = () => $("rsFile").click();
+    $("rsFile").onchange = async (e) => { let fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
+      const shared = []; for (const f of fs) { const d = await window.shotReadShare(f); if (d) shared.push(d); } if (shared.length) { askImport(shared[0]); return; }
+      toast("Restoring…"); let n = 0, bad = 0; for (const f of fs) { try { n += (await window.shotRestore(f)).photos; } catch (err) { bad++; } } toast(bad && !n ? "Couldn't read that file. Pick a Shotinerary backup." : `Restored ${n} photos${bad ? ` (${bad} file${bad > 1 ? "s" : ""} couldn't be read)` : ""}.`); };
     window.shotOfferUpdate = (go) => { const b = $("banner"); b.innerHTML = `A new version of Shotinerary is ready. <button class="btn primary sm" type="button" id="updGo">Update now</button>`; b.hidden = false; $("updGo").onclick = () => { b.textContent = "Updating…"; go(); }; };
   }
   // ---------- start ----------
