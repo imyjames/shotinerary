@@ -388,7 +388,7 @@ body.selecting { padding-bottom: 120px; }
 .card.shot .ph { opacity: .4; } .card .shotmark { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .card.shot .cap .v { text-decoration: line-through; color: var(--muted); }
 .bknudge { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
-.bknudge b { color: var(--fg); font-weight: 600; }
+.bknudge b { color: var(--fg); font-weight: 600; } .bknudge .btn { white-space: nowrap; flex: none; }
 .tslot, .tslot * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* Compact by default, like Calendar: time, name and one small photo. Tap a stop to see its tip, notes, camera setup and buttons. */
 .tstop:not(.open) { display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 2px; align-items: center; cursor: pointer; padding: 8px 12px; }
@@ -519,7 +519,18 @@ select.sm { font: 13.5px var(--font-body); background: var(--panel-2); color: va
 .lb .info { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); padding: 10px 14px; border-radius: 10px; z-index: 60; font-size: 14px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); }
-footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.seth { margin: 22px 16px 6px; font-size: 13px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.setgrp { background: var(--panel); border-radius: 12px; overflow: hidden; }
+.setrow { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 12px 16px; font: 17px var(--font-body); color: var(--fg); background: none; border: 0; border-radius: 0; box-sizing: border-box; }
+.setrow + .setrow { border-top: 1px solid var(--line); }
+button.setrow { cursor: pointer; } button.setrow:active { background: var(--panel-2); }
+.setrow small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.setrow .chev { color: var(--muted); font-size: 20px; }
+.setrow.switchrow { justify-content: space-between; }
+.setgrp .aibox { margin: 0; padding: 12px 16px; border-top: 0; font-size: 15px; }
+.setgrp .aibox .btn { align-self: flex-start; }
+.setfoot { margin: 6px 16px 0; font-size: 13px; color: var(--muted); }
+.setopen { margin-top: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card .cap .v { font-size: 13px; } .drop { padding: 10px 12px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -545,6 +556,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
         <button class="btn primary" id="addCityBtn" type="button">+ City</button>
       </div>
       <div id="pickList"></div>
+      <button type="button" class="btn hact setopen" id="setOpen"><span>⚙︎ Settings<small>Back up, restore, AI key and more</small></span><span class="chev">›</span></button>
     </div>
   </section>
 
@@ -561,12 +573,18 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
 
   <section id="gallery" aria-label="Photos"></section>
 
-  <footer>
-    <span id="usage"></span>
-    <label class="switchrow"><span>24-hour time</span><input type="checkbox" class="switch" id="t24Home" role="switch"></label>
-    <span id="footNote">Trial version · your photos are private to your Claude account</span>
+</div>
+
+<div class="trip setscr" id="setScr" hidden role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="tripin">
+    <div class="navrow"><button class="navlink" id="setBack" type="button">‹ Back</button></div>
+    <div class="ctitle trtitle"><b>Settings</b></div>
     <div id="localTools" hidden></div>
-  </footer>
+    <h4 class="seth">Display</h4>
+    <div class="setgrp"><label class="setrow switchrow"><span>24-hour time<small>Show times like 17:30 instead of 5:30 PM</small></span><input type="checkbox" class="switch" id="t24Home" role="switch"></label></div>
+    <h4 class="seth">Storage</h4>
+    <div class="setgrp"><div class="setrow setinfo"><span><span id="usage">Your photos and plans</span><small id="footNote">Trial version · your photos are private to your Claude account</small></span></div></div>
+  </div>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo">
@@ -1232,9 +1250,9 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const nU = cityPhotos(UNSORTED).length;
     let h = "";
     if (window.SHOT_LOCAL && !q && state.photos && state.photos.length) { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; if (d === null || d >= 7) h += `<div class="bknudge"><span><b>${d === null ? "Not backed up yet" : `Last backed up ${d} days ago`}</b><br>Your photos live only on this phone.</span><button type="button" class="btn primary sm" id="bkNow">Back up now</button></div>`; }
-    if (!q) h += `<button type="button" class="pcity uns" data-id="${UNSORTED}"><span>Unsorted<small>Photos you haven't put in a city yet</small></span><span class="n">${nU} ›</span></button>`;
+    if (!q && (nU || window.__showUns)) h += `<button type="button" class="pcity uns" data-id="${UNSORTED}"><span>Unsorted<small>Photos you haven't put in a city yet</small></span><span class="n">${nU} ›</span></button>`;
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
-      return `<div class="pgroup"><h5>${esc(k)} <span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span></h5>${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
+      return `<div class="pgroup"><h5>${esc(k)} <span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span></h5>${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
     if (!state.cities.length && !q) h += `<p class="note">No cities yet. Tap Find photo spots or Add a city above.</p>`;
     let sug = [];
     const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0]));
@@ -1263,7 +1281,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   $("addOpen").onclick = () => openAddCity();
   // Find photo spots: pick a city (yours or any in the world), then its spot search opens
   $("findOpen").onclick = () => {
-    if (!state.sample) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Photo finder at the bottom of the home page, then come back here.</div>`); return; }
+    if (!state.sample) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
     openSheetHtml(`<div class="sheettitle">Find photo spots<br>Which city?</div><label class="shrow"><input type="text" id="fsIn" placeholder="City, e.g. Kyoto" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
@@ -1947,8 +1965,8 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   const SAMPLE_OFF = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "images_unavailable"];
   function sampleErrorText(code, e) {
     return {
-      no_key: "Add your AI key first: it's under Photo finder at the bottom of the home page.",
-      bad_key: "Your AI key isn't working. Check it under Photo finder at the bottom of the home page (it starts with sk-ant-).",
+      no_key: "Add your AI key first: it's in Settings at the bottom of the home page.",
+      bad_key: "Your AI key isn't working. Check it in Settings at the bottom of the home page (it starts with sk-ant-).",
       no_credit: "Your AI credit has run out. Add more at platform.claude.com, under Settings, then Billing.",
       busy: "The AI is busy right now. Try again in a minute.",
       network: "Couldn't reach the AI. Check you have internet and try again.",
@@ -1964,7 +1982,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   function renderFind(p) {
     const w = $("findWrap");
     if (!hasPhoto(p)) { const cn = (state.cities.find((c) => c.id === p.cityId) || {}).name || ""; w.innerHTML = `<div class="note">No photo for this spot yet.<br>${refLinks(p.placeName || splitSpot(p.spot).landmark || p.spot || "", cn)}</div>`; return; }
-    if (!state.sample || state.sampleOff) { w.innerHTML = state.sampleOff ? `<div class="note">Find this spot isn't available here (${esc(state.sampleOff)}).</div>` : window.SHOT_LOCAL && !hasLoc(p) ? `<div class="note">To let the app find this spot for you, add your AI key under Photo finder at the bottom of the home page. Or paste a Google Maps link below.</div>` : ""; return; }
+    if (!state.sample || state.sampleOff) { w.innerHTML = state.sampleOff ? `<div class="note">Find this spot isn't available here (${esc(state.sampleOff)}).</div>` : window.SHOT_LOCAL && !hasLoc(p) ? `<div class="note">To let the app find this spot for you, add your AI key in Settings at the bottom of the home page. Or paste a Google Maps link below.</div>` : ""; return; }
     let f = finds[p.id];
     if (!f && toConfirm(p)) f = finds[p.id] = { status: "done", result: p.suggest };
     if (!f || f.status === "idle") {
@@ -2221,7 +2239,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       el.innerHTML = `<div class="note">${esc(auto.msg || `Find this spot isn't available here (${state.sampleOff}).`)}</div>`;
     } else if (!state.sample && todo) {
       // This app (Home Screen / browser) has no Claude built in, so there's no button that would do nothing.
-      el.innerHTML = `<div><b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Name the spot under each photo, or open a photo and paste its Google Maps link.${window.SHOT_LOCAL ? " Or add your AI key under Photo finder at the bottom of this page, and the app can find them for you." : ""}</div>`;
+      el.innerHTML = `<div><b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Name the spot under each photo, or open a photo and paste its Google Maps link.${window.SHOT_LOCAL ? " Or add your AI key in Settings at the bottom of this page, and the app can find them for you." : ""}</div>`;
     } else if (todo) {
       el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}<b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Claude can look at each one and suggest where it is. You just confirm.</div><button class="btn primary" id="autoGo" type="button">Find places for all ${todo}</button>`;
       el.querySelector("#autoGo").onclick = runAuto;
@@ -2870,6 +2888,9 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   };
   function closeTrip() { tripCity = null; $("trip").hidden = true; if (tripPushed) { tripPushed = false; try { history.back(); } catch {} } renderGallery(); }
   $("tripBack").onclick = closeTrip;
+  // Settings: its own screen, opened from the last row on the home page
+  $("setOpen").onclick = () => { $("setScr").hidden = false; $("setScr").scrollTop = 0; };
+  $("setBack").onclick = () => { $("setScr").hidden = true; if (state.view === "home") renderHome(); };
   document.addEventListener("keydown", (e) => { if (tripCity && e.key === "Escape" && $("lb").hidden && $("sheet").hidden && $("zoom").hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeTrip(); } }, true);
   async function saveTrip(c, patch) {
     const trip = { windows: [], skip: [], ...(c.trip || {}), ...patch };
@@ -3335,18 +3356,20 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     $("footNote").textContent = "Your photos and plans are stored on this device only. Back up now and then.";
     const lt = $("localTools"); lt.hidden = false;
     const showLast = () => { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; $("lastBk").textContent = l ? `Last backup: ${d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"}` : "Not backed up yet"; $("lastBk").style.color = d === null || d > 14 ? "var(--warn)" : ""; };
-    lt.innerHTML = `<div class="bkrow"><button class="btn" type="button" id="bkBtn">Back up</button><button class="btn ghost" type="button" id="rsBtn">Restore from a backup…</button><input type="file" id="rsFile" multiple hidden></div><div class="bkrow"><button class="btn ghost" type="button" id="shOpen">Open a shared city…</button></div><span id="lastBk"></span>`;
+    lt.innerHTML = `<h4 class="seth">Backup</h4><div class="setgrp"><button class="setrow" type="button" id="bkBtn"><span>Back up now<small id="lastBk"></small></span><span class="chev">›</span></button><button class="setrow" type="button" id="rsBtn"><span>Restore from a backup…<small>Bring back your photos and plans from a backup file</small></span><span class="chev">›</span></button></div><p class="setfoot">Your photos live only on this phone. Keep the backup file in iCloud Drive or on your Mac.</p><input type="file" id="rsFile" multiple hidden>`
+      + `<h4 class="seth">Sharing</h4><div class="setgrp"><button class="setrow" type="button" id="shOpen"><span>Open a shared city…<small>Add a city someone sent you, from a link or a file</small></span><span class="chev">›</span></button></div>`
+      + `<h4 class="seth">AI key</h4><div class="setgrp" id="aiGrp"></div>`;
     showLast();
     // Photo finder: Jamie's own AI key, kept on this phone only (never in backups)
-    const aiBox = document.createElement("div"); aiBox.className = "aibox"; aiBox.id = "aiBox"; lt.appendChild(aiBox);
-    const money = (d) => d < 0.01 ? "less than 1 cent" : "$" + d.toFixed(2);
+    const aiBox = document.createElement("div"); aiBox.className = "aibox"; aiBox.id = "aiBox"; $("aiGrp").appendChild(aiBox);
+    const money = (d) => d < 0.01 ? "less than 1 cent" : "about $" + d.toFixed(2);
     const aiOn = async () => { state.sample = await window.claude.use("sample"); state.sampleOff = null; auto.msg = ""; render(); if (!$("lb").hidden && lbPhoto()) renderFind(lbPhoto()); };
     const renderAI = () => {
       if (window.shotAIKey()) {
-        aiBox.innerHTML = `<div><b>Photo finder is on.</b> About ${money(window.shotAISpent())} of AI credit used on this ${/iPhone|iPad/.test(navigator.userAgent) ? "phone" : "device"}. Your key stays here and isn't in backups.</div><button class="btn ghost sm" type="button" id="aiOff">Remove key</button>`;
+        aiBox.innerHTML = `<div><b>Your AI key is on.</b><br>It powers Find photo spots and Find this spot. So far it has used ${money(window.shotAISpent())} of AI credit on this ${/iPhone|iPad/.test(navigator.userAgent) ? "phone" : "device"}. The key stays here and isn't in backups.</div><button class="btn ghost sm" type="button" id="aiOff">Remove key</button>`;
         $("aiOff").onclick = () => { window.shotSetAIKey(null); renderAI(); aiOn(); toast("AI key removed from this device."); };
       } else {
-        aiBox.innerHTML = `<div><b>Photo finder</b><br>Paste your AI key and the app can work out where each photo was taken. The key starts with sk-ant-.</div><div class="airow"><input id="aiIn" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn primary sm" type="button" id="aiSave">Save</button></div>`;
+        aiBox.innerHTML = `<div><b>Add your AI key</b><br>It powers Find photo spots and Find this spot. Paste it here. It starts with sk-ant-.</div><div class="airow"><input id="aiIn" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn primary sm" type="button" id="aiSave">Save</button></div>`;
         const save = async () => {
           const k = ($("aiIn").value || "").replace(/\s+/g, "").replace(/^["'“”‘’]+|["'“”‘’]+$/g, "");
           if (!k) { $("aiIn").focus(); return; }
@@ -3355,7 +3378,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
           const ok = await window.shotCheckAIKey(k);
           if (ok === "bad") { $("aiSave").disabled = false; $("aiSave").textContent = "Save"; toast("Anthropic didn't accept that key. Copy it again and paste it here."); return; }
           window.shotSetAIKey(k); renderAI(); aiOn();
-          toast(ok === "ok" ? "Photo finder is on. Open a photo and tap Find this spot." : "Saved. It couldn't be checked without internet, so it will be tried the first time you use it.");
+          toast(ok === "ok" ? "AI key saved. Find photo spots and Find this spot are ready." : "Saved. It couldn't be checked without internet, so it will be tried the first time you use it.");
         };
         $("aiSave").onclick = save;
         $("aiIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } };
@@ -3410,7 +3433,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   }
   async function refreshUsage() {
     if (!state.assets || !state.assets.list) return;
-    try { const u = (await state.assets.list()).usage; $("usage").textContent = `Storage: ${fmtBytes(u.bytes)} of ${fmtBytes(u.maxBytes)} used · ${u.files} files`; } catch {}
+    try { const u = (await state.assets.list()).usage; $("usage").textContent = `${fmtBytes(u.bytes)} of ${fmtBytes(u.maxBytes)} used · ${u.files} files`; } catch {}
   }
   function renderNoData() { state.citiesLoaded = true; state.photosLoaded = true; render(); }
   document.addEventListener("focusout", () => setTimeout(() => { if (state.pendingRender) renderGallery(); }, 0));
