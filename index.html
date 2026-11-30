@@ -493,6 +493,9 @@ body.selecting { padding-bottom: 120px; }
 .lb .bar #lbDelWrap { display: block; }
 .lb .bar #lbDel { color: var(--bad); }
 .sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--panel-2, #3a3a3c); color: var(--fg); }
+#sheet .fldlab input { align-self: stretch; width: 100%; box-sizing: border-box; }
+#sheet .fldlab input, #sheet .sugsearch input { background: #1c1c1e; border: 1px solid #545458; border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--fg); }
+#sheet .fldlab input::placeholder, #sheet .sugsearch input::placeholder { color: #8e8e93; }
 .fldlab { display: flex; flex-direction: column; gap: 4px; } .fldlab > span { font-size: 13px; color: var(--muted); text-align: left; padding-left: 2px; }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .donebar .btn { min-width: 120px; }
@@ -572,7 +575,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         <button type="button" class="btn hact" id="addOpen"><span>＋ Add a city<small>Start a city for your own spots</small></span><span class="chev">›</span></button>
       </div>
       <div class="homehead" hidden>
-        <input id="pickSearch" type="search" placeholder="Find or add a city, e.g. Melb" aria-label="Find or add a city" autocomplete="off">
+        <input id="pickSearch" type="search" placeholder="Find or add a city" aria-label="Find or add a city" autocomplete="off">
         <button class="btn primary" id="addCityBtn" type="button">+ City</button>
       </div>
       <div id="pickList"></div>
@@ -673,7 +676,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       <div class="whenbox">
         <label for="lbWhen">When to go</label>
         <div id="whenSug"></div>
-        <textarea id="lbWhen" rows="2" placeholder="e.g. Arrive before 7am to beat the crowds"></textarea>
+        <textarea id="lbWhen" rows="2" placeholder="Arrive before 7am to beat the crowds"></textarea>
       </div>
     </div>
 
@@ -685,7 +688,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
     <div class="sec">
       <h4><label for="lbNotes">Notes</label></h4>
-      <textarea id="lbNotes" placeholder="Composition, lens, timing… e.g. low angle, 24mm, wait for the tram"></textarea>
+      <textarea id="lbNotes" placeholder="Composition, lens, timing: low angle, 24mm, wait for the tram"></textarea>
     </div>
 
     <div class="donebar" hidden>
@@ -695,7 +698,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
     <div class="bar">
       <select id="lbCity" class="sm" aria-label="Move to city"></select>
-      <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="text" placeholder="New city, e.g. Sydney" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
+      <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="text" placeholder="New city name" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
       <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete photo</button></span>
       <span class="info" id="lbInfo"></span>
     </div>
@@ -1302,7 +1305,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     $("pickList").querySelectorAll(".pworld").forEach((b) => b.onclick = async () => { const w = sug[+b.dataset.i]; if (canFind()) return spots(w.name, w.country, w.region); added(await ensureCity(w.name, w.country, w.region), w.name, w.country); });
     const pa = $("pickAdd"); if (pa) pa.onclick = async () => { const n = pa.dataset.name; if (canFind()) return spots(n, guessCountry(n)); added(await ensureCity(n), n, guessCountry(n)); };
     document.querySelector(".homehead").hidden = !window.__showBox;
-    $("pickSearch").placeholder = canFind() ? "Find photo spots in any city" : "Find or add a city, e.g. Melb";
+    $("pickSearch").placeholder = canFind() ? "Find photo spots in any city" : "Find or add a city";
     $("pickList").querySelectorAll(".pcity").forEach((b) => b.onclick = () => { if (b.dataset.sw) return; const r = b.closest(".swrow"); if (r && r.classList.contains("open")) { r._close(); return; } selectCity(b.dataset.id); });
     $("pickList").querySelectorAll(".swrow").forEach((r) => { const c = state.cities.find((x) => x.id === r.dataset.id); if (c) swipeRow(r, c); });
   }
@@ -1314,7 +1317,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   // Find photo spots: pick a city (yours or any in the world), then its spot search opens
   $("findOpen").onclick = () => {
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
-    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="next"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="e.g. Kyoto" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
+    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="next"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
       const world = (v ? suggestCities(v) : []).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
@@ -1326,7 +1329,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     setTimeout(() => $("fsIn").focus(), 50);
   };
   function openAddCity() {
-    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="City, e.g. Townsville" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
+    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(); const s = v ? suggestCities(v) : [];
       $("acList").innerHTML = s.map((w, i) => { const have = state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)); return `<button type="button" class="sheetbtn" data-i="${i}">${have ? "Open " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}${have ? " · already in your list" : ""}</small></button>`; }).join("")
         + (name && !s.some((w) => normName(w.name) === normName(name)) ? `<button type="button" class="sheetbtn" id="acTyped">＋ Add “${esc(name)}”<small>as typed</small></button>` : "");
@@ -1681,7 +1684,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
     if (s.status === "start") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
@@ -1703,7 +1706,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Subject or style, e.g. wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
+    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? (c.pending ? `Add ${n} to ${esc(c.name)}` : `Add ${n} spot${n === 1 ? "" : "s"}`) : "Add"}</button></div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
       <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}, so it opened instantly. Tap Search for a fresh one. ` : ""}${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list.${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
@@ -1793,7 +1796,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       box.querySelector(".pkeep").onclick = () => { editing.place = null; renderGallery(); };
       box.querySelector(".pdel").onclick = async () => { editing.place = null; for (const p of g.items) await deletePhoto(p.id, true); toast(`${g.title} deleted.`); };
     } else {
-      box.innerHTML = `<form class="row2 prename"><input type="text" value="${esc(g.title)}" aria-label="Place name" autocomplete="off"><button class="btn primary" type="submit">Save name</button></form><select class="sm pmove" aria-label="Move this place's photos to another city"><option value="">Move these ${g.items.length} photo${g.items.length === 1 ? "" : "s"} to…</option>${moveOptions(state.cityId)}</select><form class="row2 pnew" hidden><input type="text" class="pnewname" placeholder="New city, e.g. Sydney" aria-label="New city name" autocomplete="off"><input type="text" class="pnewctry" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button></form><button class="btn danger sm pdelask" type="button">Delete this place</button>`;
+      box.innerHTML = `<form class="row2 prename"><input type="text" value="${esc(g.title)}" aria-label="Place name" autocomplete="off"><button class="btn primary" type="submit">Save name</button></form><select class="sm pmove" aria-label="Move this place's photos to another city"><option value="">Move these ${g.items.length} photo${g.items.length === 1 ? "" : "s"} to…</option>${moveOptions(state.cityId)}</select><form class="row2 pnew" hidden><input type="text" class="pnewname" placeholder="New city name" aria-label="New city name" autocomplete="off"><input type="text" class="pnewctry" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button></form><button class="btn danger sm pdelask" type="button">Delete this place</button>`;
       const moveAll = async (id) => { if (!id) return; editing.place = null; for (const p of g.items) await updatePhoto(p.id, { cityId: id }); toast(`Moved ${g.title} to ${cityName(id)}.`); };
       citySuggest(box.querySelector(".pnewname"), (w) => { box.querySelector(".pnewname").value = w.name; box.querySelector(".pnewctry").value = w.country; });
       box.querySelector(".pmove").onchange = (e) => { const v = e.target.value; if (v === "__new") { box.querySelector(".pnew").hidden = false; box.querySelector(".pnewname").focus(); return; } moveAll(v); };
@@ -2096,7 +2099,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     }
     if (f.status === "hint") {
       w.innerHTML = `<form class="suggest" id="hintForm"><label for="findHint">What do you know about it? (optional)</label>
-        <input id="findHint" type="text" placeholder="e.g. it's taken from a bridge, or near the river" autocomplete="off" value="${esc(f.hint || "")}">
+        <input id="findHint" type="text" placeholder="It's taken from a bridge, or near the river" autocomplete="off" value="${esc(f.hint || "")}">
         <div><button class="btn" type="submit">Try again</button> <button class="btn ghost" id="hintCancel" type="button">Cancel</button></div></form>`;
       $("hintForm").onsubmit = (e) => { e.preventDefault(); runFind(p.id, $("findHint").value.trim().slice(0, 300), true); };
       $("hintCancel").onclick = () => { f.status = f.result ? "done" : "idle"; renderFind(p); };
@@ -2571,10 +2574,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const editing = planEdit && planEdit.pid === p.id ? planEdit : null;
     const form = (pl) => `<form class="planform plan" id="planForm">
         <label>Shooting from<input id="planFrom" type="text" enterkeyhint="next" value="${esc(pl.from ? (pl.from.url || pl.from.name || "") : "")}" placeholder="Paste a Google Maps link, or type a place" autocomplete="off"></label>
-        <label>Aiming at (optional)<input id="planAim" type="text" enterkeyhint="next" value="${esc(pl.aim || "")}" placeholder="e.g. Marina Bay Sands with the moon" autocomplete="off"></label>
+        <label>Aiming at (optional)<input id="planAim" type="text" enterkeyhint="next" value="${esc(pl.aim || "")}" placeholder="Marina Bay Sands with the moon" autocomplete="off"></label>
         <label>Date<input id="planDate" type="date" value="${esc((pl.at || "").slice(0, 10))}"></label>
         <div class="two"><label>Arrive by<span class="tpick">${tpHtml("planTime", (pl.at || "").slice(11, 16), true)}</span></label><label>Shot time (optional)<span class="tpick">${tpHtml("planShot", pl.shot || "", true)}</span></label></div>
-        <label>Notes<textarea id="planNotes" rows="2" placeholder="e.g. moon 2° above the deck; camera settings go in Camera setup below">${esc(pl.notes || "")}</textarea></label>
+        <label>Notes<textarea id="planNotes" rows="2" placeholder="Moon 2° above the deck; camera settings go in Camera setup below">${esc(pl.notes || "")}</textarea></label>
         <div class="note">Times are ${tz ? `local time in ${esc(cname || "this city")}` : "in your phone's time"}.</div>
         <div class="planacts"><button class="btn primary" type="submit">Save plan</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
       </form>`;
@@ -2637,16 +2640,16 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const lenses = [...new Set(state.photos.map((x) => x.cam_setup && x.cam_setup.lens).filter(Boolean))];
       box.innerHTML = `<form class="planform plan camform" id="camForm">
         <div class="note">Starting points to set you up, not locked values. Type it however you like: "800" for shutter becomes 1/800 s.</div>
-        <label>Lens<input id="camLens" type="text" enterkeyhint="next" list="camLensList" value="${esc((c && c.lens) || "")}" placeholder="e.g. 100-400mm" autocomplete="off"></label>
+        <label>Lens<input id="camLens" type="text" enterkeyhint="next" list="camLensList" value="${esc((c && c.lens) || "")}" placeholder="100-400mm" autocomplete="off"></label>
         <datalist id="camLensList">${lenses.map((l) => `<option value="${esc(l)}">`).join("")}</datalist>
         <label>Shooting mode<select id="camMode">${CAM_MODES.map(([k, l]) => `<option value="${k}" ${((c && c.mode) || "") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         <div class="two"><label>Shutter<input id="camShutter" type="text" enterkeyhint="next" inputmode="text" list="camShList" value="${esc((c && c.shutter) || "")}" placeholder="1/800" autocomplete="off"></label><label>ISO<input id="camIso" type="text" enterkeyhint="next" inputmode="numeric" list="camIsoList" value="${esc((c && c.iso) || "")}" placeholder="100" autocomplete="off"></label><label>F-stop<input id="camF" type="text" enterkeyhint="next" inputmode="decimal" list="camFList" value="${esc((c && c.f) || "")}" placeholder="f/8" autocomplete="off"></label></div>
         <datalist id="camShList">${["1/4000", "1/1000", "1/800", "1/500", "1/250", "1/125", "1/60", "1/30", "1/15", "1 s", "2 s", "10 s", "30 s", "Bulb"].map((x) => `<option value="${x}">`).join("")}</datalist>
         <datalist id="camIsoList">${["64", "100", "200", "400", "800", "1600", "3200", "6400", "Auto"].map((x) => `<option value="${x}">`).join("")}</datalist>
         <datalist id="camFList">${["f/1.8", "f/2.8", "f/4", "f/5.6", "f/8", "f/11", "f/16", "f/22"].map((x) => `<option value="${x}">`).join("")}</datalist>
-        <label>Exposures<input id="camExp" type="text" enterkeyhint="next" value="${esc((c && c.exp) || "")}" placeholder="e.g. 2 exposures: moon, then city · or 5 brackets ±1" autocomplete="off"></label>
-        <label>Other notes<textarea id="camNotes" rows="2" placeholder="e.g. expose for the moon first, then the buildings">${esc((c && c.notes) || "")}</textarea></label>
-        <label>Don't forget (one per line)<textarea id="camDf" rows="3" placeholder="e.g. Switch to Manual">${esc(df.map((d) => d.t).join("\n"))}</textarea></label>
+        <label>Exposures<input id="camExp" type="text" enterkeyhint="next" value="${esc((c && c.exp) || "")}" placeholder="2 exposures: moon, then city · or 5 brackets ±1" autocomplete="off"></label>
+        <label>Other notes<textarea id="camNotes" rows="2" placeholder="Expose for the moon first, then the buildings">${esc((c && c.notes) || "")}</textarea></label>
+        <label>Don't forget (one per line)<textarea id="camDf" rows="3" placeholder="Switch to Manual">${esc(df.map((d) => d.t).join("\n"))}</textarea></label>
         <div class="dfchips">${DF_SUGGEST.map((t) => `<button type="button" data-df="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>
         <div class="planacts"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" id="camCancel">Cancel</button>${c ? `<button class="btn ghost" type="button" id="camClear" style="color:var(--bad)">Remove</button>` : ""}</div>
       </form>`;
