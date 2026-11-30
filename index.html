@@ -1378,13 +1378,20 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (pre) { pick({ c: pre, name: pre.name, country: pre.country || "", region: pre.region }); setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
   }
   function openAddCity() {
-    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
-    const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(); const s = v ? suggestCities(v) : [];
-      $("acList").innerHTML = s.map((w, i) => { const have = state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)); return `<button type="button" class="sheetbtn" data-i="${i}">${have ? "Open " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}${have ? " · already in your list" : ""}</small></button>`; }).join("")
-        + (name && !s.some((w) => normName(w.name) === normName(name)) ? `<button type="button" class="sheetbtn" id="acTyped">＋ Add “${esc(name)}”<small>as typed</small></button>` : "");
-      $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = async () => { const w = s[+b.dataset.i]; closeSheet(); const id = await ensureCity(w.name, w.country, w.region); if (id) { selectCity(id); toast(`${w.name} added.`); } });
-      const at = $("acTyped"); if (at) at.onclick = async () => { closeSheet(); const id = await ensureCity(name); if (id) { selectCity(id); toast(`${name} added.`); } }; };
-    $("acIn").oninput = draw; $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const f = $("acList").querySelector("button"); if (f) f.click(); } };
+    // v98 (Jamie): same City box as Find photo spots; tapping a city fills the box, then the Add city button under it. Nothing is added on its own.
+    openSheetHtml(`<div class="sheettitle">Add a city<br><small>A page for your own photos and spots.</small></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="tintbtn" id="acGo" type="button" disabled>Add city</button></div>`);
+    let rows = [], chosen = null;
+    const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
+    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
+    const go = async () => { const r = chosen; if (!r) return; closeSheet(); if (r.c) { selectCity(r.c.id); return; } const id = await ensureCity(r.name, r.country || undefined, r.region); if (id) { selectCity(id); toast(`${r.name} added.`); } };
+    const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
+      rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)) }));
+      if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
+      $("acList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
+      $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); };
+    $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add city"; draw(); };
+    $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
+    $("acGo").onclick = go;
     setTimeout(() => $("acIn").focus(), 50);
   }
 
