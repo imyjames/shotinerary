@@ -1239,7 +1239,6 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       const asTyped = typed.split(",")[0].trim() || typed;
       h += `<div class="pacts">${sug.length ? `<h6>${state.sample ? "Find photo spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${state.sample ? "📍 Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${state.sample ? `📍 Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
     }
-    if (state.sample && typed && (sug.length || !haveIt)) { const top = sug[0] || { name: typed.split(",")[0].trim() || typed, country: guessCountry(typed.split(",")[0].trim() || typed) }; h += `<button type="button" class="btn ghost" id="pickJust" data-name="${esc(top.name)}" data-country="${esc(top.country || "")}">＋ Just add ${esc(top.name)}${top.country ? `, ${esc(top.country)}` : ""} (no spots)</button>`; }
     $("pickList").innerHTML = h;
     const bn = $("bkNow"); if (bn) bn.onclick = async () => { const b = $("bkBtn"); if (b) { await b.onclick(); renderHome(); } };
     const added = (id, name, ctry) => { if (!id) return; selectCity(id); toast(ctry ? `${name}, ${ctry} added. Paste or choose photos for it.` : `${name} added. Tap ✎ Edit to add its country.`); };
@@ -1247,14 +1246,23 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const spots = (name, country) => { $("pickSearch").blur(); openSuggest(pendingCity(name, country)); };
     $("pickList").querySelectorAll(".pworld").forEach((b) => b.onclick = async () => { const w = sug[+b.dataset.i]; if (state.sample) return spots(w.name, w.country); added(await ensureCity(w.name, w.country), w.name, w.country); });
     const pa = $("pickAdd"); if (pa) pa.onclick = async () => { const n = pa.dataset.name; if (state.sample) return spots(n, guessCountry(n)); added(await ensureCity(n), n, guessCountry(n)); };
-    const pj = $("pickJust"); if (pj) pj.onclick = async () => { const nm = pj.dataset.name, ct = pj.dataset.country; added(await ensureCity(nm, ct), nm, ct); };
-    $("pickSearch").placeholder = state.sample ? "Find photo spots in any city, e.g. Kyoto" : "Find or add a city, e.g. Melb";
+    $("pickSearch").placeholder = state.sample ? "Find photo spots in any city" : "Find or add a city, e.g. Melb";
     $("pickList").querySelectorAll(".pcity").forEach((b) => b.onclick = () => { if (b.dataset.sw) return; const r = b.closest(".swrow"); if (r && r.classList.contains("open")) { r._close(); return; } selectCity(b.dataset.id); });
     $("pickList").querySelectorAll(".swrow").forEach((r) => { const c = state.cities.find((x) => x.id === r.dataset.id); if (c) swipeRow(r, c); });
   }
   $("pickSearch").addEventListener("input", renderHome);
   $("pickSearch").addEventListener("keydown", (e) => { if (e.key === "Escape") { $("pickSearch").value = ""; renderHome(); } if (e.key === "Enter") { const f = $("pickList").querySelector(".pcity, .pworld, #pickAdd"); if (f) f.click(); } });
-  $("addCityBtn").onclick = () => { const i = $("pickSearch"); i.placeholder = "Type the new city, e.g. Melbourne"; i.focus(); toast("Type the city's name, then tap it in the list."); };
+  // + City: add a city on its own (no spot search), e.g. when you already have your spots (Jamie)
+  $("addCityBtn").onclick = () => {
+    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="City, e.g. Townsville" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
+    const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(); const s = v ? suggestCities(v) : [];
+      $("acList").innerHTML = s.map((w, i) => { const have = state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)); return `<button type="button" class="sheetbtn" data-i="${i}">${have ? "Open " : "＋ "}${esc(w.name)}<small>${esc(w.country)}${have ? " · already in your list" : ""}</small></button>`; }).join("")
+        + (name && !s.some((w) => normName(w.name) === normName(name)) ? `<button type="button" class="sheetbtn" id="acTyped">＋ Add “${esc(name)}”<small>as typed</small></button>` : "");
+      $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = async () => { const w = s[+b.dataset.i]; closeSheet(); const id = await ensureCity(w.name, w.country); if (id) { selectCity(id); toast(`${w.name} added.`); } });
+      const at = $("acTyped"); if (at) at.onclick = async () => { closeSheet(); const id = await ensureCity(name); if (id) { selectCity(id); toast(`${name} added.`); } }; };
+    $("acIn").oninput = draw; $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const f = $("acList").querySelector("button"); if (f) f.click(); } };
+    setTimeout(() => $("acIn").focus(), 50);
+  };
 
   function renderDrop() {
     $("toCity").innerHTML = state.cityId === UNSORTED ? `to <b>Unsorted</b>` : `to <b>${esc(cityName(state.cityId))}</b>`;
@@ -1562,7 +1570,6 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow"><input type="text" id="sugWant" placeholder="Looking for something specific? (optional)" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos). Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
-      if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust">Just add ${esc(c.name)} without spots</button>`); $("sugJust").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
