@@ -58,7 +58,7 @@ jobs:
         if: ${{ always() && inputs.logs }}
         run: |
           Q='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 300'
-          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
+          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q" \
             --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
             --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > logs.json || true

@@ -17,7 +17,8 @@ const STEP_MS = Number(Deno.env.get("STEP_MS") || 115_000);          // stop str
 const MAX_STEPS = 6;               // a search that needs more than this is stopped
 const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 25);          // searches per 24 hours, across everyone
 const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
-const STALE_MS = 45_000;           // a running search with no news for this long has lost its step: start the next one
+const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
+const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
@@ -88,7 +89,8 @@ async function runStep(id: string) {
   let cut = false;
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
-  let lastPing = Date.now();
+  // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
+  const beat = setInterval(() => { save({}).then(() => {}, () => {}); }, BEAT_MS);
 
   try {
     const stream = await ai.beta.messages.create({
@@ -115,10 +117,9 @@ async function runStep(id: string) {
         if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
         done.push(b);
       } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; Object.assign(usage, ev.usage || {}); }
-      // Let the phone know the search is still alive.
-      if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); await save({}); }
     }
   } catch (e) {
+    clearInterval(beat);
     console.log("stream ended with error", id, Date.now() - t0, "ms", events, "events", String((e as Block)?.message || e).slice(0, 300));
     if (ctl.signal.aborted) cut = true;
     else {
@@ -136,7 +137,7 @@ async function runStep(id: string) {
       return;
     }
   }
-  clearTimeout(timer);
+  clearTimeout(timer); clearInterval(beat);
   console.log("step end", id, Date.now() - t0, "ms", events, "events", "stop", stop, "cut", cut, "blocks", done.length);
   const searches = row.searches + ((usage.server_tool_use || {}).web_search_requests || 0);
   const cost = Number(row.cost) + costOf(usage);
