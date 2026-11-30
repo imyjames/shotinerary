@@ -11,6 +11,11 @@ on:
         description: "Run one real Find photo spots search for Adelaide afterwards (about 20 to 40 cents of AI credit)"
         type: boolean
         default: false
+      effort:
+        description: "AI effort for the test search"
+        type: choice
+        options: [high, medium, low]
+        default: high
       logs:
         description: "Show the server's recent logs"
         type: boolean
@@ -45,7 +50,7 @@ jobs:
         run: |
           call() { curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" -d "$1"; }
           P=$(cat supabase/test-prompt.txt)  # the app's real Find photo spots request for Adelaide
-          START=$(call "$(jq -n --arg p "$P" '{action:"start", prompt:$p, city:"Adelaide", country:"Australia"}')"); echo "start: $START"
+          START=$(call "$(jq -n --arg p "$P" --arg e "${{ inputs.effort }}" '{action:"start", prompt:$p, city:"Adelaide", country:"Australia", effort:$e}')"); echo "start: $START"
           ID=$(echo "$START" | jq -r .id); test "$ID" != null
           T0=$(date +%s)
           for i in $(seq 1 120); do
@@ -57,7 +62,7 @@ jobs:
       - name: Recent server logs (only when asked)
         if: ${{ always() && inputs.logs }}
         run: |
-          Q='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 300'
+          Q='select datetime(timestamp) as t, event_message from function_edge_logs order by timestamp desc limit 300'
           curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q" \
             --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \

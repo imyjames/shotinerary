@@ -95,7 +95,7 @@ async function runStep(id: string) {
   try {
     const stream = await ai.beta.messages.create({
       model: MODEL, max_tokens: 32000,
-      thinking: { type: "adaptive" }, output_config: { effort: "high" },
+      thinking: { type: "adaptive" }, output_config: { effort: row.effort || "high" },
       ...(tools ? { tools } : {}),
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       messages, stream: true,
@@ -138,6 +138,7 @@ async function runStep(id: string) {
     }
   }
   clearTimeout(timer); clearInterval(beat);
+  if (!stop) cut = true; // the stream stopped without finishing (time limit or dropped connection): carry on from the last clean point
   console.log("step end", id, Date.now() - t0, "ms", events, "events", "stop", stop, "cut", cut, "blocks", done.length);
   const searches = row.searches + ((usage.server_tool_use || {}).web_search_requests || 0);
   const cost = Number(row.cost) + costOf(usage);
@@ -145,6 +146,8 @@ async function runStep(id: string) {
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
     const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
+    // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
+    if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
     await save({ blocks: keep, searches, cost });
     later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
     return;
@@ -175,6 +178,7 @@ Deno.serve(async (req) => {
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
+      effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "high",
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
     later(runStep(row.id));
