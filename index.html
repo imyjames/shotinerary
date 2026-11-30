@@ -490,6 +490,7 @@ body.selecting { padding-bottom: 120px; }
 .lb .bar #lbDelWrap { display: block; }
 .lb .bar #lbDel { color: var(--bad); }
 .sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--panel-2, #3a3a3c); color: var(--fg); }
+.fldlab { display: flex; flex-direction: column; gap: 4px; } .fldlab > span { font-size: 13px; color: var(--muted); text-align: left; padding-left: 2px; }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .donebar .btn { min-width: 120px; }
 .saved { font-size: 13px; color: var(--muted); }
@@ -1310,15 +1311,15 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   // Find photo spots: pick a city (yours or any in the world), then its spot search opens
   $("findOpen").onclick = () => {
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
-    openSheetHtml(`<div class="sheettitle">Find photo spots<br>Which city?</div><label class="shrow"><input type="text" id="fsIn" placeholder="City, e.g. Kyoto" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
+    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="next"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="e.g. Kyoto" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
       const world = (v ? suggestCities(v) : []).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
       const rows = [...mine.map((c) => ({ c, name: c.name, country: c.country || "" })), ...world.map((w) => ({ name: w.name, country: w.country, region: w.region }))];
       if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: guessCountry(name), typed: true });
       $("fsList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
-      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) { selectCity(r.c.id); openSuggest(r.c); } else openSuggest(pendingCity(r.name, r.country, r.region)); }); };
-    $("fsIn").oninput = draw; $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const f = $("fsList").querySelector("button"); if (f) f.click(); } };
+      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { const r = rows[+b.dataset.i]; const c = r.c || pendingCity(r.name, r.country, r.region); if (r.c) selectCity(r.c.id); spotWith(c, $("fsWant").value); }); };
+    $("fsIn").oninput = draw; $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const f = $("fsList").querySelector("button"); if (f) f.click(); } }; $("fsWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("fsIn").focus(); } };
     setTimeout(() => $("fsIn").focus(), 50);
   };
   function openAddCity() {
@@ -1646,6 +1647,12 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     renderSugSheet(c);
   }
   const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  // Jamie (30 Nov): say what you're looking for (wildlife, landscapes…) up front, before picking the city.
+  // Typed something: search straight away for it. Left empty: open as before (saved list, or the start screen).
+  function spotWith(c, want) {
+    want = String(want || "").trim().slice(0, 120); openSuggest(c); if (!want) return;
+    const s = spotSugs[c.id]; if (!s || s.status === "looking") return; s.want = want; runSpots(c, true);
+  }
   function openSuggest(c) {
     if (!c) return; const s = spotSugs[c.id];
     const sh = $("sheet"); $("sheetGroup").dataset.sug = c.id; sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); sheetOpenedAt = 0;
@@ -1662,14 +1669,14 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
     if (s.status === "start") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow"><input type="text" id="sugWant" placeholder="Looking for something specific? (optional)" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes.${window.shotServer ? "" : " Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes.${window.shotServer ? "" : " Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     if (s.status === "error") {
@@ -1680,7 +1687,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const rows = s.list.map((r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
       return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${had ? "<small>Already in your list</small>" : `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>${r.when ? `<small>${esc(r.when)}</small>` : ""}`}${refLinks(r.place_name || r.spot_name, c.name)}</span></div>`; }).join("");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" placeholder="Looking for something specific? e.g. wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
+    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Subject or style, e.g. wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? (c.pending ? `Add ${n} to ${esc(c.name)}` : `Add ${n} spot${n === 1 ? "" : "s"}`) : "Add"}</button></div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
       <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}, so it opened instantly. Tap Search for a fresh one. ` : ""}${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list.${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
