@@ -119,7 +119,7 @@ body.selecting { padding-bottom: 120px; }
 .sheetbg { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
 .sheetbox { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; transform: translateY(0); }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheetbox { transition: transform .22s ease-out; } .sheet:not(.open) .sheetbox { transform: translateY(100%); } }
-.sheetgroup { background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: auto; max-height: 65vh; display: flex; flex-direction: column; }
+.sheetgroup { background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: auto; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .suglist { display: flex; flex-direction: column; }
@@ -519,6 +519,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 .lb .bar #lbDelWrap { display: block; }
 .lb .bar #lbDel { color: var(--bad); }
 .sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--field-line); background: var(--field); color: var(--fg); }
+/* v99 (Jamie, real iPhone): with the keyboard up, the title and boxes stay put; only the city suggestions scroll */
+/* Like the Weather app's city search: while suggestions show, the City box moves to the top and the list fills the space above the keyboard */
+.sheet.typing .sheetbox { height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 8px); box-sizing: border-box; }
+.sheet.typing .sheetgroup { flex: 1 1 auto; max-height: none; overflow: hidden; }
+.sheet.typing .sheettitle, .sheet.typing .fsgorow, .sheet.typing .fldlab:not(:has(#fsIn, #acIn)) { display: none; }
+#fsList > *, #acList > * { flex-shrink: 0; }
+.sheet.typing #fsList, .sheet.typing #acList { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 #sheet .fldlab input { align-self: stretch; width: 100%; box-sizing: border-box; }
 #sheet .fldlab input, #sheet .sugsearch input { background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--fg); }
 #sheet .fldlab input:focus, #sheet .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -1235,14 +1242,14 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
   // ---------- iPhone-style action sheet ----------
   function actionSheet(title, actions) {
-    const g = $("sheetGroup"); $("sheet").classList.remove("full"); delete g.dataset.sug;
+    const g = $("sheetGroup"); $("sheet").classList.remove("full", "typing"); delete g.dataset.sug;
     g.innerHTML = (title ? `<div class="sheettitle">${esc(title)}</div>` : "") + actions.map((a, i) => `<button type="button" class="sheetbtn${a.danger ? " danger" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("");
     g.querySelectorAll("button").forEach((b) => b.onclick = () => { if (sheetJustOpened()) return; closeSheet(); actions[+b.dataset.i].run(); });
     sheetOpenedAt = sheetFromHold ? Date.now() : 0; sheetFromHold = false;
     const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open");
     $("sheetCancel").focus();
   }
-  function closeSheet() { $("sheet").classList.remove("open", "full"); $("sheet").hidden = true; }
+  function closeSheet() { $("sheet").classList.remove("open", "full", "typing"); $("sheet").hidden = true; }
   // After press-and-hold the sheet opens under your finger; ignore the lift-off tap so it doesn't close straight away.
   let sheetOpenedAt = 0, sheetFromHold = false; const sheetJustOpened = () => Date.now() - sheetOpenedAt < 450;
   $("sheetCancel").onclick = () => { if (!sheetJustOpened()) closeSheet(); }; $("sheetBg").onclick = () => { if (!sheetJustOpened()) closeSheet(); };
@@ -1361,7 +1368,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
-    const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("fsGo").disabled = false; $("fsIn").blur(); };
+    const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("sheet").classList.remove("typing"); $("fsGo").disabled = false; $("fsIn").blur(); };
     const go = () => { const r = chosen; if (!r) return; if (r.c) selectCity(r.c.id); spotWith(r.c || pendingCity(r.name, r.country, r.region), $("fsWant").value); };
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
@@ -1369,7 +1376,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       rows = [...mine.map((c) => ({ c, name: c.name, country: c.country || "", region: c.region })), ...world.map((w) => ({ name: w.name, country: w.country, region: w.region }))];
       if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: guessCountry(name), typed: true });
       $("fsList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
-      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); };
+      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
     $("fsIn").oninput = () => { chosen = null; $("fsGo").disabled = true; draw(); };
     $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
     $("fsWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else $("fsIn").focus(); } };
@@ -1382,13 +1389,13 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     openSheetHtml(`<div class="sheettitle">Add a city<br><small>A page for your own photos and spots.</small></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="tintbtn" id="acGo" type="button" disabled>Add city</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
-    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
+    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
     const go = async () => { const r = chosen; if (!r) return; closeSheet(); if (r.c) { selectCity(r.c.id); return; } const id = await ensureCity(r.name, r.country || undefined, r.region); if (id) { selectCity(id); toast(`${r.name} added.`); } };
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)) }));
       if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
       $("acList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
-      $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); };
+      $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
     $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add city"; draw(); };
     $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
     $("acGo").onclick = go;
@@ -1569,7 +1576,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
   // ---------- Share a city: a copy for a friend (spots, tips, camera notes, Shot plan; photos optional) ----------
   const myName = () => { try { return localStorage.getItem("shot.myName") || ""; } catch { return ""; } };
-  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
+  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
     const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
@@ -1921,6 +1928,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   document.addEventListener("focusout", (e) => { if (e.target === sugFor) setTimeout(() => { if (document.activeElement !== sugFor) sugHide(); }, 150); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sugFor) sugHide(); }, true);
   const sugMove = () => { if (!sugFor) return; if (!sugFor.offsetParent) { sugHide(); return; } const rc = sugFor.getBoundingClientRect(), W = $("spotSug").offsetWidth; $("spotSug").style.left = Math.max(16, Math.min(rc.left, innerWidth - 16 - W)) + "px"; $("spotSug").style.top = (rc.bottom + 4) + "px"; };
+  // v99: keep sheets inside the part of the screen the keyboard leaves free
+  { const vv = window.visualViewport; const setVV = () => { document.documentElement.style.setProperty("--vvh", (vv ? vv.height : innerHeight) + "px"); };
+    setVV(); if (vv) vv.addEventListener("resize", setVV); window.addEventListener("resize", setVV); }
   window.addEventListener("scroll", sugMove, true); window.addEventListener("resize", sugMove); if (window.visualViewport) window.visualViewport.addEventListener("resize", sugMove);
   $("spotSug").addEventListener("pointerdown", (e) => e.preventDefault()); // keep the typing box focused
   $("spotSug").addEventListener("click", (e) => { const b = e.target.closest("button"); const inp = sugFor; if (!b || !inp) return; inp.value = b.dataset.v; sugHide();
