@@ -20,7 +20,7 @@ const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US do
 const STALE_MS = 45_000;           // a running search with no news for this long has lost its step: start the next one
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
 
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
 const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/find-spots`;
 
@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
     }).select("id").single();
-    if (error || !row) return reply({ error: "server_error" }, 500);
+    if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
     later(runStep(row.id));
     return reply({ id: row.id });
   }

@@ -21,3 +21,7 @@ create table if not exists public.searches (
 );
 alter table public.searches enable row level security;
 create index if not exists searches_created_at on public.searches (created_at);
+-- Newer Supabase projects don't expose new tables automatically: let the server role (only) use it.
+grant select, insert, update, delete on public.searches to service_role;
+revoke all on public.searches from anon, authenticated;
+notify pgrst, 'reload schema';
