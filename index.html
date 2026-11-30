@@ -484,6 +484,11 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 #pickList { display: flex; flex-direction: column; gap: 16px; }
 .pgroup { display: flex; flex-direction: column; gap: 6px; }
 .pgroup h5 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--fg); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pghead { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 6px 0; margin: 0; color: var(--fg); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.pghead h5 { flex: 1; }
+.pghead .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pghead .pchev { color: var(--accent); font-size: 20px; line-height: 1; transform: rotate(90deg); transition: transform .2s; width: 14px; text-align: center; }
+.pgroup.folded .pchev { transform: none; }
 .pgroup h5 .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
 .pcity { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 500 16px var(--font-body); cursor: pointer; }
 .pcity:hover { border-color: var(--muted); }
@@ -1324,6 +1329,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
 
   // ---------- home: every country with its cities, plus search that also adds new cities ----------
+  // Countries fold up like sections in Files and Mail (tap the name); remembered on this phone
+  const folded = new Set((() => { try { return JSON.parse(localStorage.getItem("shot.folded") || "[]"); } catch { return []; } })());
   function renderHome() {
     const raw = $("pickSearch").value; const q = normName(raw);
     const typed = raw.trim().replace(/\s+/g, " ").slice(0, 80);
@@ -1336,7 +1343,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (window.SHOT_LOCAL && !q && state.photos && state.photos.length) { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; if (d === null || d >= 7) h += `<div class="bknudge"><span><b>${d === null ? "Not backed up yet" : `Last backed up ${d} days ago`}</b><br>Your photos live only on this phone.</span><button type="button" class="btn primary sm" id="bkNow">Back up now</button></div>`; }
     if (!q && (nU || window.__showUns)) h += `<button type="button" class="pcity uns" data-id="${UNSORTED}"><span>Unsorted<small>Photos you haven't put in a city yet</small></span><span class="n">${nU} ›</span></button>`;
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
-      return `<div class="pgroup"><h5>${esc(k)} <span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span></h5>${cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
+      const fold = !q && folded.has(k);
+      return `<div class="pgroup${fold ? " folded" : ""}"><button type="button" class="pghead" data-k="${esc(k)}" aria-expanded="${!fold}"><h5>${esc(k)}</h5><span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span><span class="pchev" aria-hidden="true">›</span></button>${fold ? "" : cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
     if (!state.cities.length && !q) h += `<p class="note">No cities yet. Tap Find photo spots or Add a city above.</p>`;
     let sug = [];
     const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0]));
@@ -1356,6 +1364,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     document.querySelector(".homehead").hidden = !window.__showBox;
     $("pickSearch").placeholder = canFind() ? "Find photo spots in any city" : "Find or add a city";
     $("pickList").querySelectorAll(".pcity").forEach((b) => b.onclick = () => { if (b.dataset.sw) return; const r = b.closest(".swrow"); if (r && r.classList.contains("open")) { r._close(); return; } selectCity(b.dataset.id); });
+    $("pickList").querySelectorAll(".pghead").forEach((b) => b.onclick = () => { if ($("pickSearch").value) return; const k = b.dataset.k; folded.has(k) ? folded.delete(k) : folded.add(k); try { localStorage.setItem("shot.folded", JSON.stringify([...folded])); } catch {} renderHome(); });
     $("pickList").querySelectorAll(".swrow").forEach((r) => { const c = state.cities.find((x) => x.id === r.dataset.id); if (c) swipeRow(r, c); });
   }
   $("pickSearch").addEventListener("input", renderHome);
