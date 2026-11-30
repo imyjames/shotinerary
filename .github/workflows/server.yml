@@ -57,8 +57,10 @@ jobs:
       - name: Recent server logs (only when asked)
         if: ${{ always() && inputs.logs }}
         run: |
-          Q='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 200'
+          Q='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 300'
           curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q" \
             --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
-            --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" | jq -r '.result[]? | "\(.t) \(.event_message)"' | tac
+            --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > logs.json || true
+          head -c 400 logs.json; echo
+          jq -r '.result[]? | "\(.t) \(.event_message)"' logs.json | tac | cut -c1-400 || true
