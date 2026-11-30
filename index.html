@@ -474,6 +474,8 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tempty b { display: block; font: 700 22px var(--font-display); color: var(--fg); }
 .tempty p { color: var(--muted); font-size: 15px; margin: 8px 0 20px; }
 .tempty .btn { padding: 12px 22px; font-size: 17px; display: inline-block; }
+.refgo { padding: 14px 16px 16px; } .refgo .btn { width: 100%; padding: 13px; font-size: 17px; }
+.refprev { padding: 12px 16px; text-align: center; } .refprev img { max-width: 100%; max-height: 38vh; border-radius: 10px; }
 .tempty.sm { padding: 28px 20px 20px; }
 .offline { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 12px; margin-bottom: 10px; background: var(--panel); border-radius: 10px; }
 .offline[hidden] { display: none; }
@@ -685,7 +687,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">109</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">110</span></div></div>
   </div>
 </div>
 
@@ -1005,10 +1007,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
   let toastTimer = null;
   // v108 (Jamie): something important failing gets an iPhone-style alert (title, one line, OK) so it can't be missed
-  function alertBox(title, msg) {
+  function alertBox(title, msg, onOk) {
     let a = $("alertBox"); if (!a) { a = document.createElement("div"); a.id = "alertBox"; a.className = "alertbg"; a.setAttribute("role", "alertdialog"); document.body.appendChild(a); }
     a.innerHTML = `<div class="alertin"><b>${esc(title)}</b>${msg ? `<p>${esc(msg)}</p>` : ""}<button type="button" id="alertOk">OK</button></div>`; a.hidden = false;
-    $("alertOk").onclick = () => { a.hidden = true; }; $("toast").hidden = true; clearTimeout(toastTimer);
+    $("alertOk").onclick = () => { a.hidden = true; if (onOk) onOk(); }; $("toast").hidden = true; clearTimeout(toastTimer);
   }
   function toast(text, action) {
     if (!action && /^Couldn't /.test(text)) { const m = /^(Couldn't[^.]*)\.\s*(.*)$/.exec(text) || [0, text, ""]; alertBox(m[1], m[2] || (navigator.onLine === false ? "You're offline. Try again when you're connected." : "Please try again.")); return; }
@@ -1918,26 +1920,31 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     let pend = null; const row = a.closest(".sugrow[data-i]"), sg = $("sheetGroup").dataset.sug;
     if (row && sg) { const s = spotSugs[sg], r = s && s.list[+row.dataset.i]; const c = state.cities.find((x) => x.id === sg) || (window.__sugCity && window.__sugCity.id === sg ? window.__sugCity : null); if (r && c) pend = { kind: "sug", c: { id: c.id, name: c.name, country: c.country || "", region: c.region, pending: !!c.pending }, r }; }
     else if (!$("lb").hidden) { const p = lbPhoto(); if (p && !hasPhoto(p)) pend = { kind: "photo", pid: p.id, name: p.spot || p.placeName || "" }; }
-    if (pend) { pend.at = Date.now(); try { localStorage.setItem(REFK, JSON.stringify(pend)); } catch {} }
+    if (pend) { pend.at = Date.now(); try { localStorage.setItem(REFK, JSON.stringify(pend)); } catch {} toast("Take a screenshot, then come back here to add it."); }
   }, true);
   function refPending() { try { const v = JSON.parse(localStorage.getItem(REFK) || "null"); if (v && Date.now() - v.at < 30 * 60e3 && Date.now() - v.at > 1500) return v; } catch {} return null; }
   function refClear() { try { localStorage.removeItem(REFK); } catch {} }
   function offerRef() {
     const v = refPending(); if (!v || !state.photosLoaded || ($("alertBox") && !$("alertBox").hidden)) return;
-    const name = v.kind === "sug" ? v.r.spot_name : v.name;
-    if (v.kind === "photo") { const p = state.photos.find((x) => x.id === v.pid); if (!p || hasPhoto(p)) { refClear(); return; } }
-    openSheetHtml(`<div class="sheettitle">Add your photo for ${esc(name)}?<br><small>Saved as a private Reference. It's never shared.</small></div>
-      <button type="button" class="sheetbtn" id="refPaste">Paste Photo</button>
-      <button type="button" class="sheetbtn" id="refPick">Choose from Photos…</button><input type="file" id="refFile" accept="image/*" hidden>`);
+    const name = v.kind === "sug" ? v.r.spot_name : v.name; let city = v.kind === "sug" ? v.c.name : "";
+    if (v.kind === "photo") { const p = state.photos.find((x) => x.id === v.pid); if (!p || hasPhoto(p)) { refClear(); return; } city = cityName(p.cityId) || ""; }
+    // Jamie: "how do you know what you're pasting and where": the card names the spot and city, then shows the picture before saving it
+    const where = `${name}${city && !normName(name).includes(normName(city)) ? ", " + city : ""}`;
+    openSheetHtml(`<div class="sheettitle">Add a photo to ${esc(where)}<br><small>Saved as a private Reference. It's never shared.</small></div>
+      <div class="refgo"><button type="button" class="btn primary" id="refPick">Choose Screenshot</button><input type="file" id="refFile" accept="image/*" hidden></div>`);
     $("sheetCancel").textContent = "Not Now"; refClear();
-    $("refPaste").onclick = async () => {
-      let file = null;
-      try { for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith("image/")); if (t) { const bl = await it.getType(t); file = new File([bl], "Pasted photo.png", { type: t }); break; } } } catch {}
-      if (!file) { closeSheet(); alertBox("Nothing to paste", "After cropping your screenshot, tap Done, then Copy and Delete. Then come back and tap Paste Photo."); try { localStorage.setItem(REFK, JSON.stringify({ ...v, at: Date.now() - 2000 })); } catch {} return; }
-      closeSheet(); refAttach(v, file);
-    };
     $("refPick").onclick = () => $("refFile").click();
-    $("refFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { closeSheet(); refAttach(v, f); } };
+    $("refFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) refPreview(v, where, f); };
+  }
+  function refPreview(v, where, file) {
+    const url = URL.createObjectURL(file);
+    openSheetHtml(`<div class="sheettitle">Add this photo to ${esc(where)}</div><div class="refprev"><img src="${url}" alt="The photo you picked"></div>
+      <button type="button" class="sheetbtn" id="refAdd"><b>Add Photo</b></button>
+      <button type="button" class="sheetbtn" id="refOther">Choose a Different Photo…</button><input type="file" id="refFile2" accept="image/*" hidden>`);
+    $("sheetCancel").textContent = "Not Now";
+    $("refAdd").onclick = () => { closeSheet(); refAttach(v, file); setTimeout(() => URL.revokeObjectURL(url), 5000); };
+    $("refOther").onclick = () => $("refFile2").click();
+    $("refFile2").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { URL.revokeObjectURL(url); refPreview(v, where, f); } };
   }
   async function refAttach(v, file) {
     let p;
