@@ -73,8 +73,7 @@ jobs:
           URL: https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots
           PUBKEY: sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx
         run: |
-          convert -size 96x64 gradient:skyblue-navy test.jpg
-          IMG=$(base64 -w0 test.jpg)
+          IMG=$(base64 -w0 supabase/test-pic.jpg)
           jq -n --arg img "$IMG" '{action:"ask", prompt:"This is a test picture (just a colour gradient). Say what you see. Reply with only JSON like {\"found\": false, \"clues\": \"what you see\"}", images:[$img]}' > body.json
           T0=$(date +%s); R=$(curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" --data @body.json); echo "$(( $(date +%s) - T0 ))s: $R"
           echo "$R" | jq -e '.result.clues' > /dev/null
