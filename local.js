@@ -158,7 +158,20 @@
     if (!j) throw { code: r.status >= 500 ? "busy" : "network" };
     return j;
   };
-  window.claude = { use: async (name) => { await ready; return { db, assets, sample: lsg(KEY) ? ai : null }[name] || null; } };
+  // With the server on, every AI feature goes through it: no AI key on the phone at all (Jamie: friends must never see owner settings).
+  const serverAi = {
+    async limits() { return ai.limits(); },
+    async json(prompt, opts = {}) {
+      const images = [];
+      for (const im of [].concat(opts.images || []).slice(0, 2)) images.push(await b64(await shrink(im)));
+      const j = await window.shotServer({ action: "ask", prompt, images }, opts.signal);
+      if (j.error) throw { code: j.error === "bad_request" || j.error === "server_error" ? "api_error" : j.error, };
+      if (!j.result) throw { code: "invalid_json" };
+      return j.result;
+    },
+  };
+  if (window.shotServer) { try { localStorage.removeItem(KEY); localStorage.removeItem(SPENT); } catch {} }
+  window.claude = { use: async (name) => { await ready; return { db, assets, sample: window.shotServer ? serverAi : lsg(KEY) ? ai : null }[name] || null; } };
 
   // ---------- Back up and restore (one file with every photo and all your data) ----------
   const toDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
