@@ -146,6 +146,18 @@
       { const a = text.indexOf("{"), z = text.lastIndexOf("}"); try { return JSON.parse(text.slice(a, z + 1)); } catch { throw { code: "invalid_json" }; } }
     },
   };
+  // ---------- Shotinerary server (Supabase): Find photo spots runs there, so it survives the phone locking ----------
+  // The publishable key is public by design; the server checks spending limits itself and holds the AI key.
+  const SERVER = { url: "https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots", key: "sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx", on: true };
+  const serverOn = () => { const o = lsg("shot.server"); return o === "on" || (SERVER.on && o !== "off"); };
+  if (serverOn()) window.shotServer = async (body, signal) => {
+    let r;
+    try { r = await fetch(SERVER.url, { method: "POST", signal, headers: { "content-type": "application/json", apikey: SERVER.key }, body: JSON.stringify(body) }); }
+    catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
+    let j = null; try { j = await r.json(); } catch {}
+    if (!j) throw { code: r.status >= 500 ? "busy" : "network" };
+    return j;
+  };
   window.claude = { use: async (name) => { await ready; return { db, assets, sample: lsg(KEY) ? ai : null }[name] || null; } };
 
   // ---------- Back up and restore (one file with every photo and all your data) ----------

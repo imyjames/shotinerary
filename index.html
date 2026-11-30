@@ -1559,13 +1559,37 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
     ].filter(Boolean).join("\n");
     let j;
-    try { j = await state.sample.json(prompt, { modelTier: "complex", effort: "high", webSearch: true, stream: true, signal }); s.noWeb = false; }
+    if (window.shotServer) j = await serverSpots(c, s, prompt, signal);
+    else try { j = await state.sample.json(prompt, { modelTier: "complex", effort: "high", webSearch: true, stream: true, signal }); s.noWeb = false; }
     catch (e) { if (!e || e.code !== "no_web_search") throw e; s.noWeb = true; j = await state.sample.json(prompt.replace(/^Use web search first:.*$/m, ""), { modelTier: "complex", effort: "high", stream: true, signal }); }
     const arr = Array.isArray(j) ? j : j && Array.isArray(j.spots) ? j.spots : null;
     if (!arr) throw { code: "invalid_json" };
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
-    s.searches = (state.sample && state.sample.lastSearches) || 0;
+    if (!window.shotServer) s.searches = (state.sample && state.sample.lastSearches) || 0;
     return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); return r; }).filter(Boolean).slice(0, 20);
+  }
+  // Server searches: the search runs on Shotinerary's server, so it carries on if the phone locks or you switch apps.
+  // The search's id is remembered per city, so the app picks the answer up even after it's been closed.
+  const jobKey = (c) => "shot.sugJob." + normName(c.name) + "|" + normName(c.country || "");
+  const jobGet = (c) => { try { const v = JSON.parse(localStorage.getItem(jobKey(c)) || "null"); return v && v.id && Date.now() - v.at < 30 * 60e3 ? v : null; } catch { return null; } };
+  const jobSet = (c, v) => { try { v ? localStorage.setItem(jobKey(c), JSON.stringify(v)) : localStorage.removeItem(jobKey(c)); } catch {} };
+  const nap = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener("abort", () => { clearTimeout(t); rej({ code: "cancelled" }); }, { once: true }); });
+  async function serverSpots(c, s, prompt, signal) {
+    let job = jobGet(c);
+    if (!job) {
+      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "" }, signal);
+      if (!r || !r.id) throw { code: (r && r.error) || "network" };
+      job = { id: r.id, at: Date.now(), more: !!s.list.length }; jobSet(c, job);
+    }
+    s.started = Math.min(s.started || Date.now(), job.at);
+    for (;;) {
+      if (signal && signal.aborted) throw { code: "cancelled" };
+      let r = null;
+      try { r = await window.shotServer({ action: "status", id: job.id }, signal); } catch (e) { if (signal && signal.aborted) throw { code: "cancelled" }; } // no signal for a moment: keep asking
+      if (r && r.status === "done") { jobSet(c, null); s.searches = r.searches || 0; s.noWeb = r.web === false; return r.result; }
+      if (r && (r.status === "error" || r.error === "not_found")) { jobSet(c, null); throw { code: r.error === "not_found" ? "server_lost" : r.error }; }
+      await nap(3000, signal);
+    }
   }
   async function runSpots(c, fresh) {
     const s = spotSugs[c.id] = spotSugs[c.id] || { list: [], picked: new Set() };
@@ -1577,8 +1601,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const back = () => { if (!document.hidden && s.status === "looking") wake(); }; document.addEventListener("visibilitychange", back);
     // If the answer has gone quiet for 45 seconds while you're looking at it, the connection died (a text arrived, the phone slept): stop and say so
     const tick = setInterval(() => { const el = $("sugClock"); if (el) el.textContent = clock(Date.now() - s.started);
-      const last = (state.sample && state.sample.lastByte) || s.started; if (!document.hidden && s.hidden && Date.now() - Math.max(last, s.started) > 45e3) { s.dead = true; s.ctl.abort(); } }, 1000);
-    const limit = setTimeout(() => { s.timedOut = true; s.ctl.abort(); }, 5 * 60e3);
+      const last = (state.sample && state.sample.lastByte) || s.started; if (!window.shotServer && !document.hidden && s.hidden && Date.now() - Math.max(last, s.started) > 45e3) { s.dead = true; s.ctl.abort(); } }, 1000);
+    const limit = setTimeout(() => { s.timedOut = true; s.ctl.abort(); }, (window.shotServer ? 12 : 5) * 60e3);
     const onHide = () => { if (document.hidden) s.hidden = true; }; document.addEventListener("visibilitychange", onHide);
     try {
       const got = await askSpots(c, s.ctl.signal);
@@ -1586,7 +1610,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
       s.status = "done"; s.savedAt = null; if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
-      if (s.timedOut) s.error = "This search took more than 5 minutes, so it was stopped. The AI may be busy; try again in a little while.";
+      if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. The AI may be busy; try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
       else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
       else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "The AI isn't available here." : sampleErrorText(code, e); }
@@ -1601,6 +1625,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (kept) spotSugs[c.id] = { list: kept.list, picked: new Set(), status: "done", want: kept.want, searches: kept.searches, noWeb: kept.noWeb, savedAt: kept.at };
     else if (!s) spotSugs[c.id] = { list: [], picked: new Set(), status: "start" };
     else if (!s.list.length && s.status !== "looking") s.status = "start";
+    // A server search that was still going when the app closed: pick up its answer
+    const job = window.shotServer && jobGet(c);
+    if (job && spotSugs[c.id].status !== "looking") { runSpots(c, !job.more); return; }
     renderSugSheet(c);
   }
   function renderSugSheet(c) {
@@ -1614,8 +1641,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done.</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
-      $("sugStop").onclick = () => s.ctl && s.ctl.abort(); return;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes. ${window.shotServer ? "You can lock your phone or use other apps. The spots will be here when you come back." : "Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     if (s.status === "error") {
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait note bad">${esc(s.error)}</div><button type="button" class="sheetbtn" id="sugAgain">Try again</button>`;
@@ -1977,6 +2004,11 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       refused: "Claude couldn't help with this photo. Add a hint and try again.",
       empty_completion: "Claude didn't come back with an answer. Add a hint and try again.",
       invalid_json: "The answer came back garbled. Try again.",
+      daily_limit: "That's the most searches for today. Try again tomorrow.",
+      monthly_cap: "That's the most AI spending for this month, so searches are paused until next month.",
+      too_long: "This search ran too long and was stopped. Try again in a little while.",
+      server_key: "The server's AI key isn't working. It needs checking in Supabase.",
+      server_lost: "That search couldn't be found any more. Tap Try again.",
     }[code] || "Couldn't reach Claude. Check your connection and try again.";
   }
   function renderFind(p) {
