@@ -1606,10 +1606,12 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   const nap = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener("abort", () => { clearTimeout(t); rej({ code: "cancelled" }); }, { once: true }); });
   async function serverSpots(c, s, prompt, signal) {
     let job = jobGet(c);
+    // Jamie (30 Nov): a search left over from before (another subject) must never stand in for the one just asked for
+    if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
     if (!job) {
       const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "" }, signal);
       if (!r || !r.id) throw { code: (r && r.error) || "network" };
-      job = { id: r.id, at: Date.now(), more: !!s.list.length }; jobSet(c, job);
+      job = { id: r.id, at: Date.now(), more: !!s.list.length, want: s.want || "" }; jobSet(c, job);
     }
     s.started = Math.min(s.started || Date.now(), job.at);
     for (;;) {
@@ -1651,7 +1653,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   // Jamie (30 Nov): say what you're looking for (wildlife, landscapes…) up front, before picking the city.
   // Typed something: search straight away for it. Left empty: open as before (saved list, or the start screen).
   function spotWith(c, want) {
-    want = String(want || "").trim().slice(0, 120); openSuggest(c); if (!want) return;
+    want = String(want || "").trim().slice(0, 120);
+    if (want) { const j = jobGet(c); if (j && (j.want || "") !== want) jobSet(c, null); } // an old unfinished search for something else: drop it
+    openSuggest(c); if (!want) return;
     const s = spotSugs[c.id]; if (!s || s.status === "looking") return; s.want = want; runSpots(c, true);
   }
   function openSuggest(c) {
