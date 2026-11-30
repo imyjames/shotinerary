@@ -261,7 +261,7 @@
   };
   window.shotShareLink = async (cityId, from) => {
     const url = await window.shotShareLinkUrl(cityId, from), name = (coll("cities")[cityId] || {}).name || "";
-    const text = `Here are my ${name} photo spots in Shotinerary. Tap to open them (free, no sign-up):\n${url}`;
+    const text = `Here are my ${name} photo spots in Shotinerary. Tap to open them (free, no sign-up):\n${url}\n\nGet Shotinerary free: ${appLink()}`;
     if (navigator.share) { try { await navigator.share({ text }); return { shared: true, url }; } catch (e) { if (e && e.name === "AbortError") return { cancelled: true }; } }
     try { await navigator.clipboard.writeText(text); return { copied: true, url }; } catch { return { failed: true, url }; }
   };
