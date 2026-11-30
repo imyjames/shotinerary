@@ -480,6 +480,15 @@ body.selecting { padding-bottom: 120px; }
 .group h3 .prio.prio-must { background: var(--accent); color: var(--accent-ink); }
 .group h3 .prio.prio-maybe { background: transparent; border: 1px dashed var(--line); }
 .group.confirm h3 { color: var(--accent); }
+.lb .lbback { background: rgba(0,0,0,.55); border-radius: 999px; padding: 8px 14px; font-size: 17px; color: var(--accent); border: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lbShot { width: auto; padding: 0 14px; font-size: 15px; }
+.bigdir { display: block; width: 100%; text-align: center; margin-top: 12px; padding: 12px; font-size: 17px; font-weight: 600; text-decoration: none; box-sizing: border-box; }
+.locgrp { margin: 0; } .locgrp .setrow { text-decoration: none; color: var(--fg); } .locgrp .reflink span:first-child { color: var(--accent); }
+#locMore { margin-top: 10px; }
+.lb .bar { flex-direction: column; align-items: stretch; }
+.lb .bar select#lbCity, .lb .bar #lbDel { width: 100%; text-align: left; font-size: 16px; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 0; }
+.lb .bar #lbDelWrap { display: block; }
+.lb .bar #lbDel { color: var(--bad); }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .donebar .btn { min-width: 120px; }
 .saved { font-size: 13px; color: var(--muted); }
@@ -596,21 +605,37 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <img id="lbImg" alt="">
     <button class="nav prev" id="lbPrev" aria-label="Previous photo">‹</button>
     <button class="nav next" id="lbNext" aria-label="Next photo">›</button>
-    <button class="btn close" id="lbClose">Done</button>
+    <button class="navlink close lbback" id="lbClose">‹ Back</button>
     <div class="topacts">
       <button class="iconbtn" id="lbShot" type="button" aria-label="Mark as shot">○</button>
       <button class="iconbtn" id="lbStar" type="button" aria-label="Must-have" hidden>☆</button>
       <button class="iconbtn" id="lbMore" type="button" aria-label="More options">⋯</button>
-      <button class="iconbtn deltop" id="lbDelTop" type="button" aria-label="Delete this photo">🗑</button>
+      <button class="iconbtn deltop" id="lbDelTop" type="button" aria-label="Delete this photo" hidden>🗑</button>
     </div>
-    <button class="zoomtip" id="lbZoom" type="button">Zoom</button>
+    <button class="zoomtip" id="lbZoom" type="button" hidden>Zoom</button>
   </div>
   <div class="panel" id="lbPanel">
     <div class="lbhead">
       <input id="lbSpot" class="titlein" type="text" data-spots placeholder="Add a spot name" aria-label="Spot name" autocomplete="off">
       <div class="lbsub" id="lbSub"></div>
+      <div id="lbDir"></div>
       <div class="lbref" id="lbRef" hidden></div>
       <select id="lbPlace" hidden style="display:none" aria-label="Add this photo to a place"></select>
+    </div>
+
+    <div class="sec" aria-labelledby="hLoc">
+      <h4 id="hLoc">Location</h4>
+      <div id="locView"></div>
+      <div id="locMore">
+      <div class="note" id="locHow"></div>
+      <form class="row2" id="locForm">
+        <input id="locInput" type="text" placeholder="Paste a Google Maps link" aria-label="Google Maps link or coordinates" autocomplete="off">
+        <button class="btn" type="submit">Set</button>
+      </form>
+      <div class="note" id="locNote" hidden></div>
+      <div id="findWrap"></div>
+      <div id="locExtra"></div>
+      </div>
     </div>
 
     <div class="sec" aria-labelledby="hPlan">
@@ -622,17 +647,6 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <div class="sec" aria-labelledby="hCam">
       <h4 id="hCam">Camera setup</h4>
       <div id="camBox"></div>
-    </div>
-
-    <div class="sec" aria-labelledby="hLoc">
-      <h4 id="hLoc">Location</h4>
-      <div id="locView"></div>
-      <form class="row2" id="locForm">
-        <input id="locInput" type="text" placeholder="Paste your Google Maps link" aria-label="Google Maps link or coordinates" autocomplete="off">
-        <button class="btn" type="submit">Set</button>
-      </form>
-      <div class="note" id="locNote" hidden></div>
-      <div id="findWrap"></div>
     </div>
 
     <div class="sec" aria-labelledby="hFace">
@@ -669,7 +683,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       <textarea id="lbNotes" placeholder="Composition, lens, timing… e.g. low angle, 24mm, wait for the tram"></textarea>
     </div>
 
-    <div class="donebar">
+    <div class="donebar" hidden>
       <button class="btn primary" id="lbDone" type="button">Done</button>
       <span class="saved" id="lbSaved" aria-live="polite">Changes save automatically</span>
     </div>
@@ -677,7 +691,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <div class="bar">
       <select id="lbCity" class="sm" aria-label="Move to city"></select>
       <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="text" placeholder="New city, e.g. Sydney" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
-      <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete</button></span>
+      <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete photo</button></span>
       <span class="info" id="lbInfo"></span>
     </div>
   </div>
@@ -1827,7 +1841,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const img = $("lbImg");
     if (img.dataset.id !== p.id || img.dataset.full !== String(p.fullId || "")) { img.src = blobUrl(p.fullId); img.dataset.id = p.id; img.dataset.full = String(p.fullId || ""); img.alt = p.spot || "Reference photo"; }
     if (full || document.activeElement !== $("lbSpot")) $("lbSpot").value = p.spot || "";
-    $("lbShot").textContent = p.shot ? "✓" : "○"; $("lbShot").classList.toggle("on", !!p.shot); $("lbShot").setAttribute("aria-pressed", String(!!p.shot)); $("lbShot").setAttribute("aria-label", p.shot ? "Shot. Tap if you need to reshoot" : "Mark as shot");
+    $("lbShot").textContent = p.shot ? "✓ Shot" : "○ Shot it"; $("lbClose").textContent = "‹ " + (cityName(p.cityId) || "Back"); $("lbShot").classList.toggle("on", !!p.shot); $("lbShot").setAttribute("aria-pressed", String(!!p.shot)); $("lbShot").setAttribute("aria-label", p.shot ? "Shot. Tap if you need to reshoot" : "Mark as shot");
     $("lbStar").hidden = true;
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
     { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `<button type="button" class="btn primary lbaddph" id="lbAddPh">＋ Add a photo</button><input type="file" id="lbAddFile" accept="image/*" hidden>No photo yet. ${refLinks(p.placeName || splitSpot(p.spot).landmark || p.spot || "", cityName(p.cityId) || "")}`;
@@ -1837,7 +1851,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const mine = groups.find((g) => g.items.some((x) => x.id === p.id));
     const others = groups.filter((g) => g !== mine).sort((a, b) => a.title.localeCompare(b.title));
     $("lbPlace").innerHTML = `<option value="">${mine ? "Move to another place…" : "Add to a place…"}</option>` + others.map((g) => `<option value="${esc(g.title)}">${esc(g.title)} (${g.items.length})</option>`).join("");
-    $("lbCity").innerHTML = `<option value="" selected>In ${esc(cityName(p.cityId) || "Unsorted")} · move to…</option>` + moveOptions(p.cityId);
+    $("lbCity").innerHTML = `<option value="" selected>Move to another city…</option>` + moveOptions(p.cityId);
     $("lbInfo").textContent = `${p.w} × ${p.h} · ${state.lbIndex + 1} of ${state.lbList.length}`;
     $("lbPrev").hidden = state.lbIndex <= 0; $("lbNext").hidden = state.lbIndex >= state.lbList.length - 1;
     renderPlace(p, full); renderPlans(p, full); if (full) camEditing = null; renderCam(p, full);
@@ -1847,27 +1861,34 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   $("faceDir").innerHTML = `<option value="">or pick…</option>` + COMPASS.map((d, i) => `<option value="${i * 22.5}">${d}</option>`).join("") + `<option value="clear">No direction</option>`;
   $("lightSeg").innerHTML = LIGHTS.map(([k, label]) => `<button type="button" data-light="${k}" aria-pressed="false">${label}</button>`).join("");
   function setNote(id, text, kind) { const n = $(id); n.hidden = !text; n.textContent = text || ""; n.className = "note" + (kind ? " " + kind : ""); }
+  let locOpen = null; // the photo whose location details are open (Change)
   function renderPlace(p, full) {
+    if (full) locOpen = null;
     if (full) { $("locInput").value = ""; $("faceInput").value = ""; setNote("locNote", ""); setNote("faceNote", ""); $("faceDir").value = ""; }
     const h = facingOf(p);
     if (hasLoc(p)) {
       const src = { claude: "suggested by Claude, you confirmed", suggested: "suggested by AI (Suggest spots), check it", pasted: "from your link", spot: "copied from the same spot" }[p.locSource] || "";
       const pl = placeLabel(p), cityName = (state.cities.find((c) => c.id === p.cityId) || {}).name || "";
-      $("locView").innerHTML = `${pl ? `<div class="placename">${esc(pl)}</div>` : ""}
-        <div class="note">${p.placeUrl ? "Saved from your Google Maps link." : `Location saved${src ? `, ${esc(src)}` : ""}.`}${p.cam ? ` <span class="loc"><small>${p.cam.lat.toFixed(5)}, ${p.cam.lng.toFixed(5)}</small></span>` : ""}</div>
-        <div class="links" style="margin-top:8px">${p.placeUrl
-          ? `<a class="primary" id="openPlace" href="${esc(p.placeUrl)}" target="_blank" rel="noopener">Open ${esc(pl && pl.length <= 26 ? pl : "your place")} in Google Maps</a>`
-          : pl
-          ? `<a class="primary" id="dirPlace" href="${gmDirPlace(pl, cityName)}" target="_blank" rel="noopener">Directions to ${esc(pl.length > 26 ? "the place" : pl)}</a><a id="openPlace" href="${gmPlace(pl, cityName)}" target="_blank" rel="noopener">Open in Google Maps</a>`
-          : `<a class="primary" id="dirSpot" href="${gmDirections(p.cam)}" target="_blank" rel="noopener">Directions</a><a href="${gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove location</button></div>${p.spot || pl ? `<div class="note" style="margin-top:6px">${refLinks(pl || p.spot, cityName)}</div>` : ""}
-        ${p.placeUrl ? "" : `<div class="note" style="margin-top:6px">Not the right place? Paste your own Google Maps link below. It always wins.</div>`}`;
+      // Like Maps/Photos: one big Directions button under the title; the rest of the location tucked behind Change (Jamie v80)
+      const dirs = p.placeUrl
+        ? `<a class="btn primary bigdir" id="openPlace" href="${esc(p.placeUrl)}" target="_blank" rel="noopener">Directions</a>`
+        : pl ? `<a class="btn primary bigdir" id="dirPlace" href="${gmDirPlace(pl, cityName)}" target="_blank" rel="noopener">Directions</a>`
+        : `<a class="btn primary bigdir" id="dirSpot" href="${gmDirections(p.cam)}" target="_blank" rel="noopener">Directions</a>`;
+      $("lbDir").innerHTML = dirs;
+      const how = p.placeUrl ? "From your Google Maps link" : src === "suggested by Claude, you confirmed" ? "Found by Claude · you confirmed it" : p.locSource === "suggested" ? "Suggested by AI · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
+      $("locView").innerHTML = `<div class="setgrp locgrp"><div class="setrow"><span>${esc(pl || "Where to stand")}<small>${esc(how)}</small></span><button type="button" class="navlink" id="locChange">${locOpen === p.id ? "Done" : "Change"}</button></div>${p.spot || pl ? `<a class="setrow reflink" href="${gmImages(pl || p.spot, cityName)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a>` : ""}</div>`;
+      $("locHow").textContent = p.placeUrl ? "" : "Not the right place? Paste your own Google Maps link. It always wins.";
+      $("locExtra").innerHTML = `<div class="links" style="margin-top:8px">${p.placeUrl ? "" : `<a id="openPlaceMaps" href="${pl ? gmPlace(pl, cityName) : gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove location</button></div>`;
+      $("locMore").hidden = locOpen !== p.id;
+      $("locChange").onclick = () => { locOpen = locOpen === p.id ? null : p.id; renderPlace(p); };
       $("locClear").onclick = () => setPlace(p, { cam: null, camApprox: false, locSource: null, subj: null, facing: null, placeName: null, placeUrl: null });
       if (state.locNoteFor !== JSON.stringify(p.cam || p.placeUrl)) setNote("locNote", "");
       const far = p.cam && farFromCity(p, p.cam);
       if (far && !$("locNote").textContent) setNote("locNote", `This is ${fmtDist(far)} from your other spots in this city. Check the link is right.`, "warn");
     } else {
       if (state.locNoteFor !== "null" && !/^(Short|That|Those|Paste)/.test($("locNote").textContent)) setNote("locNote", "");
-      $("locView").innerHTML = `<div class="note">No location yet. In Google Maps, open the place (or your saved bookmark), tap Share, then Copy link, and paste it here.</div>`;
+      $("lbDir").innerHTML = ""; $("locView").innerHTML = ""; $("locExtra").innerHTML = ""; $("locMore").hidden = false;
+      $("locHow").textContent = "No location yet. In Google Maps, open the place, tap Share, then Copy link, and paste it here.";
     }
     $("faceForm").hidden = !p.cam;
     if (!p.cam) $("faceView").innerHTML = `<span class="note">Set where to stand first.</span>`;
@@ -2413,7 +2434,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     state.lbList = list; state.lbIndex = Math.min(state.lbIndex, list.length - 1);
     if (!list.length) closeLightbox(); else refreshLightbox(true);
   }
-  function resetDelete() { $("lbDelWrap").innerHTML = `<button class="btn danger" id="lbDel">Delete</button>`; $("lbDel").onclick = () => askLbDelete(); }
+  function resetDelete() { $("lbDelWrap").innerHTML = `<button class="btn danger" id="lbDel">Delete photo</button>`; $("lbDel").onclick = () => askLbDelete(); }
   function closeLightbox() { planEdit = null; closeZoom(); $("lb").hidden = true; $("lbImg").removeAttribute("src"); $("lbImg").dataset.id = ""; if (state.pendingRender) renderGallery(); }
   function step(d) { const n = state.lbIndex + d; if (n < 0 || n >= state.lbList.length) return; state.lbIndex = n; refreshLightbox(true); }
   function saveLbSpot() { const p = lbPhoto(); if (!p) return; const v = $("lbSpot").value.trim().slice(0, 160); if (v !== (p.spot || "")) setSpot(p, v); }
@@ -2544,7 +2565,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       </div>`;
     }
     if (editing && !editing.id) h += form({});
-    box.innerHTML = h || (editing ? "" : `<div class="note">Your own shot: where you'll stand and when. It can be different from where the reference photo was taken.</div>`);
+    box.innerHTML = h || (editing ? "" : `<div class="note">Where you'll stand and when.</div>`);
     $("planAdd").hidden = !!editing;
     box.querySelectorAll(".plan[data-id]").forEach((el) => {
       el.querySelector('[data-act="edit"]').onclick = () => { planEdit = { pid: p.id, id: el.dataset.id }; renderPlans(p, true); };
@@ -2617,7 +2638,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       if (full) setTimeout(() => { const i = $("camLens"); if (i && !i.value) i.focus(); }, 50);
       return;
     }
-    if (!c) { box.innerHTML = `<div class="note">Your starting settings for this shot (lens, mode, shutter, ISO, f-stop, exposures) and a "Don't forget" list.</div><button class="btn" type="button" id="camAdd">+ Add camera setup</button>`; $("camAdd").onclick = () => { camEditing = p.id; renderCam(p, true); }; return; }
+    if (!c) { box.innerHTML = `<div class="note">Lens, settings and a don't-forget list.</div><button class="btn" type="button" id="camAdd">+ Add camera setup</button>`; $("camAdd").onclick = () => { camEditing = p.id; renderCam(p, true); }; return; }
     const cell = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
     box.innerHTML = `<div class="cam">
       <dl class="camgrid">${cell("Lens", c.lens)}${cell("Mode", c.mode ? (CAM_MODES.find(([k]) => k === c.mode) || [, c.mode])[1] : "")}${cell("Shutter", c.shutter)}${cell("ISO", c.iso)}${cell("F-stop", c.f)}</dl>
