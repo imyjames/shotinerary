@@ -16,6 +16,11 @@ on:
         type: choice
         options: [high, medium, low]
         default: medium
+      city:
+        description: "Which city the test search is for"
+        type: choice
+        options: [adelaide, townsville]
+        default: adelaide
       ask:
         description: "Run one real Find this spot question with a small test picture (about 1 to 3 cents)"
         type: boolean
@@ -57,8 +62,8 @@ jobs:
           PUBKEY: sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx
         run: |
           call() { curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" -d "$1"; }
-          P=$(cat supabase/test-prompt.txt)  # the app's real Find photo spots request for Adelaide
-          START=$(call "$(jq -n --arg p "$P" --arg e "${{ inputs.effort }}" '{action:"start", prompt:$p, city:"Adelaide", country:"Australia", effort:$e}')"); echo "start: $START"
+          if [ "${{ inputs.city }}" = townsville ]; then P=$(cat supabase/test-prompt-townsville.txt); C=Townsville; else P=$(cat supabase/test-prompt.txt); C=Adelaide; fi  # the app's real Find photo spots request
+          START=$(call "$(jq -n --arg p "$P" --arg c "$C" --arg e "${{ inputs.effort }}" '{action:"start", prompt:$p, city:$c, country:"Australia", effort:$e}')"); echo "start: $START"
           ID=$(echo "$START" | jq -r .id); test "$ID" != null
           T0=$(date +%s)
           for i in $(seq 1 120); do
