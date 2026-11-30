@@ -231,7 +231,9 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 .zoom[hidden] { display: none !important; }
 .zoom img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; max-height: none; will-change: transform; cursor: grab; -webkit-user-drag: none; }
 .zoom .close { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 2; }
-.zoom .zhint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(40,40,40,.85); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
+.zoom .zrep { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 2; }
+.zoom .ztrash { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 2; font-size: 24px; padding: 8px 10px; }
+.zoom .zhint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); background: rgba(40,40,40,.85); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
 .autofind { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px; }
 .autofind > div { flex: 1 1 240px; min-width: 0; }
 .sugg { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
@@ -735,6 +737,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 <div class="zoom" id="zoom" hidden role="dialog" aria-label="Zoomed photo">
   <img id="zoomImg" alt="" draggable="false">
   <button class="btn close" id="zoomClose" type="button">Close</button>
+  <button class="btn zrep" id="zoomReplace" type="button">Replace</button>
+  <button class="trash ztrash" id="zoomDel" type="button" aria-label="Delete photo">🗑</button>
+  <input type="file" id="replaceFile" accept="image/*" hidden>
   <div class="zhint" id="zoomHint">Pinch or double-tap to zoom · drag to look around</div>
 </div>
 <div class="spotsug" id="spotSug" role="listbox" aria-label="Spots you already named" hidden></div>
@@ -1040,7 +1045,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     return "It didn't save (" + (code || (e && e.message) || "unknown problem") + "). Check your connection and press Try again.";
   }
   // A spot with no photo yet (e.g. from Suggest spots): add one from your Photos and it becomes a normal place
-  async function attachPhoto(p, file) {
+  async function attachPhoto(p, file, replace) {
     if (!state.assets) { toast("Saving isn't available right now."); return; }
     const b = $("lbAddPh"); if (b) { b.disabled = true; b.textContent = "Adding…"; }
     try {
@@ -1051,9 +1056,12 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const fullBlob = await toBlob(drawScaled(src, FULL_MAX), 0.86), thumbBlob = await toBlob(drawScaled(src, THUMB_MAX), 0.8); if (src.close) src.close();
       const up1 = await withRetry(() => state.assets.upload(fullBlob, { type: "image/jpeg" })), up2 = await withRetry(() => state.assets.upload(thumbBlob, { type: "image/jpeg" }));
       await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false }));
-      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, noPhoto: false });
-      refreshUsage(); toast("Photo added.");
-      if (!$("lb").hidden) openLightboxById(p.id);
+      const old = [p.fullId, p.thumbId];
+      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, sha, dhash: hash, noPhoto: false });
+      if (replace) for (const a of old) if (a && a !== up1.id && a !== up2.id) { try { await state.assets.delete(a); } catch {} }
+      refreshUsage(); toast(replace ? "Photo replaced." : "Photo added.");
+      const zoomed = !$("zoom").hidden;
+      if (!$("lb").hidden) { openLightboxById(p.id); if (zoomed) { $("zoomImg").dataset.id = ""; openZoom(); } }
     } catch (e) { toast("Couldn't add the photo. " + errText(e)); if (b) { b.disabled = false; b.textContent = "＋ Add a photo"; } }
   }
   async function saveOne(file, cityId, q) {
@@ -2488,6 +2496,12 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   $("lbImg").addEventListener("click", () => { if (Date.now() - SW.swiped < 250) return; if (!hasPhoto(lbPhoto()) && $("lbAddFile")) { $("lbAddFile").click(); return; } openZoom(); });
   $("lbZoom").onclick = openZoom;
   $("zoomClose").onclick = closeZoom;
+  // Replace and Delete right from the big photo (like Edit and the trash in Photos).
+  const replaceLbPhoto = () => { if (lbPhoto()) $("replaceFile").click(); };
+  $("replaceFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; const p = lbPhoto(); if (f && p) attachPhoto(p, f, true); };
+  $("zoomReplace").onclick = replaceLbPhoto;
+  $("zoomDel").onclick = () => actionSheet("This photo will be deleted from Shotinerary.", [{ label: "Delete Photo", danger: true, run: () => { closeZoom(); deleteLbPhoto(); } }]);
+  for (const id of ["zoomReplace", "zoomDel"]) $(id).addEventListener("pointerdown", (e) => e.stopPropagation());
   $("zoomClose").addEventListener("pointerdown", (e) => e.stopPropagation());
   const zEl = $("zoom");
   zEl.addEventListener("pointerdown", (e) => {
@@ -2557,6 +2571,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       { label: p.spot ? "Rename Spot" : "Add a Spot Name", run: () => { const i = $("lbSpot"); i.focus(); i.select(); } },
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
+      ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }] : []),
       { label: "Add a Plan", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);
