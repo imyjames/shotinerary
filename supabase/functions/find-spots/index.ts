@@ -95,7 +95,7 @@ async function runStep(id: string) {
   try {
     const stream = await ai.beta.messages.create({
       model: MODEL, max_tokens: 32000,
-      thinking: { type: "adaptive" }, output_config: { effort: row.effort || "high" },
+      thinking: { type: "adaptive" }, output_config: { effort: row.effort || "medium" },
       ...(tools ? { tools } : {}),
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       messages, stream: true,
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
-      effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "high",
+      effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "medium",
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
     later(runStep(row.id));

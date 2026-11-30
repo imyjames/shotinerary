@@ -42,6 +42,10 @@ jobs:
         run: npx supabase secrets list --remote="$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
       - name: Deploy the find-spots function
         run: npx supabase functions deploy find-spots --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Check the phone app is allowed to call the server
+        run: |
+          H=$(curl -sS -i -X OPTIONS https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots -H "Origin: https://imyjames.github.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: apikey, content-type")
+          echo "$H" | head -20; echo "$H" | grep -qi "access-control-allow-origin: \*"
       - name: Test search (only when asked)
         if: ${{ inputs.test }}
         env:
