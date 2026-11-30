@@ -123,6 +123,9 @@ body.selecting { padding-bottom: 120px; }
 .suglist { display: flex; flex-direction: column; }
 .sugrow { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: 15px var(--font-body); padding: 12px 16px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .sugrow:first-child { border-top: 0; }
+.sugsec { padding: 18px 16px 6px; font: 600 13px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .02em; border-top: 1px solid var(--line); }
+.sugsec small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; margin-top: 2px; }
+.sugsec + .sugrow { border-top: 0; }
 .sugrow .sugc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: transparent; font-size: 13px; line-height: 20px; text-align: center; margin-top: 1px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sugrow.had { opacity: .45; cursor: default; }
@@ -1577,8 +1580,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       "Missing a famous photo spot is the worst mistake. Before you answer, think through what photographers post from this city (architecture, interiors, skyline, street, night, wildlife and nature) and check that every well-known photo spot is there, including ones tourists often skip.",
       "Quality over quantity: give only the strong ones, best first. A big photo city might have 10 to 15; a smaller city might have only 5 to 8. Never pad the list. They can ask for more later.",
       "For each one, give a specific, real, publicly reachable place to stand (a street corner, bridge, deck, gallery floor, the entrance of a reading room) and what to aim at. For interiors, say where inside to stand. Use real places that exist; never invent one.",
-      want ? `This time they're looking for: "${want.replace(/"/g, "'")}". Suggest only spots that suit that (it may be a kind of photography, such as weddings or portraits, a subject or a mood). This matters more than their usual taste below.` : "",
-      taste.length ? `Places they've saved themselves in their cities, which show their taste: ${taste.map((t) => `"${t}"`).join(", ")}. Put spots like these first, and leave out ones that don't match this taste, but always keep the city's unique wildlife and nature spots.` : "",
+      want ? `This time they're looking for: "${want.replace(/"/g, "'")}". Every spot in the list must suit that (it may be a kind of photography, such as weddings or portraits, a subject or a mood). This matters more than their usual taste and the other kinds of spots above. After those, you may add at most 2 spots outside it, only if they are rare, standout shots a photographer would hate to miss here; mark each of those with "extra": true. Most searches need none.` : "",
+      taste.length ? `Places they've saved themselves in their cities, which show their taste: ${taste.map((t) => `"${t}"`).join(", ")}. Put spots like these first, and leave out ones that don't match this taste${want ? "" : ", but always keep the city's unique wildlife and nature spots"}.` : "",
       listed.length ? `Already suggested, so don't repeat these or the same landmarks seen from the same place: ${[...new Set([...saved, ...listed])].map((t) => `"${t}"`).join(", ")}. Different viewpoints of the same landmark are fine.` : "",
       listed.length ? "They've asked for more, so give the next-best spots, still only real photo spots (fewer is fine)." : "",
       "If a spot works at different times for different shots, list every light that works in best_light and say in when_to_go which suits what (for example: day for the sign's details, night for the neon). The photographer chooses in the end.",
@@ -1596,7 +1599,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (!arr) throw { code: "invalid_json" };
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
     if (!window.shotServer) s.searches = (state.sample && state.sample.lastSearches) || 0;
-    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); return r; }).filter(Boolean).slice(0, 20);
+    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
   }
   // Server searches: the search runs on Shotinerary's server, so it carries on if the phone locks or you switch apps.
   // The search's id is remembered per city, so the app picks the answer up even after it's been closed.
@@ -1655,8 +1658,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function spotWith(c, want) {
     want = String(want || "").trim().slice(0, 120);
     if (want) { const j = jobGet(c); if (j && (j.want || "") !== want) jobSet(c, null); } // an old unfinished search for something else: drop it
-    openSuggest(c); if (!want) return;
-    const s = spotSugs[c.id]; if (!s || s.status === "looking") return; s.want = want; runSpots(c, true);
+    openSuggest(c); const s = spotSugs[c.id]; if (!s || s.status === "looking") return;
+    // No subject: everything, top places first. A saved list of everything opens instantly; a saved list for a subject doesn't count.
+    if (!want && s.list.length && !s.want) return;
+    s.want = want; runSpots(c, true);
   }
   // ask: opened from the city page (Jamie, 30 Nov): always start with the subject box, never jump straight to the last list
   function openSuggest(c, ask) {
@@ -1692,8 +1697,11 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust3">Just add ${esc(c.name)} without spots</button>`); $("sugJust3").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       $("sugAgain").onclick = () => runSpots(c); return;
     }
-    const rows = s.list.map((r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${had ? "<small>Already in your list</small>" : `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>${r.when ? `<small>${esc(r.when)}</small>` : ""}`}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}</span></div>`; }).join("");
+    // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
+    const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${had ? "<small>Already in your list</small>" : `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>${r.when ? `<small>${esc(r.when)}</small>` : ""}`}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}</span></div>`; };
+    const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
+    const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Subject or style, e.g. wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? (c.pending ? `Add ${n} to ${esc(c.name)}` : `Add ${n} spot${n === 1 ? "" : "s"}`) : "Add"}</button></div>
