@@ -134,7 +134,7 @@ body.selecting { padding-bottom: 120px; }
 .sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .reflink { color: var(--accent); text-decoration: none; } /* "See photos of this spot ›" looks the same everywhere */
  .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
-.sugaway { color: var(--accent) !important; }
+.sugaway { color: var(--warn) !important; } /* travel time: orange like the approved mock, so it never looks like a link */
 .suglights { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; } .suglt { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font: 12px var(--font-body); padding: 3px 7px; cursor: pointer; } .suglt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .lbaddph { display: block; width: 100%; margin: 4px 0 10px; font-size: 17px; padding: 13px; }
 .shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
@@ -143,6 +143,16 @@ body.selecting { padding-bottom: 120px; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
 .sheetbtn { background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: 400 18px var(--font-body); padding: 15px 16px; cursor: pointer; text-align: center; }
 input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: search boxes look like every other box */
+/* Find photo spots results: a full screen, like Apple's pickers (Jamie, 30 Nov) */
+.sheet.full .sheetbox { top: 0; max-width: none; padding: 0; gap: 0; }
+.sheet.full .sheetgroup { max-height: none; flex: 1; border-radius: 0; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sheet.full #sheetCancel { display: none; }
+.fullhead { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; background: #1c1c1e; border-bottom: 1px solid var(--line); }
+.fullhead b { font: 600 17px var(--font-body); text-align: center; } .fullhead .navlink { justify-self: start; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0; cursor: pointer; }
+.suglchip { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border: 0; border-radius: 999px; font: 13px var(--font-body); padding: 4px 10px; margin: 4px 0 2px; cursor: pointer; }
+.sugrow.had { opacity: 1; } .sugrow.had b, .sugrow.had small { color: var(--muted); } .sugrow.had .sugc { border: 0; color: var(--muted); }
+.sheet.full .sugbar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: #1c1c1e; margin-top: auto; align-items: center; }
+.linkbtn { background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 10px 8px; cursor: pointer; flex: 0 0 auto !important; } .linkbtn:disabled { color: var(--muted); }
 .sheetgroup .sheetbtn:first-child, .sheettitle + .sheetbtn { border-top: 0; }
 /* Apple's grey button (Jamie: Apple is always the standard; not a solid blue bar) */
 .fsgorow { justify-content: center; border-top: 0; padding-top: 4px; padding-bottom: 16px; }
@@ -1219,7 +1229,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open");
     $("sheetCancel").focus();
   }
-  function closeSheet() { $("sheet").classList.remove("open"); $("sheet").hidden = true; }
+  function closeSheet() { $("sheet").classList.remove("open", "full"); $("sheet").hidden = true; }
   // After press-and-hold the sheet opens under your finger; ignore the lift-off tap so it doesn't close straight away.
   let sheetOpenedAt = 0, sheetFromHold = false; const sheetJustOpened = () => Date.now() - sheetOpenedAt < 450;
   $("sheetCancel").onclick = () => { if (!sheetJustOpened()) closeSheet(); }; $("sheetBg").onclick = () => { if (!sheetJustOpened()) closeSheet(); };
@@ -1521,7 +1531,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
   // ---------- Share a city: a copy for a friend (spots, tips, camera notes, Shot plan; photos optional) ----------
   const myName = () => { try { return localStorage.getItem("shot.myName") || ""; } catch { return ""; } };
-  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
+  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
     const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
@@ -1709,6 +1719,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function renderSugSheet(c) {
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
+    // Jamie (30 Nov, approved): the results are a full screen with Cancel at the top left, like Apple's own pickers
+    $("sheet").classList.toggle("full", !(s.status === "start" || s.status === "error" || (s.status === "looking" && !s.list.length)));
     if (s.status === "start") {
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
@@ -1727,18 +1739,21 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       $("sugAgain").onclick = () => runSpots(c); return;
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
-    const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i);
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${had ? "<small>Already in your list</small>" : `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>${r.when ? `<small>${esc(r.when)}</small>` : ""}`}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}</span></div>`; };
+    const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "";
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span></div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? (c.pending ? `Add ${n} to ${esc(c.name)}` : `Add ${n} spot${n === 1 ? "" : "s"}`) : "Add"}</button></div>
+    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
-      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}, so it opened instantly. Tap Search for a fresh one. ` : ""}${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list.${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
+      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. ` : ""}Found by AI, so check each one with See photos.</div>
+      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
+    $("sugCancel").onclick = () => closeSheet();
     // Best light is only a suggestion: tap to change it before adding (Jamie: Luna Park's sign in daylight, not at night)
+    // One light tag per spot (Jamie, 30 Nov); tap it to change the light before adding
+    g.querySelectorAll(".suglchip").forEach((x) => x.onclick = (e) => { e.stopPropagation(); s.list[+x.closest(".sugrow").dataset.i].editLight = true; renderSugSheet(c); });
     g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
-    g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
+    g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     $("sugMore").onclick = () => runSpots(c);
     if ($("sugJust2")) $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } };
