@@ -495,6 +495,7 @@ body.selecting { padding-bottom: 120px; }
 .sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--panel-2, #3a3a3c); color: var(--fg); }
 #sheet .fldlab input { align-self: stretch; width: 100%; box-sizing: border-box; }
 #sheet .fldlab input, #sheet .sugsearch input { background: #1c1c1e; border: 1px solid #545458; border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--fg); }
+#sheet .fldlab input:focus, #sheet .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #sheet .fldlab input::placeholder, #sheet .sugsearch input::placeholder { color: #8e8e93; }
 .fldlab { display: flex; flex-direction: column; gap: 4px; } .fldlab > span { font-size: 13px; color: var(--muted); text-align: left; padding-left: 2px; }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
