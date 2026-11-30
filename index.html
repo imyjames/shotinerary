@@ -685,7 +685,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">108</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">109</span></div></div>
   </div>
 </div>
 
@@ -1103,7 +1103,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     return navigator.onLine === false ? "You're offline. Try again when you're connected." : "Try again. If it keeps happening, close the app and open it again.";
   }
   // A spot with no photo yet (e.g. from Suggest spots): add one from your Photos and it becomes a normal place
-  async function attachPhoto(p, file, replace) {
+  // iPhone screenshots are saved as PNG; camera photos are HEIC/JPEG
+  const isShot = (file) => /png/i.test((file && file.type) || "") || /^IMG_\d+\.PNG$/i.test((file && file.name) || "");
+  async function attachPhoto(p, file, replace, ref) {
     if (!state.assets) { toast("Saving isn't available right now."); return; }
     const b = $("lbAddPh"); if (b) { b.disabled = true; b.textContent = "Adding…"; }
     try {
@@ -1113,9 +1115,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const { w, h } = dims(src), hash = dHash(src);
       const fullBlob = await toBlob(drawScaled(src, FULL_MAX), 0.86), thumbBlob = await toBlob(drawScaled(src, THUMB_MAX), 0.8); if (src.close) src.close();
       const up1 = await withRetry(() => state.assets.upload(fullBlob, { type: "image/jpeg" })), up2 = await withRetry(() => state.assets.upload(thumbBlob, { type: "image/jpeg" }));
-      await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false }));
+      const isRef = !!(ref || isShot(file));
+      await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false, ref: isRef }));
       const old = [p.fullId, p.thumbId];
-      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, sha, dhash: hash, noPhoto: false });
+      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, sha, dhash: hash, noPhoto: false, ref: isRef });
       if (replace) for (const a of old) if (a && a !== up1.id && a !== up2.id) { try { await state.assets.delete(a); } catch {} }
       refreshUsage(); toast(replace ? "Photo replaced." : "Photo added.");
       const zoomed = !$("zoom").hidden;
@@ -1148,6 +1151,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const up2 = await withRetry(() => state.assets.upload(thumbBlob, { type: "image/jpeg" })); thumbId = up2.id;
       const id = newId();
       const doc = { cityId, spot: "", star: false, fullId, thumbId, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), createdAt: new Date().toISOString() };
+      if (isShot(file)) doc.ref = true; // a screenshot = a private Reference (never shared)
       await withRetry(() => state.db.collection("photos").doc(id).set(doc));
       if (near) {
         q.set("warn", `Saved, but it looks like a photo you already have in ${esc(city ? city.name : "this city")}. <small>Keep both, or remove this new one.</small>`, [
@@ -1300,7 +1304,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open");
     $("sheetCancel").focus();
   }
-  function closeSheet() { $("sheet").classList.remove("open", "full", "typing"); $("sheet").hidden = true; }
+  function closeSheet() { $("sheetCancel").textContent = "Cancel"; $("sheet").classList.remove("open", "full", "typing"); $("sheet").hidden = true; }
   // After press-and-hold the sheet opens under your finger; ignore the lift-off tap so it doesn't close straight away.
   let sheetOpenedAt = 0, sheetFromHold = false; const sheetJustOpened = () => Date.now() - sheetOpenedAt < 450;
   $("sheetCancel").onclick = () => { if (!sheetJustOpened()) closeSheet(); }; $("sheetBg").onclick = () => { if (!sheetJustOpened()) closeSheet(); };
@@ -1631,14 +1635,14 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
   // ---------- Share a city: a copy for a friend (spots, tips, camera notes, Shot plan; photos optional) ----------
   const myName = () => { try { return localStorage.getItem("shot.myName") || ""; } catch { return ""; } };
-  function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
+  function openSheetHtml(html) { $("sheetCancel").textContent = "Cancel"; const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
   function openShare(c) {
-    const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
+    const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nRef = ps.filter((p) => hasPhoto(p) && p.ref).length, nPl = placeGroups(ps).length;
     const shotPlan = c.trip && (c.trip.windows || []).length;
     openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and Shot plan" : ""}.</div>
       <label class="shrow fldlab"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
       <button type="button" class="sheetbtn" id="shLink">Share Link…<small>Opens straight away in their Shotinerary</small></button>
-      ${nPh ? `<button type="button" class="sheetbtn" id="shPh">Share with Photos…<small>Sends a file. They save it, then open it in the app</small></button>` : ""}`);
+      ${nPh - nRef > 0 ? `<button type="button" class="sheetbtn" id="shPh">Share with Photos…<small>Sends a file. They save it, then open it in the app${nRef ? `. ${nRef} reference photo${nRef === 1 ? "" : "s"} stay${nRef === 1 ? "s" : ""} private` : ""}</small></button>` : ""}`);
     // Like iPhone sharing: pick what to send (no switch); a copy, so later changes don't reach them
     const share = async (photos, btn) => {
       const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
@@ -1831,7 +1835,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     renderSugSheet(c);
   }
   function renderSugSheet(c) {
-    const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
+    const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return; window.__sugCity = c;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
     // Jamie (30 Nov, approved): the results are a full screen with Cancel at the top left, like Apple's own pickers
     $("sheet").classList.toggle("full", !(s.status === "start" || s.status === "error" || (s.status === "looking" && !s.list.length)));
@@ -1886,6 +1890,15 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const s = spotSugs[c.id], pick = [...s.picked].sort((a, b) => a - b).map((i) => s.list[i]).filter((r) => r && !spotHad(c.id, r));
     closeSheet(); let n = 0;
     for (const r of pick) {
+      const doc = spotDoc(c, r);
+      try { await withRetry(() => state.db.collection("photos").doc(newId()).set(doc)); n++; } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); }
+    }
+    s.picked.clear();
+    const tz = (pick.find((r) => r.tz) || {}).tz; if (tz) await saveCityTz(c.id, tz);
+    if (n) toast(`Added ${n} spot${n === 1 ? "" : "s"}. Open one and tap See photos of this spot to find a reference.`);
+  }
+  function spotDoc(c, r) {
+    {
       const doc = { cityId: c.id, spot: r.spot_name, star: false, fullId: null, thumbId: null, w: 4, h: 3, noPhoto: true, suggested: true, name: "", createdAt: new Date().toISOString(),
         cam: r.camera, camApprox: r.confidence !== "high", locSource: "suggested" };
       if (r.place_name) doc.placeName = r.place_name;
@@ -1894,12 +1907,56 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       if (r.light && r.light.length) doc.lights = r.light;
       if (r.when) doc.when = r.when;
       const notes = [r.travel ? `${r.travel} from ${c.name}` : "", r.aim ? "Aim at: " + r.aim : "", r.why].filter(Boolean).join("\n"); if (notes) doc.notes = notes;
-      try { await withRetry(() => state.db.collection("photos").doc(newId()).set(doc)); n++; } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); }
+      return doc;
     }
-    s.picked.clear();
-    const tz = (pick.find((r) => r.tz) || {}).tz; if (tz) await saveCityTz(c.id, tz);
-    if (n) toast(`Added ${n} spot${n === 1 ? "" : "s"}. Open one and tap See photos of this spot to find a reference.`);
   }
+  // ---------- v109 (Jamie): See photos → screenshot → back in the app: "Add your photo for <spot>?" ----------
+  // Remembers which spot you were looking at (also if the app was closed meanwhile), for 30 minutes.
+  const REFK = "shot.refPending";
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a.reflink"); if (!a) return;
+    let pend = null; const row = a.closest(".sugrow[data-i]"), sg = $("sheetGroup").dataset.sug;
+    if (row && sg) { const s = spotSugs[sg], r = s && s.list[+row.dataset.i]; const c = state.cities.find((x) => x.id === sg) || (window.__sugCity && window.__sugCity.id === sg ? window.__sugCity : null); if (r && c) pend = { kind: "sug", c: { id: c.id, name: c.name, country: c.country || "", region: c.region, pending: !!c.pending }, r }; }
+    else if (!$("lb").hidden) { const p = lbPhoto(); if (p && !hasPhoto(p)) pend = { kind: "photo", pid: p.id, name: p.spot || p.placeName || "" }; }
+    if (pend) { pend.at = Date.now(); try { localStorage.setItem(REFK, JSON.stringify(pend)); } catch {} }
+  }, true);
+  function refPending() { try { const v = JSON.parse(localStorage.getItem(REFK) || "null"); if (v && Date.now() - v.at < 30 * 60e3 && Date.now() - v.at > 1500) return v; } catch {} return null; }
+  function refClear() { try { localStorage.removeItem(REFK); } catch {} }
+  function offerRef() {
+    const v = refPending(); if (!v || !state.photosLoaded || ($("alertBox") && !$("alertBox").hidden)) return;
+    const name = v.kind === "sug" ? v.r.spot_name : v.name;
+    if (v.kind === "photo") { const p = state.photos.find((x) => x.id === v.pid); if (!p || hasPhoto(p)) { refClear(); return; } }
+    openSheetHtml(`<div class="sheettitle">Add your photo for ${esc(name)}?<br><small>Saved as a private Reference. It's never shared.</small></div>
+      <button type="button" class="sheetbtn" id="refPaste">Paste Photo</button>
+      <button type="button" class="sheetbtn" id="refPick">Choose from Photos…</button><input type="file" id="refFile" accept="image/*" hidden>`);
+    $("sheetCancel").textContent = "Not Now"; refClear();
+    $("refPaste").onclick = async () => {
+      let file = null;
+      try { for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith("image/")); if (t) { const bl = await it.getType(t); file = new File([bl], "Pasted photo.png", { type: t }); break; } } } catch {}
+      if (!file) { closeSheet(); alertBox("Nothing to paste", "After cropping your screenshot, tap Done, then Copy and Delete. Then come back and tap Paste Photo."); try { localStorage.setItem(REFK, JSON.stringify({ ...v, at: Date.now() - 2000 })); } catch {} return; }
+      closeSheet(); refAttach(v, file);
+    };
+    $("refPick").onclick = () => $("refFile").click();
+    $("refFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { closeSheet(); refAttach(v, f); } };
+  }
+  async function refAttach(v, file) {
+    let p;
+    if (v.kind === "photo") p = state.photos.find((x) => x.id === v.pid);
+    else {
+      let cid = v.c.id;
+      if (v.c.pending || !state.cities.some((x) => x.id === cid)) { cid = await ensureCity(v.c.name, v.c.country, v.c.region); if (!cid) return; }
+      const c = state.cities.find((x) => x.id === cid) || { id: cid, name: v.c.name };
+      p = state.photos.find((x) => x.cityId === cid && !hasPhoto(x) && normName(x.spot) === normName(v.r.spot_name));
+      if (!p) { const doc = spotDoc(c, v.r), id = newId(); try { await withRetry(() => state.db.collection("photos").doc(id).set(doc)); } catch (e) { toast("Couldn't add the spot. " + errText(e)); return; } p = { id, ...doc }; }
+    }
+    if (!p) return;
+    toast("Adding your photo…");
+    if ($("lb").hidden) { selectCity(p.cityId); }
+    await attachPhoto(p, file, false, true);
+    setTimeout(() => { if ($("lb").hidden && state.photos.some((x) => x.id === p.id)) openLightboxById(p.id); }, 400);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(offerRef, 400); });
+  window.addEventListener("pageshow", () => setTimeout(offerRef, 1200));
   function cityTools() {
     const c = state.cities.find((x) => x.id === state.cityId); const el = document.createElement("div"); el.className = "tools";
     if (!c) return el;
@@ -2039,7 +2096,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
     { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `<button type="button" class="btn primary lbaddph" id="lbAddPh">＋ Add a photo</button><input type="file" id="lbAddFile" accept="image/*" hidden>No photo yet. ${refLinks(p.photoQ || p.placeName || splitSpot(p.spot).landmark || p.spot || "", p.photoQ ? "" : cityName(p.cityId) || "")}`;
       if (!hasPhoto(p)) { $("lbAddPh").onclick = () => $("lbAddFile").click(); $("lbAddFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f); }; } }
-    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted"].filter(Boolean).join(" · ");
+    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted", hasPhoto(p) && p.ref ? "Reference (private)" : ""].filter(Boolean).join(" · ");
     const groups = placeGroups(cityPhotos(p.cityId));
     const mine = groups.find((g) => g.items.some((x) => x.id === p.id));
     const others = groups.filter((g) => g !== mine).sort((a, b) => a.title.localeCompare(b.title));
@@ -2656,7 +2713,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       { label: p.spot ? "Rename Spot" : "Add a Spot Name", run: () => { const i = $("lbSpot"); i.focus(); i.select(); } },
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
-      ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }] : []),
+      ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }] : []),
       { label: "Add a Plan", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);

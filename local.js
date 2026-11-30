@@ -234,7 +234,7 @@
   window.shotShareCity = async (cityId, opts = {}) => {
     await ready;
     const c = coll("cities")[cityId]; if (!c) throw new Error("That city isn't here any more.");
-    const photos = Object.entries(coll("photos")).filter(([, v]) => v.cityId === cityId).map(([id, v]) => { const o = { id, ...v }; PRIVATE.forEach((k) => delete o[k]); if (!opts.photos) Object.assign(o, NO_PHOTO); return o; });
+    const photos = Object.entries(coll("photos")).filter(([, v]) => v.cityId === cityId).map(([id, v]) => { const o = { id, ...v }; PRIVATE.forEach((k) => delete o[k]); delete o.ref; if (!opts.photos || v.ref) Object.assign(o, NO_PHOTO); return o; }); // Jamie: reference photos never leave the phone
     const { trip, tz, country, name } = c;
     const out = { app: "shotinerary", kind: "city", format: 1, from: (opts.from || "").trim().slice(0, 40), created: new Date().toISOString(), city: { name, country: country || "", tz: tz || null, trip: trip || null }, photos, blobs: {} };
     if (opts.photos) for (const id of new Set(photos.flatMap((p) => [p.fullId, p.thumbId]).filter(Boolean))) { const b = blobs.get(id); if (b) out.blobs[id] = await toDataUrl(b); }
