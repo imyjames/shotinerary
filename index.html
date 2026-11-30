@@ -1478,8 +1478,8 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
     ].filter(Boolean).join("\n");
     let j;
-    try { j = await state.sample.json(prompt, { modelTier: "complex", effort: "high", webSearch: true, signal }); s.noWeb = false; }
-    catch (e) { if (!e || e.code !== "no_web_search") throw e; s.noWeb = true; j = await state.sample.json(prompt.replace(/^Use web search first:.*$/m, ""), { modelTier: "complex", effort: "high", signal }); }
+    try { j = await state.sample.json(prompt, { modelTier: "complex", effort: "high", webSearch: true, stream: true, signal }); s.noWeb = false; }
+    catch (e) { if (!e || e.code !== "no_web_search") throw e; s.noWeb = true; j = await state.sample.json(prompt.replace(/^Use web search first:.*$/m, ""), { modelTier: "complex", effort: "high", stream: true, signal }); }
     const arr = Array.isArray(j) ? j : j && Array.isArray(j.spots) ? j.spots : null;
     if (!arr) throw { code: "invalid_json" };
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
@@ -1489,15 +1489,30 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   async function runSpots(c, fresh) {
     const s = spotSugs[c.id] = spotSugs[c.id] || { list: [], picked: new Set() };
     if (fresh) { s.list = []; s.picked.clear(); }
-    s.status = "looking"; s.error = ""; s.ctl = new AbortController(); renderSugSheet(c);
+    s.status = "looking"; s.error = ""; s.ctl = new AbortController(); s.started = Date.now(); s.timedOut = false; s.dead = false; s.hidden = document.hidden; renderSugSheet(c);
+    // A running clock while it searches, a time limit, and a note if the phone locks or you switch apps part-way
+    // Keep the screen awake while it searches (the iPhone drops the search if it sleeps)
+    let lock = null; const wake = async () => { try { if (navigator.wakeLock && !document.hidden) lock = await navigator.wakeLock.request("screen"); } catch {} }; wake();
+    const back = () => { if (!document.hidden && s.status === "looking") wake(); }; document.addEventListener("visibilitychange", back);
+    // If the answer has gone quiet for 45 seconds while you're looking at it, the connection died (a text arrived, the phone slept): stop and say so
+    const tick = setInterval(() => { const el = $("sugClock"); if (el) el.textContent = clock(Date.now() - s.started);
+      const last = (state.sample && state.sample.lastByte) || s.started; if (!document.hidden && s.hidden && Date.now() - Math.max(last, s.started) > 45e3) { s.dead = true; s.ctl.abort(); } }, 1000);
+    const limit = setTimeout(() => { s.timedOut = true; s.ctl.abort(); }, 5 * 60e3);
+    const onHide = () => { if (document.hidden) s.hidden = true; }; document.addEventListener("visibilitychange", onHide);
     try {
       const got = await askSpots(c, s.ctl.signal);
       const seen = new Set(s.list.map((r) => normName(r.spot_name)));
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
       s.status = "done"; if (!got.length) s.error = "No new spots came back. Try again, or add your own photos.";
-    } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error"; if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "The AI isn't available here." : sampleErrorText(code, e); }
+    } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
+      if (s.timedOut) s.error = "This search took more than 5 minutes, so it was stopped. The AI may be busy; try again in a little while.";
+      else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
+      else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
+      else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "The AI isn't available here." : sampleErrorText(code, e); }
+    finally { clearInterval(tick); clearTimeout(limit); document.removeEventListener("visibilitychange", onHide); document.removeEventListener("visibilitychange", back); try { lock && lock.release(); } catch {} }
     renderSugSheet(c);
   }
+  const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function openSuggest(c) {
     if (!c) return; const s = spotSugs[c.id];
     const sh = $("sheet"); $("sheetGroup").dataset.sug = c.id; sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); sheetOpenedAt = 0;
@@ -1516,7 +1531,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}… this takes a minute or two.</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done.</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => s.ctl && s.ctl.abort(); return;
     }
     if (s.status === "error") {

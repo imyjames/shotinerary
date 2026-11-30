@@ -65,6 +65,35 @@
   });
   const dataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
   const b64 = async (b) => { const s = await dataUrl(b); return s.slice(s.indexOf(",") + 1); };
+  // Streaming (Suggest spots): the answer arrives bit by bit, so the iPhone never sees a silent connection and gives up.
+  // Rebuilds the same message a normal reply would give (text, thinking with signatures, searches and results).
+  async function readStream(r, signal) {
+    const msg = { content: [], usage: {}, stop_reason: null }, rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    const handle = (ev) => {
+      if (ev.type === "message_start") Object.assign(msg.usage, (ev.message && ev.message.usage) || {});
+      else if (ev.type === "content_block_start") { const b = { ...ev.content_block }; if (b.type === "server_tool_use" || b.type === "tool_use") { b._json = ""; } msg.content[ev.index] = b; }
+      else if (ev.type === "content_block_delta") { const b = msg.content[ev.index], d = ev.delta || {}; if (!b) return;
+        if (d.type === "text_delta") b.text = (b.text || "") + d.text;
+        else if (d.type === "thinking_delta") b.thinking = (b.thinking || "") + d.thinking;
+        else if (d.type === "signature_delta") b.signature = (b.signature || "") + d.signature;
+        else if (d.type === "input_json_delta") b._json += d.partial_json;
+        else if (d.type === "citations_delta") (b.citations = b.citations || []).push(d.citation); }
+      else if (ev.type === "content_block_stop") { const b = msg.content[ev.index]; if (b && "_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch {} delete b._json; } }
+      else if (ev.type === "message_delta") { if (ev.delta && ev.delta.stop_reason) msg.stop_reason = ev.delta.stop_reason; Object.assign(msg.usage, ev.usage || {}); }
+      else if (ev.type === "error") { const m = ((ev.error && ev.error.message) || "").toLowerCase(); throw /overload|rate/.test(m + ((ev.error && ev.error.type) || "")) ? { code: "busy" } : { code: "api_error", detail: (ev.error && ev.error.message) || "stream error" }; }
+    };
+    try {
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break; ai.lastByte = Date.now();
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n\n")) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const data = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+          if (data) { let ev = null; try { ev = JSON.parse(data); } catch {} if (ev) handle(ev); } }
+      }
+    } catch (e) { if (e && e.code) throw e; throw { code: signal && signal.aborted ? "cancelled" : "network" }; }
+    if (!msg.stop_reason) throw { code: "network" }; // cut off part-way
+    msg.content = msg.content.filter(Boolean); return msg;
+  }
   const ai = {
     async limits() { return { images: { maxInputBytes: 60e6, mediaTypes: null } }; },
     async json(prompt, opts = {}) {
@@ -82,10 +111,13 @@
           r = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST", signal: opts.signal,
             headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-            body: JSON.stringify({ model: "claude-opus-5-5", max_tokens: 32000, thinking: { type: "adaptive" }, ...(opts.effort ? { output_config: { effort: opts.effort } } : {}), ...(tools ? { tools } : {}), messages: msgs }),
+            body: JSON.stringify({ model: "claude-opus-5-5", max_tokens: 32000, thinking: { type: "adaptive" }, ...(opts.effort ? { output_config: { effort: opts.effort } } : {}), ...(tools ? { tools } : {}), ...(opts.stream ? { stream: true } : {}), messages: msgs }),
           });
         } catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
-        j = null; try { j = await r.json(); } catch {}
+        j = null;
+        ai.lastByte = Date.now();
+        if (r.ok && /event-stream/.test(r.headers.get("content-type") || "")) j = await readStream(r, opts.signal);
+        else try { j = await r.json(); } catch {}
         if (!r.ok) {
           const msg = ((j && j.error && j.error.message) || "").toLowerCase();
           if (r.status === 401 || r.status === 403) throw { code: "bad_key" };
