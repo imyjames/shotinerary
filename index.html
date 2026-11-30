@@ -53,7 +53,7 @@ button { font: 500 14px var(--font-body); cursor: pointer; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 
 /* Drop target */
-.drop { border: 1.5px dashed var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; text-align: left; background: var(--panel); transition: border-color .15s, background .15s; }
+.drop { border: 0; border-radius: 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; text-align: left; background: var(--panel); transition: border-color .15s, background .15s; }
 .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 .drop h2 { font: 600 18px var(--font-display); margin: 0; text-wrap: balance; }
 .drop p { margin: 0; color: var(--muted); max-width: 60ch; }
@@ -532,7 +532,13 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 .setfoot { margin: 6px 16px 0; font-size: 13px; color: var(--muted); }
 .setopen { margin-top: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-@media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card .cap .v { font-size: 13px; } .drop { padding: 10px 12px; } }
+@media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card .cap .v { font-size: 13px; } }
+.drop .addrow { margin-bottom: 0; cursor: pointer; }
+.drop .addrow small, .tripbtn > span > small { display: block; margin-top: 2px; }
+.tripbtn .chev { color: var(--muted); font-weight: 400; font-size: 18px; margin-left: 10px; }
+#cityTop .tripbtn { margin-bottom: 0; } #cityTop:empty { display: none; }
+.navacts { display: flex; gap: 18px; }
+.group h3 .pstar { font-size: 14px; font-weight: 500; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -560,13 +566,11 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     </div>
   </section>
 
+  <div id="cityTop"></div>
   <section class="drop" id="drop" aria-label="Add photos">
-    <div class="row">
-      <label class="btn primary addbtn" for="filePick">＋ Add your photos here</label>
-      <input id="filePick" type="file" accept="image/*" multiple class="sr">
-      <span class="tocity" id="toCity"></span>
-    </div>
-    <p id="dropHelp" class="drophint">Tap or drop to add</p>
+    <label class="btn tripbtn addbtn addrow" for="filePick"><span>＋ Add photos<small>From your Photos app</small></span><span class="chev">›</span></label>
+    <input id="filePick" type="file" accept="image/*" multiple class="sr">
+    <span class="tocity" id="toCity" hidden></span>
   </section>
 
   <section class="queue" id="queue" aria-live="polite"></section>
@@ -1231,13 +1235,20 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (!state.citiesLoaded) return;
     const home = state.view === "home";
     $("home").hidden = !home; $("citysec").classList.toggle("incity", !home);
-    $("drop").hidden = home; $("gallery").hidden = home;
+    $("drop").hidden = home; $("gallery").hidden = home; renderCityTop();
     if (home) { box.innerHTML = ""; box.hidden = true; renderHome(); return; }
     box.hidden = false;
     const c = state.cities.find((x) => x.id === state.cityId);
     const title = state.cityId === UNSORTED ? `<b>Unsorted</b><small>photos not in a city yet</small>` : `<b>${esc(c ? c.name : "")}</b>${c && c.country && normName(c.country) !== normName(c.name) ? `<small>${esc(c.country)}</small>` : ""}`;
-    box.innerHTML = `<div class="citybar"><div class="navrow"><button class="navlink" id="backAll" type="button">‹ All places</button></div><div class="ctitle">${title}</div></div>`;
+    const acts = c && state.cityId !== UNSORTED ? `<span class="navacts">${window.shotShareCity ? `<button class="navlink" id="cityShareBtn" type="button">Share</button>` : ""}<button class="navlink" id="cityEditBtn" type="button">Edit</button></span>` : "";
+    box.innerHTML = `<div class="citybar"><div class="navrow"><button class="navlink" id="backAll" type="button">‹ All places</button>${acts}</div><div class="ctitle">${title}</div></div>`;
     $("backAll").onclick = goHome;
+    if ($("cityShareBtn")) $("cityShareBtn").onclick = () => openShare(c);
+    // Like Photos: Edit holds rename and (in red) delete, so a delete is never one stray tap away
+    if ($("cityEditBtn")) $("cityEditBtn").onclick = () => actionSheet(c.name, [
+      { label: c.country ? "Rename or change country" : "Rename or add country", run: () => { editing.city = "rename"; renderGallery(); window.scrollTo(0, 0); } },
+      { label: `Delete ${c.name}…`, danger: true, run: () => { editing.city = "delete"; renderGallery(); window.scrollTo(0, 0); } },
+    ]);
     requestAnimationFrame(() => { document.documentElement.style.setProperty("--hdrH", ($("citysec") ? $("citysec").offsetHeight : 0) + "px"); });
   }
 
@@ -1395,16 +1406,15 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (state.cityId !== UNSORTED && all.length) {
       const c = state.cities.find((x) => x.id === state.cityId) || {}; const nw = ((c.trip || {}).windows || []).length;
       const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn tripbtn"; tb.id = "tripOpen";
-      tb.innerHTML = `<span>🗓 Plan my shots</span><small>${nw ? `${nw} free time${nw === 1 ? "" : "s"} ›` : "Add when you're free ›"}</small>`;
+      tb.innerHTML = `<span>🗓 Plan my shots<small>Choose what to shoot and when</small></span><span class="chev">›</span>`;
       tb.onclick = () => openTrip(state.cityId); g.appendChild(tb);
     }
-    if (state.cityId !== UNSORTED && canFind()) g.appendChild(suggestBtn());
-    if (state.cityId !== UNSORTED) g.appendChild(cityTools());
+    if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
     const ap = all.length && autoPanel(all); if (ap) g.appendChild(ap);
     if (!unnamed.length && !named.length) {
       if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here. Claude can work out the city and place for you.</div>`); return; }
       const c = state.cities.find((x) => x.id === state.cityId);
-      g.insertAdjacentHTML("beforeend", `<div class="empty"><b>No photos in ${esc(c ? c.name : "this city")} yet.</b><br>Tap Add your photos here to start this city's shot list${canFind() ? ", or Suggest spots for a list of the best-known photo spots" : ""}.</div>`);
+      g.insertAdjacentHTML("beforeend", `<div class="empty"><b>No photos in ${esc(c ? c.name : "this city")} yet.</b><br>Tap Add photos to start this city's shot list${canFind() ? ", or Find photo spots for a list of the best photo locations" : ""}.</div>`);
       return;
     }
     // Select sits right above the photos, on the right (like the pill in Photos), and stays in view while scrolling.
@@ -1520,8 +1530,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); s.savedAt = new Date().toISOString(); } catch {} }
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
-    b.innerHTML = `<span>📍 Suggest spots</span><small>Best-known photo spots ›</small>`; b.onclick = () => openSuggest(c); return b;
+    b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openSuggest(c); return b;
   }
+  function renderCityTop() { const t = $("cityTop"); if (!t) return; t.innerHTML = ""; if (state.view !== "home" && state.cityId && state.cityId !== UNSORTED && canFind() && state.cities.some((x) => x.id === state.cityId)) t.appendChild(suggestBtn()); }
   // Style: what Jamie likes to shoot (optional), remembered on this phone
   // Their taste: the names and light of places they saved themselves (all cities). Text only, never photos.
   function tasteList() {
@@ -1707,7 +1718,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         try { await withRetry(() => state.db.collection("cities").doc(c.id).update({ name: v, country: ctry })); toast(`Renamed to ${v}.`); } catch (e2) { toast("Couldn't rename it. " + errText(e2)); }
       };
       setTimeout(() => { const i = $("cityRename"); if (i) { i.focus(); i.select(); } }, 0);
-    } else {
+    } else if (false) {
       el.innerHTML = `<button class="btn sm" id="cityRenameBtn" type="button">✎ Edit ${esc(c.name)}${c.country ? "" : " (add country)"}</button><button class="btn ghost sm" id="cityDelBtn" type="button">Delete ${esc(c.name)}</button>${window.shotShareCity ? `<button class="btn sm" id="cityShareBtn" type="button">Share ${esc(c.name)}…</button>` : ""}`;
       const sb = el.querySelector("#cityShareBtn"); if (sb) sb.onclick = () => openShare(c);
       el.querySelector("#cityRenameBtn").onclick = () => { editing.city = "rename"; renderGallery(); };
@@ -1729,7 +1740,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     pb.onclick = () => actionSheet(`How much do you want ${g.title}?`, [["must", "Must: plan these first"], ["if", "If time: the normal choice"], ["maybe", "Maybe: only if there's room"]].map(([v, l]) => ({ label: (v === gp ? "✓ " : "") + l, run: async () => { if (v === gp) return; for (const p of g.items) if (prioOf(p) !== v) await updatePhoto(p.id, { prio: v === "if" ? null : v }); toast(`${g.title}: ${PRIO[v]}.`); } })));
     void pb;
     const on = g.items.some(isStar);
-    const sb = document.createElement("button"); sb.type = "button"; sb.className = "pstar" + (on ? " on" : ""); sb.textContent = on ? "★" : "☆"; sb.setAttribute("aria-pressed", String(on)); sb.setAttribute("aria-label", on ? `${g.title} is a Must-have. Tap to remove` : `Make ${g.title} a Must-have`);
+    const sb = document.createElement("button"); sb.type = "button"; sb.className = "pstar" + (on ? " on" : ""); sb.textContent = on ? "★ Must-have" : "☆ Must-have"; sb.setAttribute("aria-pressed", String(on)); sb.setAttribute("aria-label", on ? `${g.title} is a Must-have. Tap to remove` : `Make ${g.title} a Must-have`);
     sb.onclick = async () => { for (const p of g.items) if (!!p.star !== !on) await updatePhoto(p.id, { star: !on }); toast(on ? `${g.title}: no longer a Must-have.` : `★ ${g.title} is a Must-have. Plan my shots fits it in first.`); };
     h.appendChild(sb);
     const btn = document.createElement("button"); btn.className = "btn ghost sm edit"; btn.type = "button"; btn.textContent = "Edit"; btn.setAttribute("aria-label", `Edit ${g.title}`);
