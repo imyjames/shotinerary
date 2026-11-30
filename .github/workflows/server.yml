@@ -23,16 +23,16 @@ jobs:
       - name: Check the access token is there
         run: test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Add the SUPABASE_ACCESS_TOKEN secret in GitHub first."; exit 1; }
       - name: Get the Supabase tool
-        run: npm install --no-save --no-audit --no-fund supabase@latest && npx supabase --version
+        run: npm install --no-save --no-audit --no-fund supabase@3.4.0 && npx supabase --version
       - name: Create or update the searches table
         run: |
           jq -n --rawfile q supabase/schema.sql '{query: $q}' > query.json
           curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @query.json
       - name: Check the AI key secret is set in Supabase
-        run: npx supabase secrets list --remote "$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
+        run: npx supabase secrets list --remote="$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
       - name: Deploy the find-spots function
-        run: npx supabase functions deploy find-spots --remote "$PROJECT_REF" --no-verify-jwt --use-api --yes
+        run: npx supabase functions deploy find-spots --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Test search (only when asked)
         if: ${{ inputs.test }}
         env:
