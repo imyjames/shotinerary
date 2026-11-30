@@ -1643,7 +1643,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes. ${window.shotServer ? "You can lock your phone or use other apps. The spots will be here when you come back." : "Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes.${window.shotServer ? "" : " Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     if (s.status === "error") {
