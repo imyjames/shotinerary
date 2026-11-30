@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       test:
-        description: "Run one real test search afterwards (uses a little AI credit)"
+        description: "Run one real Find photo spots search for Adelaide afterwards (about 20 to 40 cents of AI credit)"
         type: boolean
         default: false
 concurrency: server
@@ -40,7 +40,7 @@ jobs:
           PUBKEY: sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx
         run: |
           call() { curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" -d "$1"; }
-          P='This is a test for a photography app. Use web search to check photographers guides, then list the 3 best-known photo spots in Adelaide, Australia. Reply with only JSON like {"spots":[{"place_name":"...","spot_name":"Place, from where to stand","best_light":["sunset"]}]}'
+          P=$(cat supabase/test-prompt.txt)  # the app's real Find photo spots request for Adelaide
           START=$(call "$(jq -n --arg p "$P" '{action:"start", prompt:$p, city:"Adelaide", country:"Australia"}')"); echo "start: $START"
           ID=$(echo "$START" | jq -r .id); test "$ID" != null
           T0=$(date +%s)
