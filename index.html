@@ -143,6 +143,9 @@ body.selecting { padding-bottom: 120px; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
 .sheetbtn { background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: 400 18px var(--font-body); padding: 15px 16px; cursor: pointer; text-align: center; }
 .sheetgroup .sheetbtn:first-child, .sheettitle + .sheetbtn { border-top: 0; }
+/* iOS "tinted" button: reads as a button without being a solid blue bar (Jamie) */
+.fsgorow { justify-content: center; border-top: 0; padding-top: 4px; padding-bottom: 16px; }
+.tintbtn { width: 100%; background: rgba(10,132,255,.18); color: var(--accent); border: 0; border-radius: 12px; padding: 13px 16px; font: 600 17px var(--font-body); cursor: pointer; } .tintbtn:disabled { background: rgba(118,118,128,.18); color: var(--muted); cursor: default; }
 #fsList, #acList { display: flex; flex-direction: column; } /* one city per row, never side by side */
 #fsList .sheetbtn, #acList .sheetbtn { width: 100%; }
 .sheetbtn.danger { color: var(--bad); }
@@ -1330,23 +1333,25 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     // A search for this city still running (or picked up after the app was closed): show it, don't ask again
     if (pre && canFind() && ((spotSugs[pre.id] || {}).status === "looking" || (window.shotServer && jobGet(pre)))) { openSuggest(pre); return; }
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
-    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div>`);
-    let rows = [];
-    const go = (r) => { if (!r) return; if (r.c) selectCity(r.c.id); spotWith(r.c || pendingCity(r.name, r.country, r.region), $("fsWant").value); };
+    // Jamie (30 Nov): in order: subject, city (see it's right), then the Find spots button under the city. Nothing starts on its own.
+    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
+    let rows = [], chosen = null;
+    const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
+    const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("fsGo").disabled = false; $("fsIn").blur(); };
+    const go = () => { const r = chosen; if (!r) return; if (r.c) selectCity(r.c.id); spotWith(r.c || pendingCity(r.name, r.country, r.region), $("fsWant").value); };
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
       const world = (v ? suggestCities(v) : []).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
       rows = [...mine.map((c) => ({ c, name: c.name, country: c.country || "", region: c.region })), ...world.map((w) => ({ name: w.name, country: w.country, region: w.region }))];
       if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: guessCountry(name), typed: true });
       $("fsList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
-      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => go(rows[+b.dataset.i])); };
-    $("fsIn").oninput = draw; $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(rows[0]); } };
-    $("fsWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (pre) go(rows[0]); else $("fsIn").focus(); } };
-    // From a city page: that city is already typed in and listed, so type a subject and tap Search on the keyboard, or tap the city
-    // Jamie (30 Nov): from a city page the city is already chosen, so no list of other cities; just one clear way to start (or the keyboard's Search)
-    if (pre) { $("fsIn").value = [pre.name, pre.region, pre.country && normName(pre.country) !== normName(pre.name) ? pre.country : ""].filter(Boolean).join(", "); rows = [{ c: pre, name: pre.name, country: pre.country || "" }];
-      $("fsList").innerHTML = `<button type="button" class="sheetbtn" id="fsHere">Find spots in ${esc(pre.name)}</button>`; $("fsHere").onclick = () => go(rows[0]);
-      setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
+      $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); };
+    $("fsIn").oninput = () => { chosen = null; $("fsGo").disabled = true; draw(); };
+    $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
+    $("fsWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else $("fsIn").focus(); } };
+    $("fsGo").onclick = go;
+    // From a city page the city is already chosen: no list of other cities, Search is ready
+    if (pre) { pick({ c: pre, name: pre.name, country: pre.country || "", region: pre.region }); setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
   }
   function openAddCity() {
     openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
