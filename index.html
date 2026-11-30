@@ -142,10 +142,11 @@ body.selecting { padding-bottom: 120px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
 .sheetbtn { background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: 400 18px var(--font-body); padding: 15px 16px; cursor: pointer; text-align: center; }
+input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: search boxes look like every other box */
 .sheetgroup .sheetbtn:first-child, .sheettitle + .sheetbtn { border-top: 0; }
-/* iOS "tinted" button: reads as a button without being a solid blue bar (Jamie) */
+/* Apple's grey button (Jamie: Apple is always the standard; not a solid blue bar) */
 .fsgorow { justify-content: center; border-top: 0; padding-top: 4px; padding-bottom: 16px; }
-.tintbtn { width: 100%; background: rgba(10,132,255,.18); color: var(--accent); border: 0; border-radius: 12px; padding: 13px 16px; font: 600 17px var(--font-body); cursor: pointer; } .tintbtn:disabled { background: rgba(118,118,128,.18); color: var(--muted); cursor: default; }
+.tintbtn { width: 100%; background: rgba(118,118,128,.24); color: var(--accent); border: 0; border-radius: 12px; padding: 13px 16px; font: 600 17px var(--font-body); cursor: pointer; } .tintbtn:disabled { color: var(--muted); cursor: default; } /* Apple grey button: grey words until ready, blue when ready */
 #fsList, #acList { display: flex; flex-direction: column; } /* one city per row, never side by side */
 #fsList .sheetbtn, #acList .sheetbtn { width: 100%; }
 .sheetbtn.danger { color: var(--bad); }
@@ -710,7 +711,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
     <div class="bar">
       <select id="lbCity" class="sm" aria-label="Move to city"></select>
-      <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="text" placeholder="New city name" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
+      <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="search" name="shot-move-q" placeholder="New city name" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
       <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete photo</button></span>
       <span class="info" id="lbInfo"></span>
     </div>
@@ -1334,7 +1335,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (pre && canFind() && ((spotSugs[pre.id] || {}).status === "looking" || (window.shotServer && jobGet(pre)))) { openSuggest(pre); return; }
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
     // Jamie (30 Nov): in order: subject, city (see it's right), then the Find spots button under the city. Nothing starts on its own.
-    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>City</span><input type="text" id="fsIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
+    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Wildlife, landscape, night" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
     const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("fsGo").disabled = false; $("fsIn").blur(); };
@@ -1354,7 +1355,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (pre) { pick({ c: pre, name: pre.name, country: pre.country || "", region: pre.region }); setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
   }
   function openAddCity() {
-    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
+    openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(); const s = v ? suggestCities(v) : [];
       $("acList").innerHTML = s.map((w, i) => { const have = state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)); return `<button type="button" class="sheetbtn" data-i="${i}">${have ? "Open " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}${have ? " · already in your list" : ""}</small></button>`; }).join("")
         + (name && !s.some((w) => normName(w.name) === normName(name)) ? `<button type="button" class="sheetbtn" id="acTyped">＋ Add “${esc(name)}”<small>as typed</small></button>` : "");
