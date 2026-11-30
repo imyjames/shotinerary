@@ -19,6 +19,8 @@ const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 25);          // searc
 const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
 const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
+const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick photo questions (Find this spot) per 24 hours, across everyone
+const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
@@ -165,16 +167,50 @@ Deno.serve(async (req) => {
   let body: Block = {};
   try { body = await req.json(); } catch { return reply({ error: "bad_request" }, 400); }
 
+  // Spending guards, so nobody can run up the bill: a daily count per kind of request, and one monthly dollar cap for everything.
+  const overLimits = async (kind: string, limit: number) => {
+    const day = new Date(Date.now() - 864e5).toISOString();
+    const { count } = await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", day);
+    if ((count || 0) >= limit) return "daily_limit";
+    const month = new Date(); month.setUTCDate(1); month.setUTCHours(0, 0, 0, 0);
+    const { data: spent } = await db.from("searches").select("cost").gte("created_at", month.toISOString());
+    if ((spent || []).reduce((a: number, r: Block) => a + Number(r.cost || 0), 0) >= MONTHLY_CAP) return "monthly_cap";
+    return null;
+  };
+
+  // A quick question with up to two photos (Find this spot). Answered in one go; the photos are sent to the AI only, never stored.
+  if (body.action === "ask") {
+    const prompt = typeof body.prompt === "string" ? body.prompt : "";
+    const images: string[] = Array.isArray(body.images) ? body.images.filter((x: unknown) => typeof x === "string") : [];
+    if (!prompt || prompt.length > 20_000 || images.length > 2 || images.some((x) => x.length > 8_000_000)) return reply({ error: "bad_request" }, 400);
+    const over = await overLimits("ask", ASK_DAILY); if (over) return reply({ error: over }, 429);
+    const { data: row } = await db.from("searches").insert({ kind: "ask", prompt: prompt.slice(0, 2000), status: "running", web: false }).select("id").single();
+    const content: Block[] = images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }));
+    content.push({ type: "text", text: prompt });
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ASK_MS);
+    let msg: Block = null, code = "", detail = "";
+    try {
+      const stream = ai.beta.messages.stream({ model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" },
+        ...(["low", "medium", "high"].includes(body.effort) ? { output_config: { effort: body.effort } } : {}),
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: [{ role: "user", content }] } as Block, { signal: ctl.signal });
+      msg = await stream.finalMessage();
+    } catch (e) {
+      detail = String((e as Block)?.message || e); const status = (e as Block)?.status || 0;
+      code = ctl.signal.aborted ? "too_long" : status === 401 || status === 403 ? "server_key" : /credit|balance|billing/i.test(detail) ? "no_credit"
+        : status === 429 || status === 529 || status >= 500 ? "busy" : /image/i.test(detail) ? "image_rejected" : "api_error";
+    }
+    clearTimeout(timer);
+    const cost = msg ? costOf(msg.usage || {}) : 0;
+    let result = null;
+    if (msg && !code) { if (msg.stop_reason === "refusal") code = "refused"; else { result = parseAnswer(msg.content || []); if (!result) code = "invalid_json"; } }
+    if (row) await db.from("searches").update({ status: code ? "error" : "done", error: code || null, detail: detail.slice(0, 500) || null, cost, result, updated_at: new Date().toISOString() }).eq("id", row.id);
+    return reply(code ? { error: code } : { result, cost });
+  }
+
   if (body.action === "start") {
     const prompt = typeof body.prompt === "string" ? body.prompt : "";
     if (!prompt || prompt.length > 20_000) return reply({ error: "bad_request" }, 400);
-    // Spending guards, so nobody can run up the bill.
-    const day = new Date(Date.now() - 864e5).toISOString();
-    const { count } = await db.from("searches").select("id", { count: "exact", head: true }).gte("created_at", day);
-    if ((count || 0) >= DAILY_LIMIT) return reply({ error: "daily_limit" }, 429);
-    const month = new Date(); month.setUTCDate(1); month.setUTCHours(0, 0, 0, 0);
-    const { data: spent } = await db.from("searches").select("cost").gte("created_at", month.toISOString());
-    if ((spent || []).reduce((a: number, r: Block) => a + Number(r.cost || 0), 0) >= MONTHLY_CAP) return reply({ error: "monthly_cap" }, 429);
+    const over = await overLimits("spots", DAILY_LIMIT); if (over) return reply({ error: over }, 429);
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
