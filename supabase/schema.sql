@@ -1,0 +1,23 @@
+-- Shotinerary server: one row per "Find photo spots" search.
+-- Only the server function (service role) reads or writes this table: row level security is on with no policies,
+-- so the publishable key in the app can't touch it directly.
+create table if not exists public.searches (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  status text not null default 'running',      -- running | done | error
+  city text,
+  country text,
+  want text,
+  prompt text not null,
+  web boolean not null default true,
+  blocks jsonb not null default '[]'::jsonb,    -- the AI's work so far, kept so a long search can carry on in the next step
+  steps int not null default 0,
+  searches int not null default 0,              -- web searches used
+  cost numeric not null default 0,              -- US dollars, estimated from usage
+  result jsonb,
+  error text,
+  detail text
+);
+alter table public.searches enable row level security;
+create index if not exists searches_created_at on public.searches (created_at);

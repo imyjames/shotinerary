@@ -1,0 +1,188 @@
+// Shotinerary server, step 1: "Find photo spots" runs here instead of on the phone.
+// The phone starts a search and gets an id back. The search keeps going if the phone locks;
+// the phone asks for the answer whenever it's back (action "status").
+//
+// Supabase stops any one run after 150 seconds on the Free plan, and a search can take 1 to 3 minutes.
+// So the work happens in steps: each step streams for up to STEP_MS, keeps every finished piece,
+// and if time runs out it stops at a clean point (just before its last web search) and the next step
+// carries on from there, the same way the API resumes a paused turn.
+//
+// Secrets (set in Supabase, never in the app or in chat): ANTHROPIC_API_KEY.
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
+import Anthropic from "npm:@anthropic-ai/sdk@^0.136.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MODEL = "claude-opus-5-5";
+const STEP_MS = Number(Deno.env.get("STEP_MS") || 115_000);          // stop streaming well before Supabase's 150 s limit
+const MAX_STEPS = 6;               // a search that needs more than this is stopped
+const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 25);          // searches per 24 hours, across everyone
+const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
+const STALE_MS = 45_000;           // a running search with no news for this long has lost its step: start the next one
+const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/find-spots`;
+
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "content-type": "application/json" } });
+// deno-lint-ignore no-explicit-any
+const later = (p: Promise<unknown>) => { try { (globalThis as any).EdgeRuntime.waitUntil(p); } catch { p.catch(() => {}); } };
+
+// deno-lint-ignore no-explicit-any
+type Block = any;
+
+// Where a cut-off step can safely carry on from: everything before the last web search call,
+// plus that call itself (its result is dropped, so the API runs that search again and continues).
+// Nothing half-written is ever kept: only blocks that finished streaming are in `done`.
+function resumePoint(done: Block[]): Block[] {
+  for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
+  return [];
+}
+
+// The answer is the last JSON object in the reply text (text before it may be notes from the search).
+function parseAnswer(blocks: Block[]) {
+  const text = blocks.filter((b) => b.type === "text").map((b) => b.text || "").join("");
+  for (let a = text.lastIndexOf('{"'); a >= 0; a = a > 0 ? text.lastIndexOf('{"', a - 1) : -1) {
+    try { const v = JSON.parse(text.slice(a, text.lastIndexOf("}") + 1)); if (v && typeof v === "object") return v; } catch { /* try an earlier { */ }
+  }
+  const a = text.indexOf("{"), z = text.lastIndexOf("}");
+  try { return JSON.parse(text.slice(a, z + 1)); } catch { return null; }
+}
+
+// Claude Opus 5.5: $4 per million tokens in, $20 out, cache reads $0.20; web searches $10 per thousand.
+function costOf(u: Block) {
+  return ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * 4e-6 + (u.cache_read_input_tokens || 0) * 0.2e-6
+    + (u.output_tokens || 0) * 20e-6 + ((u.server_tool_use || {}).web_search_requests || 0) * 0.01;
+}
+
+async function runStep(id: string) {
+  const { data: row } = await db.from("searches").select("*").eq("id", id).single();
+  if (!row || row.status !== "running") return;
+  if (row.steps >= MAX_STEPS) {
+    await db.from("searches").update({ status: "error", error: "too_long", updated_at: new Date().toISOString() }).eq("id", id);
+    return;
+  }
+  // Claim this step, so two runs never work on the same search at once.
+  const { data: claimed } = await db.from("searches").update({ steps: row.steps + 1, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("steps", row.steps).eq("status", "running").select("id");
+  if (!claimed || !claimed.length) return;
+
+  const prior: Block[] = row.blocks || [];
+  const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.prompt }] }];
+  if (prior.length) messages.push({ role: "assistant", content: prior });
+  const tools = row.web ? [{ type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED }] : undefined;
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), STEP_MS);
+  const live: Block[] = [];   // blocks of this step, as they stream
+  const done: Block[] = [];   // blocks of this step that finished
+  const usage: Block = {};
+  let stop: string | null = null;
+  let cut = false;
+  // Only this step writes: if a newer step has taken over, this one's saves are ignored.
+  const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
+  let lastPing = Date.now();
+
+  try {
+    const stream = await ai.beta.messages.create({
+      model: MODEL, max_tokens: 32000,
+      thinking: { type: "adaptive" }, output_config: { effort: "high" },
+      ...(tools ? { tools } : {}),
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      messages, stream: true,
+    } as Block, { signal: ctl.signal });
+    for await (const ev of stream as AsyncIterable<Block>) {
+      if (ev.type === "message_start") Object.assign(usage, ev.message?.usage || {});
+      else if (ev.type === "content_block_start") { const b = { ...ev.content_block }; if (b.type === "server_tool_use" || b.type === "tool_use") b._json = ""; live[ev.index] = b; }
+      else if (ev.type === "content_block_delta") {
+        const b = live[ev.index], d = ev.delta || {}; if (!b) continue;
+        if (d.type === "text_delta") b.text = (b.text || "") + d.text;
+        else if (d.type === "thinking_delta") b.thinking = (b.thinking || "") + d.thinking;
+        else if (d.type === "signature_delta") b.signature = (b.signature || "") + d.signature;
+        else if (d.type === "input_json_delta") b._json += d.partial_json;
+        else if (d.type === "citations_delta") (b.citations = b.citations || []).push(d.citation);
+      } else if (ev.type === "content_block_stop") {
+        const b = live[ev.index]; if (!b) continue;
+        if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
+        done.push(b);
+      } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; Object.assign(usage, ev.usage || {}); }
+      // Let the phone know the search is still alive.
+      if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); await save({}); }
+    }
+  } catch (e) {
+    if (ctl.signal.aborted) cut = true;
+    else {
+      clearTimeout(timer);
+      const msg = String((e as Block)?.message || e);
+      const status = (e as Block)?.status || 0;
+      const code = status === 401 || status === 403 ? "server_key" : /credit|balance|billing/i.test(msg) ? "no_credit"
+        : status === 429 || status === 529 || status >= 500 ? "busy" : /web.?search/i.test(msg) ? "no_web_search" : "api_error";
+      if (code === "no_web_search" && row.web) { // carry on without the web, once
+        await save({ web: false, blocks: [], steps: 0 });
+        later(runStep(id));
+        return;
+      }
+      await save({ status: "error", error: code, detail: msg.slice(0, 500), cost: Number(row.cost) + costOf(usage) });
+      return;
+    }
+  }
+  clearTimeout(timer);
+  const searches = row.searches + ((usage.server_tool_use || {}).web_search_requests || 0);
+  const cost = Number(row.cost) + costOf(usage);
+
+  if (cut || stop === "pause_turn") {
+    // Carry on in a fresh step from the last clean point.
+    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
+    await save({ blocks: keep, searches, cost });
+    later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
+    return;
+  }
+  if (stop === "refusal") { await save({ status: "error", error: "refused", searches, cost }); return; }
+  const all = prior.concat(done);
+  const answer = parseAnswer(all);
+  if (!answer) { await save({ status: "error", error: stop === "max_tokens" ? "too_long" : "invalid_json", searches, cost }); return; }
+  await save({ status: "done", result: answer, blocks: [], searches, cost });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "post_only" }, 405);
+  let body: Block = {};
+  try { body = await req.json(); } catch { return reply({ error: "bad_request" }, 400); }
+
+  if (body.action === "start") {
+    const prompt = typeof body.prompt === "string" ? body.prompt : "";
+    if (!prompt || prompt.length > 20_000) return reply({ error: "bad_request" }, 400);
+    // Spending guards, so nobody can run up the bill.
+    const day = new Date(Date.now() - 864e5).toISOString();
+    const { count } = await db.from("searches").select("id", { count: "exact", head: true }).gte("created_at", day);
+    if ((count || 0) >= DAILY_LIMIT) return reply({ error: "daily_limit" }, 429);
+    const month = new Date(); month.setUTCDate(1); month.setUTCHours(0, 0, 0, 0);
+    const { data: spent } = await db.from("searches").select("cost").gte("created_at", month.toISOString());
+    if ((spent || []).reduce((a: number, r: Block) => a + Number(r.cost || 0), 0) >= MONTHLY_CAP) return reply({ error: "monthly_cap" }, 429);
+    const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
+    const { data: row, error } = await db.from("searches").insert({
+      prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
+    }).select("id").single();
+    if (error || !row) return reply({ error: "server_error" }, 500);
+    later(runStep(row.id));
+    return reply({ id: row.id });
+  }
+
+  if (body.action === "step" && typeof body.id === "string") { later(runStep(body.id)); return reply({ ok: true }); }
+
+  if (body.action === "status" && typeof body.id === "string") {
+    const { data: row } = await db.from("searches").select("status, result, error, searches, cost, web, updated_at, created_at").eq("id", body.id).single();
+    if (!row) return reply({ error: "not_found" }, 404);
+    // A step that died without handing over (rare): start the next one now.
+    if (row.status === "running" && Date.now() - Date.parse(row.updated_at) > STALE_MS) later(runStep(body.id));
+    return reply({ status: row.status, result: row.result, error: row.error, searches: row.searches, cost: Number(row.cost), web: row.web, started: row.created_at });
+  }
+
+  return reply({ error: "bad_request" }, 400);
+});

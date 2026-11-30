@@ -1,0 +1,31 @@
+# Sets up and updates the Shotinerary server on Supabase whenever its code changes.
+# Needs one GitHub secret: SUPABASE_ACCESS_TOKEN (made at supabase.com/dashboard/account/tokens).
+name: Server
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/server.yml"]
+  workflow_dispatch:
+concurrency: server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: zhkxpxhgsdvkjwrjzifb
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the access token is there
+        run: test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Add the SUPABASE_ACCESS_TOKEN secret in GitHub first."; exit 1; }
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Create or update the searches table
+        run: |
+          jq -n --rawfile q supabase/schema.sql '{query: $q}' > query.json
+          curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @query.json
+      - name: Check the AI key secret is set in Supabase
+        run: supabase secrets list --project-ref "$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
+      - name: Deploy the find-spots function
+        run: supabase functions deploy find-spots --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
