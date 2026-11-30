@@ -663,7 +663,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">105</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">106</span></div></div>
   </div>
 </div>
 
@@ -1605,20 +1605,21 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function openSheetHtml(html) { const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nPl = placeGroups(ps).length;
-    const g = openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>Sends a copy of your ${nPl} place${nPl === 1 ? "" : "s"}, tips, camera notes and Shot plan. They open it in their own Shotinerary.</div>
-      <label class="shrow"><span>Include photos${nPh ? ` (${nPh})` : ""}<small>Sends a file instead of a link. They'll need to save it first, then open it in the app.</small></span><input type="checkbox" class="switch" id="shPhotos" role="switch"${nPh ? "" : " disabled"}></label>
-      <label class="shrow"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
-      <button type="button" class="sheetbtn" id="shGo"></button>
-      <div class="sugnote note" id="shNote"></div>`);
-    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. On iPhone a file can't open the app by itself: they save it, then tap Settings, then Open a Shared City… in Shotinerary." : "Sends a link. They tap it and see your spots straight away, nothing to save.") + " It's a copy: changes you make later won't reach them."; };
-    $("shPhotos").onchange = label; label();
-    $("shGo").onclick = async () => {
+    const shotPlan = c.trip && (c.trip.windows || []).length;
+    openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and Shot plan" : ""}.</div>
+      <label class="shrow fldlab"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
+      <button type="button" class="sheetbtn" id="shLink">Share Link…<small>Opens straight away in their Shotinerary</small></button>
+      ${nPh ? `<button type="button" class="sheetbtn" id="shPh">Share with Photos…<small>Sends a file. They save it, then open it in the app</small></button>` : ""}`);
+    // Like iPhone sharing: pick what to send (no switch); a copy, so later changes don't reach them
+    const share = async (photos, btn) => {
       const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
-      const photos = $("shPhotos").checked; $("shGo").disabled = true; $("shGo").textContent = "Getting it ready…";
+      btn.disabled = true; btn.textContent = "Getting it ready…";
       if (!photos && window.shotShareLink) { try { const r = await window.shotShareLink(c.id, from); closeSheet(); if (r.copied) toast("Link copied. Paste it into Messages or WhatsApp."); else if (r.failed) toast("Couldn't share the link."); } catch (e) { closeSheet(); toast("Couldn't share it. " + ((e && e.message) || "")); } return; }
       try { const r = await window.shotShareCity(c.id, { photos, from }); closeSheet(); if (r.downloaded) toast(`Saved ${c.name} as a file. Send it to them by AirDrop, Messages or email.`); else if (r.shared) toast(`Shared ${c.name}.`); }
       catch (e) { closeSheet(); toast("Couldn't share it. " + ((e && e.message) || "")); }
     };
+    $("shLink").onclick = () => share(false, $("shLink"));
+    if ($("shPh")) $("shPh").onclick = () => share(true, $("shPh"));
   }
   // Opening a shared city: Keep separate (default) or Add to my <City>. Nothing of theirs is changed or removed.
   function askImport(d) {
@@ -1637,9 +1638,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const nPl = placeGroups(d.photos).length, nPh = Object.keys(d.blobs || {}).length ? d.photos.filter((p) => p.fullId).length : 0;
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
     const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
-      <button type="button" class="sheetbtn" id="imSep"><b>Keep separate</b><small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
+      <button type="button" class="sheetbtn" id="imSep">Add as Its Own City<small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
       ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy link</button>, open Shotinerary, then tap Settings, then Open a Shared City…</div>` : ""}
-      ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to my ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
+      ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to My ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
     const go = async (mode) => {
       if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
       try { const r = await window.shotImportCity(d, mode, mine && mine.id); setTimeout(() => { selectCity(r.cityId); toast(mode === "add" ? `Added ${r.added} to your ${mine.name}${r.same ? ` (${r.same} you already had)` : ""}.` : `Added ${d.city.name} from ${who}.`); }, 300); }
