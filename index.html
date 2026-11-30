@@ -459,6 +459,13 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .ttravel a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .ttravel .legbtn { background: none; border: 0; color: var(--muted); padding: 6px 4px; min-height: 32px; font: 13px var(--font-body); cursor: pointer; }
 .ttravel .legbtn .chev { color: var(--muted); }
+.tmisssec { margin-top: 22px; } .tmisssec + .note { margin-top: 16px; }
+.tempty { text-align: center; padding: 72px 24px 0; }
+.tempty b { display: block; font: 700 22px var(--font-display); color: var(--fg); }
+.tempty p { color: var(--muted); font-size: 15px; margin: 8px 0 20px; }
+.tempty .btn { padding: 12px 22px; font-size: 17px; }
+.freesec:not([hidden]) ~ #tripOut .tempty { display: none; }
+#tripAddBtn { width: 100%; }
 .tmiss { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 .tmiss img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; background: var(--panel-2); }
 .tmiss div { flex: 1; min-width: 0; font-size: 14px; } .tmiss small { display: block; color: var(--muted); font-size: 12.5px; }
@@ -656,7 +663,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">104</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">105</span></div></div>
   </div>
 </div>
 
@@ -778,7 +785,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         <label>Day<input id="tripDate" type="date" required></label>
         <label>From<span class="tpick" id="tripFromPick"></span></label>
         <label>To<span class="tpick" id="tripToPick"></span></label>
-        <button class="btn primary" type="submit" id="tripAddBtn">Add</button>
+        <button class="tintbtn" type="submit" id="tripAddBtn">Add This Time</button>
         <button class="btn ghost" type="button" id="tripEditCancel" hidden>Cancel</button>
       </form>
       <div class="note" id="tripAddNote" hidden></div>
@@ -3115,7 +3122,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     renderTrip();
   }
   let tripEdit = null; // id of the free time being changed
-  function tripFormReset() { tripEdit = null; tpMount("tripFromPick", "tripFrom", "05:30"); tpMount("tripToPick", "tripTo", "10:00"); $("tripAddBtn").textContent = "Add"; $("tripEditCancel").hidden = true; }
+  function tripFormReset() { tripEdit = null; tpMount("tripFromPick", "tripFrom", "05:30"); tpMount("tripToPick", "tripTo", "10:00"); $("tripAddBtn").textContent = "Add This Time"; $("tripEditCancel").hidden = true; }
   tripFormReset();
   $("t24Home").checked = use24; $("t24Trip").checked = use24;
   $("tripEditCancel").onclick = () => { tripFormReset(); renderTrip(); };
@@ -3299,7 +3306,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     $("tripTitle").textContent = `Shot plan · ${c.name}`;
     $("tripBack").textContent = `‹ ${c.name}`;
     const wins = ((c.trip || {}).windows || []);
-    $("tripWins").innerHTML = wins.length ? wins.map((w) => `<div class="twin${tripEdit === w.id ? " editing" : ""}"><button class="tw" type="button" data-edit="${esc(w.id)}"><span class="twd">${esc(tripDay(w.date))}</span><span class="twt">${esc(fmt12(w.from))} – ${esc(fmt12(w.to))}<small>${tripEdit === w.id ? "Changing…" : "Edit"}</small></span></button><button class="x" type="button" data-id="${esc(w.id)}" aria-label="Remove this time">Remove</button></div>`).join("") : `<div class="note">Add each block of time you can go out shooting, e.g. Saturday 5:30–10 AM and 5–9 PM. Times are local time in ${esc(c.name)}.</div>`;
+    $("tripWins").innerHTML = wins.length ? wins.map((w) => `<div class="twin${tripEdit === w.id ? " editing" : ""}"><button class="tw" type="button" data-edit="${esc(w.id)}"><span class="twd">${esc(tripDay(w.date))}</span><span class="twt">${esc(fmt12(w.from))} – ${esc(fmt12(w.to))}<small>${tripEdit === w.id ? "Changing…" : "Edit"}</small></span></button><button class="x" type="button" data-id="${esc(w.id)}" aria-label="Remove this time">Remove</button></div>`).join("") : `<div class="note">Add each time you can go out shooting, like Saturday 5:30 to 10 AM. Times are local to ${esc(c.name)}.</div>`;
     $("tripWins").querySelectorAll(".x").forEach((b) => b.onclick = () => { if (tripEdit === b.dataset.id) tripFormReset(); saveTrip(c, { windows: wins.filter((w) => w.id !== b.dataset.id) }); });
     $("tripWins").querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => {
       const w = wins.find((x) => x.id === b.dataset.edit); if (!w) return;
@@ -3309,7 +3316,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const R = buildTrip(c), f = tripFmt(R.tz), T = (x) => f.format(new Date(x));
     $("tripPack").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.pack === R.mode)); b.onclick = () => { if (b.dataset.pack !== R.mode) saveTrip(c, { mode: b.dataset.pack }); }; });
     let h = "";
-    if (!wins.length && !R.extra.length) { $("tripOut").innerHTML = ""; return; }
+    if (!wins.length && !R.extra.length) { $("tripOut").innerHTML = `<div class="tempty"><b>No free times yet</b><p>Add the times you can go out shooting, and your spots are planned around the best light.</p><button type="button" class="btn primary" id="tEmptyAdd">Add Free Time</button></div>`; $("tEmptyAdd").onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); }; return; }
     { const np = ((c.trip || {}).pins || []).length; if (np) h += `<div class="pinreset"><span>${np === 1 ? "1 stop has a time you chose." : `${np} stops have times you chose.`}</span><button type="button" id="pinReset">Let the app choose all</button></div>`; }
     const days = new Map();
     for (const d of R.plan) { if (!days.has(d.w.date)) days.set(d.w.date, []); days.get(d.w.date).push(d); }
@@ -3335,7 +3342,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       return near(s.rise[0]) ? "sunrise" : near(s.rise[1]) ? "sunset" : it.start < s.rise[0] || it.start > s.rise[1] ? "night" : "day";
     };
     const wxOf = (it) => { const w = wxAt(WX, it.start); return w ? { w, h: wxHint(w, lightKind(it)) } : null; };
-    const moreHint = (it) => { const ps = it.type === "stop" ? it.st.photos : it.type === "pin" ? it.fx.photos : [it.fx.p]; const bits = []; if (it.clash) bits.push("⚠️ clashes"); if (ps.length > 1) bits.push(`${ps.length} photos`); { const host = it.type === "stop" ? it.st : it.fx; const n = ((host && host.also) || []).length; if (n) bits.push(`+${n} for another time`); } if ((it.type === "stop" && it.st.weekNote) || (it.type === "pin" && it.fx.warn)) bits.push("⚠️ check"); if ((it.type === "stop" && (it.st.tip || it.st.hint)) || (it.type === "pin" && it.fx.tip) || (it.type === "plan" && it.fx.pl.notes)) bits.push("tip"); const cs = ps.filter((p) => p.cam_setup); if (cs.length) { const left = cs.reduce((n, p) => n + (p.cam_setup.df || []).filter((d) => !d.done).length, 0); bits.push(left ? `📷 setup · ${left} to remember` : "📷 setup"); } { const x = wxOf(it); if (x) bits.unshift(`${x.h.i} ${x.h.s}`); } return `<div class="more">${esc(bits.join(" · ") || "Tap for details")}</div>`; };
+    const moreHint = (it) => { const ps = it.type === "stop" ? it.st.photos : it.type === "pin" ? it.fx.photos : [it.fx.p]; const bits = []; if (it.clash) bits.push("⚠️ clashes"); if (ps.length > 1) bits.push(`${ps.length} photos`); { const host = it.type === "stop" ? it.st : it.fx; const n = ((host && host.also) || []).length; if (n) bits.push(`+${n} for another time`); } if ((it.type === "stop" && it.st.weekNote) || (it.type === "pin" && it.fx.warn)) bits.push("⚠️ check"); if ((it.type === "stop" && (it.st.tip || it.st.hint)) || (it.type === "pin" && it.fx.tip) || (it.type === "plan" && it.fx.pl.notes)) bits.push("tip"); const cs = ps.filter((p) => p.cam_setup); if (cs.length) { const left = cs.reduce((n, p) => n + (p.cam_setup.df || []).filter((d) => !d.done).length, 0); bits.push(left ? `📷 setup · ${left} to remember` : "📷 setup"); } { const x = wxOf(it); if (x) bits.unshift(`${x.h.i} ${x.h.s}`); } if (!bits.length) return ""; return `<div class="more">${esc(bits.join(" · "))}</div>`; };
     const visitNo = new Map();
     const tickBtn = (ids) => `<button type="button" class="tick" data-shot="${esc(ids.join(","))}" aria-label="Mark as shot"></button>`;
     const alsoHtml = (it) => { const host = it.type === "stop" ? it.st : it.fx; const a = (host && host.also) || []; if (!a.length) return ""; const needs = [...new Set(a.map((x) => x.need).filter(Boolean))]; return `<div class="also"><div class="tl">Also here, not on the plan yet: ${a.length} photo${a.length > 1 ? "s" : ""}${needs.length ? ` that need${a.length > 1 ? "" : "s"} ${esc(needs.join(" or "))}` : ""}. Add a free time then to come back for ${a.length > 1 ? "them" : "it"}.</div><div class="thumbs alsothumbs">${a.map((x) => `<img alt="" src="${blobUrl(x.p.thumbId)}" data-id="${esc(x.p.id)}">`).join("")}</div></div>`; };
@@ -3372,12 +3379,12 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       }
       h += `</div>`;
     }
-    if (R.missed.length) h += `<div class="sec"><h4>Didn't fit (${R.missed.length})</h4>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
+    if (R.missed.length) h += `<div class="sec tmisssec"><h4>Didn't fit (${R.missed.length})</h4>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
     if (R.noLoc.length) h += `<div class="sec"><h4>No location yet (${R.noLoc.length})</h4><div class="note">Add a location to these photos and they'll be planned too.</div>${R.noLoc.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.shotPs.length) h += `<div class="sec shotsec"><h4>Shot ✓ (${R.shotPs.length})</h4>${R.shotPs.map((p) => `<div class="tmiss done"><button type="button" class="tick on" data-unshot="${esc(p.id)}" aria-label="Not shot yet"></button><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.skipped.length) h += `<div class="sec"><h4>Skipped (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put back</button></div>`).join("")}</div>`;
-    h += `<div class="note">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : "Weather shows here once the phone has internet (forecasts reach about 2 weeks ahead)."}</div>`;
-    h += `<div class="note">Times are local time in ${esc(c.name)}. Travel times are free estimates: short hops are walked, longer ones driven (tap any travel line to change it), not live traffic: tap Directions for Google Maps' real time. Opening hours and crowd tips aren't checked. ${TRIP_SHOOT} minutes is allowed at each spot.</div>`;
+    if (WX) h += `<div class="note">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : ""}</div>`;
+    h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
     $("tripOut").innerHTML = h;
     // Free times: one row (like a Settings row); the editor opens under it. Open by itself until there's a free time.
     { const ds = [...new Set(wins.map((w) => w.date))].sort(); const short = (d) => { const x = new Date(d + "T12:00:00Z"); return x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) + " " + x.getUTCDate(); };
