@@ -11,6 +11,10 @@ on:
         description: "Run one real Find photo spots search for Adelaide afterwards (about 20 to 40 cents of AI credit)"
         type: boolean
         default: false
+      logs:
+        description: "Show the server's recent logs"
+        type: boolean
+        default: false
 concurrency: server
 jobs:
   deploy:
@@ -50,3 +54,11 @@ jobs:
             if [ "$ST" != running ]; then echo "$S" | jq .; test "$ST" = done; exit $?; fi
           done
           echo "Still running after 10 minutes"; exit 1
+      - name: Recent server logs (only when asked)
+        if: ${{ always() && inputs.logs }}
+        run: |
+          Q='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 200'
+          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs.all" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q" \
+            --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
+            --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" | jq -r '.result[]? | "\(.t) \(.event_message)"' | tac

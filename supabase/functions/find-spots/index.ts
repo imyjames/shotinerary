@@ -72,6 +72,8 @@ async function runStep(id: string) {
     .eq("id", id).eq("steps", row.steps).eq("status", "running").select("id");
   if (!claimed || !claimed.length) return;
 
+  const t0 = Date.now(); let events = 0;
+  console.log("step start", id, "step", row.steps + 1);
   const prior: Block[] = row.blocks || [];
   const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.prompt }] }];
   if (prior.length) messages.push({ role: "assistant", content: prior });
@@ -96,7 +98,9 @@ async function runStep(id: string) {
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       messages, stream: true,
     } as Block, { signal: ctl.signal });
+    console.log("stream open", id, Date.now() - t0, "ms");
     for await (const ev of stream as AsyncIterable<Block>) {
+      if (!events++) console.log("first event", id, ev.type, Date.now() - t0, "ms");
       if (ev.type === "message_start") Object.assign(usage, ev.message?.usage || {});
       else if (ev.type === "content_block_start") { const b = { ...ev.content_block }; if (b.type === "server_tool_use" || b.type === "tool_use") b._json = ""; live[ev.index] = b; }
       else if (ev.type === "content_block_delta") {
@@ -115,6 +119,7 @@ async function runStep(id: string) {
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); await save({}); }
     }
   } catch (e) {
+    console.log("stream ended with error", id, Date.now() - t0, "ms", events, "events", String((e as Block)?.message || e).slice(0, 300));
     if (ctl.signal.aborted) cut = true;
     else {
       clearTimeout(timer);
@@ -132,6 +137,7 @@ async function runStep(id: string) {
     }
   }
   clearTimeout(timer);
+  console.log("step end", id, Date.now() - t0, "ms", events, "events", "stop", stop, "cut", cut, "blocks", done.length);
   const searches = row.searches + ((usage.server_tool_use || {}).web_search_requests || 0);
   const cost = Number(row.cost) + costOf(usage);
 
