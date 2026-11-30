@@ -1582,10 +1582,14 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   // A city you're looking at from the home search but haven't added yet
   const pendingCity = (name, country, region) => ({ id: "new:" + normName(name) + "|" + normName(country || "") + (region ? "|" + normName(region) : ""), name: String(name).trim().slice(0, 80), country: country || "", ...(region ? { region } : {}), pending: true });
   // Results are remembered on this phone, per city, so opening them again is instant and free
-  const sugKey = (c) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "");
-  function sugLoad(c) { try { const v = JSON.parse(localStorage.getItem(sugKey(c)) || "null"); return v && Array.isArray(v.list) && v.list.length ? v : null; } catch { return null; } }
-  function sugKeep(c, s) { try { const v = JSON.parse(localStorage.getItem(sugKey(c)) || "null"); if (v) { v.list = s.list; localStorage.setItem(sugKey(c), JSON.stringify(v)); } } catch {} }
-  function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
+  // Jamie (30 Nov): the same search again (same city, same subject or none) opens the saved list instantly and free; one saved list per subject
+  const wantKey = (w) => normName(String(w || "").trim());
+  const sugKey = (c, w) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "") + (wantKey(w) ? "~" + wantKey(w) : "");
+  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length ? v : null;
+    try { const v = ok(JSON.parse(localStorage.getItem(sugKey(c, w)) || "null")); if (v) return v;
+      const old = ok(JSON.parse(localStorage.getItem(sugKey(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
+  function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
+  function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
     b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
@@ -1699,7 +1703,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (want) { const j = jobGet(c); if (j && (j.want || "") !== want) jobSet(c, null); } // an old unfinished search for something else: drop it
     openSuggest(c); const s = spotSugs[c.id]; if (!s || s.status === "looking") return;
     // No subject: everything, top places first. A saved list of everything opens instantly; a saved list for a subject doesn't count.
-    if (!want && s.list.length && !s.want) { s.savedAt = s.savedAt || s.foundAt; renderSugSheet(c); return; }
+    // The same search as before (same subject, or none): show the saved list straight away, free. Search on the results for a fresh one.
+    if (s.list.length && wantKey(s.want) === wantKey(want)) { s.status = "done"; s.savedAt = s.savedAt || s.foundAt; renderSugSheet(c); return; }
+    const kept = sugLoad(c, want);
+    if (kept) { Object.assign(s, { list: kept.list, picked: new Set(), status: "done", want: kept.want, searches: kept.searches, noWeb: kept.noWeb, savedAt: kept.at, error: "" }); renderSugSheet(c); return; }
     s.want = want; runSpots(c, true);
   }
   // ask: opened from the city page (Jamie, 30 Nov): always start with the subject box, never jump straight to the last list
@@ -1746,7 +1753,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
-      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. ` : ""}Found by AI, so check each one with See photos.</div>
+      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Found by AI, so check each one with See photos.</div>
       <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
     // Best light is only a suggestion: tap to change it before adding (Jamie: Luna Park's sign in daylight, not at night)
