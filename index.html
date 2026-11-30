@@ -1218,13 +1218,16 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     if (typed && (sug.length || !haveIt)) {
       sug = sug.filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
       const asTyped = typed.split(",")[0].trim() || typed;
-      h += `<div class="pacts">${sug.length ? `<h6>Add a new city</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">＋ ${esc(w.name)}<small>${esc(w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">＋ Add “${esc(asTyped)}” as a new city${sug.length ? " (as typed)" : ""}</button>`}</div>`;
+      h += `<div class="pacts">${sug.length ? `<h6>${state.sample ? "Find photo spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${state.sample ? "📍 Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${state.sample ? `📍 Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
     }
     $("pickList").innerHTML = h;
     const bn = $("bkNow"); if (bn) bn.onclick = async () => { const b = $("bkBtn"); if (b) { await b.onclick(); renderHome(); } };
     const added = (id, name, ctry) => { if (!id) return; selectCity(id); toast(ctry ? `${name}, ${ctry} added. Paste or choose photos for it.` : `${name} added. Tap ✎ Edit to add its country.`); };
-    $("pickList").querySelectorAll(".pworld").forEach((b) => b.onclick = async () => { const w = sug[+b.dataset.i]; added(await ensureCity(w.name, w.country), w.name, w.country); });
-    const pa = $("pickAdd"); if (pa) pa.onclick = async () => { const n = pa.dataset.name; added(await ensureCity(n), n, guessCountry(n)); };
+    // With the AI on, a new city opens its photo spots first; the city is only created when you add spots (or tap Just add)
+    const spots = (name, country) => { $("pickSearch").blur(); openSuggest(pendingCity(name, country)); };
+    $("pickList").querySelectorAll(".pworld").forEach((b) => b.onclick = async () => { const w = sug[+b.dataset.i]; if (state.sample) return spots(w.name, w.country); added(await ensureCity(w.name, w.country), w.name, w.country); });
+    const pa = $("pickAdd"); if (pa) pa.onclick = async () => { const n = pa.dataset.name; if (state.sample) return spots(n, guessCountry(n)); added(await ensureCity(n), n, guessCountry(n)); };
+    $("pickSearch").placeholder = state.sample ? "Find photo spots in any city, e.g. Kyoto" : "Find or add a city, e.g. Melb";
     $("pickList").querySelectorAll(".pcity").forEach((b) => b.onclick = () => { if (b.dataset.sw) return; const r = b.closest(".swrow"); if (r && r.classList.contains("open")) { r._close(); return; } selectCity(b.dataset.id); });
     $("pickList").querySelectorAll(".swrow").forEach((r) => { const c = state.cities.find((x) => x.id === r.dataset.id); if (c) swipeRow(r, c); });
   }
@@ -1437,6 +1440,12 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   }
   // ---------- Suggest spots: the AI lists a city's best-known photo spots; you tick the ones you want ----------
   const spotSugs = {}; // cityId -> { status: "looking"|"done"|"error", list, picked, error, ctl }
+  // A city you're looking at from the home search but haven't added yet
+  const pendingCity = (name, country) => ({ id: "new:" + normName(name) + "|" + normName(country || ""), name: String(name).trim().slice(0, 80), country: country || "", pending: true });
+  // Results are remembered on this phone, per city, so opening them again is instant and free
+  const sugKey = (c) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "");
+  function sugLoad(c) { try { const v = JSON.parse(localStorage.getItem(sugKey(c)) || "null"); return v && Array.isArray(v.list) && v.list.length ? v : null; } catch { return null; } }
+  function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); s.savedAt = new Date().toISOString(); } catch {} }
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
     b.innerHTML = `<span>📍 Suggest spots</span><small>Best-known photo spots ›</small>`; b.onclick = () => openSuggest(c); return b;
@@ -1504,7 +1513,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       const got = await askSpots(c, s.ctl.signal);
       const seen = new Set(s.list.map((r) => normName(r.spot_name)));
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
-      s.status = "done"; if (!got.length) s.error = "No new spots came back. Try again, or add your own photos.";
+      s.status = "done"; s.savedAt = null; if (!got.length) s.error = "No new spots came back. Try again, or add your own photos."; else sugSave(c, s);
     } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
       if (s.timedOut) s.error = "This search took more than 5 minutes, so it was stopped. The AI may be busy; try again in a little while.";
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
@@ -1517,7 +1526,9 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   function openSuggest(c) {
     if (!c) return; const s = spotSugs[c.id];
     const sh = $("sheet"); $("sheetGroup").dataset.sug = c.id; sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); sheetOpenedAt = 0;
-    if (!s) spotSugs[c.id] = { list: [], picked: new Set(), status: "start" };
+    const kept = !s && sugLoad(c);
+    if (kept) spotSugs[c.id] = { list: kept.list, picked: new Set(), status: "done", want: kept.want, searches: kept.searches, noWeb: kept.noWeb, savedAt: kept.at };
+    else if (!s) spotSugs[c.id] = { list: [], picked: new Set(), status: "start" };
     else if (!s.list.length && s.status !== "looking") s.status = "start";
     renderSugSheet(c);
   }
@@ -1528,6 +1539,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow"><input type="text" id="sugWant" placeholder="Looking for something specific? (optional)" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos). Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
+      if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust">Just add ${esc(c.name)} without spots</button>`); $("sugJust").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
@@ -1543,9 +1555,9 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
       return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}<small>${had ? "Already in your list" : esc([L(r.light), r.when].filter(Boolean).join(" · "))}</small>${refLinks(r.place_name || r.spot_name, c.name)}</span></div>`; }).join("");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}<br>Tick the ones you want, then tap Add.</div><div class="sugstyle">${s.want ? `Looking for: “${esc(s.want)}” · ` : "Looking for something specific? "}<button type="button" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>${s.want ? "Change" : "Search"}</button></div>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${s.noWeb ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add"}</button></div>
+      <div class="sugbar"><button type="button" class="btn ghost" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? (c.pending ? `Add ${n} to ${esc(c.name)}` : `Add ${n} spot${n === 1 ? "" : "s"}`) : "Add"}</button></div>
       <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
-      <div class="sugnote note">${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list. Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
+      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}, so it opened instantly at no cost. Tap Search for a fresh one. ` : ""}${s.noWeb || !s.searches ? "Found by AI from its own knowledge (no web search ran this time)" : `Found by AI after ${s.searches} web search${s.searches === 1 ? "" : "es"} of photographers' guides`}, so check each one with See photos. Spots you already have show as Already in your list. Uses your AI credit, about 20 to 40 cents a search (estimate).</div>`;
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     $("sugMore").onclick = () => runSpots(c);
@@ -1553,6 +1565,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     $("sugAdd").onclick = () => addSpots(c);
   }
   async function addSpots(c) {
+    if (c.pending) { const tmp = c.id, s0 = spotSugs[tmp]; const id = await ensureCity(c.name, c.country); if (!id) return; c = state.cities.find((x) => x.id === id) || { id, name: c.name, country: c.country }; spotSugs[id] = s0; delete spotSugs[tmp]; $("pickSearch").value = ""; selectCity(id); }
     const s = spotSugs[c.id], pick = [...s.picked].sort((a, b) => a - b).map((i) => s.list[i]).filter((r) => r && !spotHad(c.id, r));
     closeSheet(); let n = 0;
     for (const r of pick) {
