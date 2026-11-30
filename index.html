@@ -473,7 +473,10 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tempty { text-align: center; padding: 72px 24px 0; }
 .tempty b { display: block; font: 700 22px var(--font-display); color: var(--fg); }
 .tempty p { color: var(--muted); font-size: 15px; margin: 8px 0 20px; }
-.tempty .btn { padding: 12px 22px; font-size: 17px; }
+.tempty .btn { padding: 12px 22px; font-size: 17px; display: inline-block; }
+.tempty.sm { padding: 28px 20px 20px; }
+.offline { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 12px; margin-bottom: 10px; background: var(--panel); border-radius: 10px; }
+.offline[hidden] { display: none; }
 .freesec:not([hidden]) ~ #tripOut .tempty { display: none; }
 #tripAddBtn { width: 100%; }
 .tmiss { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
@@ -599,6 +602,13 @@ select.sm { font: 13.5px var(--font-body); background: var(--field); color: var(
 .lb .confirm { display: inline-flex; gap: 6px; align-items: center; color: var(--bad); font-size: 14px; }
 .lb .info { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 
+.alertbg { position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.alertbg[hidden] { display: none; }
+.alertin { width: 270px; max-width: 100%; background: #2c2c2e; border-radius: 14px; text-align: center; overflow: hidden; }
+.alertin b { display: block; padding: 18px 16px 2px; font-size: 17px; font-weight: 600; color: var(--fg); }
+.alertin p { margin: 0; padding: 4px 16px 18px; font-size: 13px; color: var(--fg); }
+.alertin button:focus { outline: none; }
+.alertin button { width: 100%; border: 0; border-top: 1px solid #48484a; background: none; color: var(--accent); font: 600 17px var(--font-body); padding: 12px; cursor: pointer; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); padding: 10px 14px; border-radius: 10px; z-index: 60; font-size: 14px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); }
 .seth { margin: 22px 16px 6px; font-size: 13px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
 .setgrp { background: var(--panel); border-radius: 12px; overflow: hidden; }
@@ -634,6 +644,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
   <div id="banner" class="banner" hidden></div>
   <div class="getbar" id="getBar" hidden></div>
+  <div class="offline" id="offLine" hidden>You're offline. Your spots and photos still work.</div>
 
   <section aria-label="Cities" class="citysec" id="citysec">
     <div class="cities" id="cities"><span class="loading">Loading your cities…</span></div>
@@ -674,7 +685,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">107</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">108</span></div></div>
   </div>
 </div>
 
@@ -993,7 +1004,14 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function sameSpot(p) { const k = (p.spot || "").trim().toLowerCase(); if (!k) return []; return state.photos.filter((x) => x.id !== p.id && x.cityId === p.cityId && (x.spot || "").trim().toLowerCase() === k); }
 
   let toastTimer = null;
+  // v108 (Jamie): something important failing gets an iPhone-style alert (title, one line, OK) so it can't be missed
+  function alertBox(title, msg) {
+    let a = $("alertBox"); if (!a) { a = document.createElement("div"); a.id = "alertBox"; a.className = "alertbg"; a.setAttribute("role", "alertdialog"); document.body.appendChild(a); }
+    a.innerHTML = `<div class="alertin"><b>${esc(title)}</b>${msg ? `<p>${esc(msg)}</p>` : ""}<button type="button" id="alertOk">OK</button></div>`; a.hidden = false;
+    $("alertOk").onclick = () => { a.hidden = true; }; $("toast").hidden = true; clearTimeout(toastTimer);
+  }
   function toast(text, action) {
+    if (!action && /^Couldn't /.test(text)) { const m = /^(Couldn't[^.]*)\.\s*(.*)$/.exec(text) || [0, text, ""]; alertBox(m[1], m[2] || (navigator.onLine === false ? "You're offline. Try again when you're connected." : "Please try again.")); return; }
     const t = $("toast");
     t.innerHTML = "";
     const span = document.createElement("span"); span.textContent = text; t.appendChild(span);
@@ -1047,7 +1065,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const files = Array.from(list || []).filter(Boolean);
     if (!files.length) return;
     if (!state.db || !state.assets) { toast("Saving isn't available right now. Reload the page and try again."); return; }
-    if (state.view === "home" || !state.cityId) { state.cityId = UNSORTED; if (state.view === "home") toast("Saving to Unsorted. Claude can work out the city later."); }
+    if (state.view === "home" || !state.cityId) { state.cityId = UNSORTED; if (state.view === "home") toast("Saving to Unsorted. You can sort it into a city later."); }
     const cityId = state.cityId;
     for (const f of files) {
       const item = makeQItem(f);
@@ -1082,7 +1100,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (code === "unsupported_type") return "That file type can't be stored. Use a JPEG or PNG.";
     if (e && e.message === "notimage") return "That isn't an image file.";
     if (e && e.message === "decode") return "This image couldn't be opened. Try saving it as JPEG or PNG.";
-    return "It didn't save (" + (code || (e && e.message) || "unknown problem") + "). Check your connection and press Try again.";
+    return navigator.onLine === false ? "You're offline. Try again when you're connected." : "Try again. If it keeps happening, close the app and open it again.";
   }
   // A spot with no photo yet (e.g. from Suggest spots): add one from your Photos and it becomes a normal place
   async function attachPhoto(p, file, replace) {
@@ -1367,7 +1385,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
       const fold = !q && folded.has(k);
       return `<div class="pgroup${fold ? " folded" : ""}"><button type="button" class="pghead" data-k="${esc(k)}" aria-expanded="${!fold}"><h5>${esc(k)}</h5><span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span><span class="pchev" aria-hidden="true">›</span></button>${fold ? "" : cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
-    if (!state.cities.length && !q) h += `<p class="note">No cities yet. Tap Find photo spots or Add a city above.</p>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
+    if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p><button type="button" class="btn primary" id="emptyFind">Find Photo Spots</button></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
     let sug = [];
     const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0]));
     if (typed) sug = suggestCities(typed).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
@@ -1376,7 +1394,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const asTyped = typed.split(",")[0].trim() || typed;
       h += `<div class="pacts">${sug.length ? `<h6>${canFind() ? "Find photo spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${canFind() ? "📍 Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${canFind() ? `📍 Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
     }
-    $("pickList").innerHTML = h; if ($("emptyShared")) $("emptyShared").onclick = () => $("shOpen").click();
+    $("pickList").innerHTML = h; if ($("emptyShared")) $("emptyShared").onclick = () => $("shOpen").click(); if ($("emptyFind")) $("emptyFind").onclick = () => $("findOpen").click();
     const bn = $("bkNow"); if (bn) bn.onclick = async () => { const b = $("bkBtn"); if (b) { await b.onclick(); renderHome(); } };
     const added = (id, name, ctry) => { if (!id) return; selectCity(id); toast(ctry ? `${name}, ${ctry} added. Paste or choose photos for it.` : `${name} added. Tap ✎ Edit to add its country.`); };
     // With the AI on, a new city opens its photo spots first; the city is only created when you add spots (or tap Just add)
@@ -1534,9 +1552,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
     const ap = all.length && autoPanel(all); if (ap) g.appendChild(ap);
     if (!unnamed.length && !named.length) {
-      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here. Claude can work out the city and place for you.</div>`); return; }
+      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here, and Find this spot can work out where it was taken.</div>`); return; }
       const c = state.cities.find((x) => x.id === state.cityId);
-      g.insertAdjacentHTML("beforeend", `<div class="empty"><b>No photos in ${esc(c ? c.name : "this city")} yet.</b><br>Tap Add photos to start this city's shot list${canFind() ? ", or Find photo spots for a list of the best photo locations" : ""}.</div>`);
+      g.insertAdjacentHTML("beforeend", `<div class="tempty sm"><b>No Photos Yet</b><p>Add photos to start ${esc(c ? c.name : "this city")}'s shot list${canFind() ? ", or find the best photo spots" : ""}.</p><label class="btn primary" for="filePick">Add Photos</label></div>`);
       return;
     }
     // Select sits right above the photos, on the right (like the pill in Photos), and stays in view while scrolling.
@@ -1633,6 +1651,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if ($("shPh")) $("shPh").onclick = () => share(true, $("shPh"));
   }
   // Opening a shared city: Keep separate (default) or Add to my <City>. Nothing of theirs is changed or removed.
+  // v108: offline is calm: one grey line, everything saved still works
+  { const upd = () => { $("offLine").hidden = navigator.onLine !== false; }; addEventListener("online", upd); addEventListener("offline", upd); upd(); }
   function renderGetBar() {
     const b = $("getBar"); let off = false; try { off = sessionStorage.getItem("shot.getOff") === "1"; } catch {}
     if (!window.SHOT_LOCAL || navigator.standalone || !/iPhone|iPad/.test(navigator.userAgent) || off) { b.hidden = true; return; }
@@ -1775,10 +1795,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
-      if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. The AI may be busy; try again in a little while.`; }
+      if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
       else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
-      else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "The AI isn't available here." : sampleErrorText(code, e); }
+      else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "Find photo spots isn't available right now." : sampleErrorText(code, e); }
     finally { clearInterval(tick); clearTimeout(limit); document.removeEventListener("visibilitychange", onHide); document.removeEventListener("visibilitychange", back); try { lock && lock.release(); } catch {} }
     renderSugSheet(c);
   }
@@ -1828,9 +1848,15 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     if (s.status === "error") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait note bad">${esc(s.error)}</div><button type="button" class="sheetbtn" id="sugAgain">Try again</button>`;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>Couldn't Find Spots</b><p>${esc(s.error)}</p><button type="button" class="btn primary" id="sugAgain">Try Again</button></div>`;
       if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust3">Just add ${esc(c.name)} without spots</button>`); $("sugJust3").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       $("sugAgain").onclick = () => runSpots(c); return;
+    }
+    // v108: nothing came back: an empty screen like Apple's, with one way forward
+    if (s.status === "done" && !s.list.length) {
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No Spots Found</b><p>${s.want ? `Nothing came back for “${esc(s.want)}”. Try another subject, or leave it empty for the best spots.` : "Nothing came back this time. Try again, or search for a subject."}</p><button type="button" class="btn primary" id="sugOther">${s.want ? "Try Another Subject" : "Try Again"}</button></div>`;
+      if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>`); $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
+      $("sugOther").onclick = () => { s.status = "start"; s.want = ""; renderSugSheet(c); }; return;
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
     const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "";
@@ -2089,8 +2115,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     w.innerHTML = (busy && busy !== "looking" ? `<div class="note bad">${esc(busy)}</div>` : "") + (canAsk ? `<button class="btn sm" id="whenAsk" type="button">Suggest when to go with Claude</button>` : "");
     const a = $("whenAsk"); if (a) a.onclick = async () => {
       whenAsks[p.id] = "looking"; renderWhen(p);
-      try { const r = await askWhen(p); delete whenAsks[p.id]; if (r.when || r.light.length) await updatePhoto(p.id, { whenSuggest: { ...r, at: new Date().toISOString() } }); else whenAsks[p.id] = "Claude had no suggestion for this one."; }
-      catch (e) { const code = e && e.code; whenAsks[p.id] = SAMPLE_OFF.includes(code) ? "Claude isn't available here." : sampleErrorText(code, e); }
+      try { const r = await askWhen(p); delete whenAsks[p.id]; if (r.when || r.light.length) await updatePhoto(p.id, { whenSuggest: { ...r, at: new Date().toISOString() } }); else whenAsks[p.id] = "No suggestion for this one."; }
+      catch (e) { const code = e && e.code; whenAsks[p.id] = SAMPLE_OFF.includes(code) ? "This isn't available right now." : sampleErrorText(code, e); }
       const cur = lbPhoto(); if (cur && cur.id === p.id) renderWhen(cur);
     };
   }
@@ -2196,21 +2222,21 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       no_key: "Add your AI key first: it's in Settings at the bottom of the home page.",
       bad_key: "Your AI key isn't working. Check it in Settings at the bottom of the home page (it starts with sk-ant-).",
       no_credit: window.shotServer ? "This isn't working right now. Try again later." : "Your AI credit has run out. Add more at platform.claude.com, under Settings, then Billing.",
-      busy: "The AI is busy right now. Try again in a minute.",
-      network: "Couldn't reach the AI. Check you have internet and try again.",
-      api_error: "The AI said: " + ((e && e.detail) || "something went wrong") + ".",
-      rate_limited: "Claude is busy, or you've reached your Claude usage limit. Try again a bit later.",
-      session_expired: "You need to sign in to Claude again, then try.",
-      image_rejected: "Claude couldn't read this image. Try a different copy of it.",
-      refused: "Claude couldn't help with this photo. Add a hint and try again.",
-      empty_completion: "Claude didn't come back with an answer. Add a hint and try again.",
-      invalid_json: "The answer came back garbled. Try again.",
+      busy: "It's busy right now. Try again in a minute.",
+      network: navigator.onLine === false ? "You're offline. Connect to the internet and try again." : "Couldn't connect. Check your internet and try again.",
+      api_error: "Something went wrong. Try again in a minute.",
+      rate_limited: "It's busy right now. Try again a bit later.",
+      session_expired: "Something went wrong. Close the app, open it again, and try again.",
+      image_rejected: "This photo couldn't be read. Try a different copy of it.",
+      refused: "No answer for this photo. Add a hint and try again.",
+      empty_completion: "No answer came back. Add a hint and try again.",
+      invalid_json: "Something went wrong. Try again.",
       daily_limit: "That's the limit for today. Try again tomorrow.",
       monthly_cap: "This is paused for now. Try again next month.",
       too_long: "This search ran too long and was stopped. Try again in a little while.",
       server_key: "This isn't working right now. Try again later.",
       server_lost: "That search couldn't be found any more. Tap Try again.",
-    }[code] || "Couldn't reach Claude. Check your connection and try again.";
+    }[code] || (navigator.onLine === false ? "You're offline. Connect to the internet and try again." : "Couldn't connect. Check your internet and try again.");
   }
   function renderFind(p) {
     const w = $("findWrap");
@@ -2246,7 +2272,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     }
     const r = f.result;
     if (!r.found) {
-      w.innerHTML = `<div class="suggest"><div><b>Claude couldn't place this one.</b></div>${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
+      w.innerHTML = `<div class="suggest"><div><b>Couldn't place this one.</b></div>${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
         <div><button class="btn" id="findHintBtn" type="button">Add a hint and try again</button> <button class="btn ghost" id="findDismiss" type="button">Close</button></div></div>`;
       $("findHintBtn").onclick = () => { f.status = "hint"; renderFind(p); };
       $("findDismiss").onclick = () => { delete finds[p.id]; if (p.suggest) updatePhoto(p.id, { suggest: null }); renderFind(p); };
@@ -2388,7 +2414,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     await saveCityTz(cur.cityId, r.tz);
     return moved;
   }
-  function offReason(code) { return code === "not_granted" ? "you didn't allow it" : code === "images_unavailable" ? "photos can't be sent from this view" : "Claude isn't available"; }
+  function offReason(code) { return code === "not_granted" ? "you didn't allow it" : code === "images_unavailable" ? "photos can't be sent from this view" : "This isn't available right now"; }
   async function runFind(id, hint, fresh) {
     const p = state.photos.find((x) => x.id === id); if (!p || !state.sample) return;
     const f = finds[id] = { status: "looking", ctl: new AbortController(), hint: hint || "" };
