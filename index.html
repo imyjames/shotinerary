@@ -20,6 +20,8 @@
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --radius: 10px;
+  --field: #1c1c1e;       /* every text box: same fill, outline and corners (Jamie: same things look the same) */
+  --field-line: #545458;
   color-scheme: dark;
 }
 html, body { background: var(--bg); color: var(--fg); }
@@ -44,7 +46,7 @@ h1 span { color: var(--accent); }
 .chip.add { color: var(--muted); border-style: dashed; }
 .newcity { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; min-width: 0; max-width: 100%; }
 .newcity input { flex: 1 1 160px; }
-input[type="text"], input[type="search"] { font: 15px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+input[type="text"], input[type="search"] { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
 input[type="text"]:focus-visible, input[type="search"]:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button { font: 500 14px var(--font-body); cursor: pointer; }
 .btn { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
@@ -104,7 +106,7 @@ button { font: 500 14px var(--font-body); cursor: pointer; }
 .selbar { justify-content: space-between; flex-wrap: nowrap; }
 .selbar .selacts { display: flex; gap: 16px; }
 .sheetform { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.sheetform input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 12px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); }
+.sheetform input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 12px; min-height: 44px; border-radius: 10px; border: 1px solid var(--field-line); background: var(--field); color: var(--fg); }
 .spotsug { z-index: 200 !important; }
 .selbar .cnt { font-weight: 600; text-align: center; flex: 1; min-width: 0; }
 .selbar .navlink:disabled, .selbar .trash:disabled { opacity: .35; cursor: default; }
@@ -129,7 +131,8 @@ body.selecting { padding-bottom: 120px; }
 .sugrow .sugc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: transparent; font-size: 13px; line-height: 20px; text-align: center; margin-top: 1px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sugrow.had { opacity: .45; cursor: default; }
-.sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
+.sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .reflink { color: var(--accent); text-decoration: none; } /* "See photos of this spot ›" looks the same everywhere */
+ .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .sugaway { color: var(--accent) !important; }
 .suglights { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; } .suglt { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font: 12px var(--font-body); padding: 3px 7px; cursor: pointer; } .suglt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -247,7 +250,7 @@ body.selecting { padding-bottom: 120px; }
 .planacts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .planacts a.btn { text-decoration: none; }
 .planform { display: flex; flex-direction: column; gap: 8px; }
-#localTools { display: flex; flex-direction: column; gap: 6px; } .aibox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #333); text-align: left; } .airow { display: flex; gap: 8px; } .airow input { flex: 1; min-width: 0; font: 16px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; } .bkrow { display: flex; gap: 8px; flex-wrap: wrap; }
+#localTools { display: flex; flex-direction: column; gap: 6px; } .aibox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #333); text-align: left; } .airow { display: flex; gap: 8px; } .airow input { flex: 1; min-width: 0; font: 16px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 10px; } .bkrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .cam { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .cam .camgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 12px; margin: 0; }
 .cam .camgrid div { display: flex; flex-direction: column; } .cam .camgrid dt { font-size: 12px; color: var(--muted); } .cam .camgrid dd { margin: 0; font-weight: 600; font-size: 16px; }
@@ -259,7 +262,7 @@ body.selecting { padding-bottom: 120px; }
 .dfl button[aria-pressed="true"] .ck { background: var(--accent); border-color: var(--accent); }
 .dfl button[aria-pressed="true"] span:last-child { color: var(--muted); text-decoration: line-through; }
 .camform .two input, .camform .two select { width: 100%; }
-.camform select { font: 16px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.camform select { font: 16px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 8px; }
 .dfchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dfchips button { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
 .tcam { font-size: 13px; color: var(--fg); background: var(--panel-2); border-radius: 8px; padding: 6px 8px; }
@@ -282,12 +285,12 @@ body.selecting { padding-bottom: 120px; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
 .switch:checked { background: #30d158; } .switch:checked::after { transform: translateX(20px); }
 .tpick { display: flex; gap: 4px; }
-.tpick select { font: 15px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 4px; min-width: 0; flex: 1 1 auto; }
+.tpick select { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 4px; min-width: 0; flex: 1 1 auto; }
 .twin.editing { border-color: var(--accent); }
 .twin .tw { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--fg); font: inherit; padding: 0; cursor: pointer; }
 .twin .tw small { color: var(--accent); margin-left: 6px; }
 .tripadd label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; flex: 1 1 90px; min-width: 0; }
-.tripadd input { font: 15px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.tripadd input { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
 #tripAdd { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px 14px; }
 #tripAdd > label { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 400 16px var(--font-body); color: var(--fg); }
 #tripAdd > label input { width: auto; flex: 0 1 190px; min-width: 150px; font-size: 16px; padding: 8px 10px; }
@@ -423,7 +426,7 @@ body.selecting { padding-bottom: 120px; }
 .tstop .retime .tripadd label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 100%; }
 .tstop .retime .tripadd label select#rtDay { width: 100%; }
 .tstop .retime .tripadd .btn { flex: 1 1 0; }
-.tripadd select { font: 15px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 4px; min-width: 0; }
+.tripadd select { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 4px; min-width: 0; }
 .ttravel { color: var(--muted); font-size: 13px; padding-left: 12px; }
 .ttravel a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .ttravel .legbtn { background: none; border: 0; color: var(--muted); padding: 6px 4px; min-height: 32px; font: 13px var(--font-body); cursor: pointer; }
@@ -492,9 +495,9 @@ body.selecting { padding-bottom: 120px; }
 .lb .bar select#lbCity, .lb .bar #lbDel { width: 100%; text-align: left; font-size: 16px; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 0; }
 .lb .bar #lbDelWrap { display: block; }
 .lb .bar #lbDel { color: var(--bad); }
-.sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--panel-2, #3a3a3c); color: var(--fg); }
+.sugsearch { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .sugsearch input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--field-line); background: var(--field); color: var(--fg); }
 #sheet .fldlab input { align-self: stretch; width: 100%; box-sizing: border-box; }
-#sheet .fldlab input, #sheet .sugsearch input { background: #1c1c1e; border: 1px solid #545458; border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--fg); }
+#sheet .fldlab input, #sheet .sugsearch input { background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--fg); }
 #sheet .fldlab input:focus, #sheet .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #sheet .fldlab input::placeholder, #sheet .sugsearch input::placeholder { color: #8e8e93; }
 .fldlab { display: flex; flex-direction: column; gap: 4px; } .fldlab > span { font-size: 13px; color: var(--muted); text-align: left; padding-left: 2px; }
@@ -514,13 +517,16 @@ body.selecting { padding-bottom: 120px; }
 .suntbl dd { margin: 0; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 .suntbl .hd { grid-column: 1 / -1; font-weight: 600; color: var(--fg); margin-top: 6px; font-family: var(--font-body); font-size: 13px; }
 .sunrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.sunrow input[type="date"] { font: 15px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color-scheme: dark; }
+.sunrow input[type="date"] { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 6px 10px; color-scheme: dark; }
 /* Notes boxes grow to fit their text (like Notes), so there is never a small box to scroll inside */
-textarea { font: 14px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: none; overflow: hidden; min-height: 44px; width: 100%; box-sizing: border-box; field-sizing: content; }
+textarea { font: 14px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 8px 10px; resize: none; overflow: hidden; min-height: 44px; width: 100%; box-sizing: border-box; field-sizing: content; }
 /* iPhone Safari zooms the whole page in when you tap a typing box with text under 16px, and stays zoomed, so the
    page looks wider than the screen. Typing boxes on touch screens use 16px or more, so it never zooms. */
 @media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em) !important; } }
-select.sm { font: 13.5px var(--font-body); background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+/* Jamie (30 Nov): every text box looks like a box: grey outline, blue outline on the one you're typing in */
+input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input:not([type]), textarea, input[type="date"], select { border: 1px solid var(--field-line); border-radius: 10px; }
+input[type="text"]:focus, input[type="search"]:focus, input[type="url"]:focus, input[type="email"]:focus, input[type="number"]:focus, input:not([type]):focus, textarea:focus, input[type="date"]:focus, .sheetform input:focus, .tripadd input:focus, .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+select.sm { font: 13.5px var(--font-body); background: var(--field); color: var(--fg); border: 1px solid var(--field-line); border-radius: 10px; padding: 6px 8px; }
 .suggest { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .suggest .name { font: 600 15px var(--font-display); }
 .placename { font: 600 17px var(--font-display); margin-bottom: 2px; }
@@ -532,7 +538,7 @@ select.sm { font: 13.5px var(--font-body); background: var(--panel-2); color: va
 .filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .lb .bar label { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; flex: 1 1 100%; min-width: 0; }
 .lb .bar label input { flex: 1; }
-.lb .bar select { font: 14px var(--font-body); background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+.lb .bar select { font: 14px var(--font-body); background: var(--field); color: var(--fg); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 8px; }
 .lb .confirm { display: inline-flex; gap: 6px; align-items: center; color: var(--bad); font-size: 14px; }
 .lb .info { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 
@@ -1550,7 +1556,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   const sugKey = (c) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "");
   function sugLoad(c) { try { const v = JSON.parse(localStorage.getItem(sugKey(c)) || "null"); return v && Array.isArray(v.list) && v.list.length ? v : null; } catch { return null; } }
   function sugKeep(c, s) { try { const v = JSON.parse(localStorage.getItem(sugKey(c)) || "null"); if (v) { v.list = s.list; localStorage.setItem(sugKey(c), JSON.stringify(v)); } } catch {} }
-  function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); s.savedAt = new Date().toISOString(); } catch {} }
+  function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
     b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openSuggest(c, true); return b;
@@ -1647,7 +1653,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       const got = await askSpots(c, s.ctl.signal);
       const seen = new Set(s.list.map((r) => normName(r.spot_name)));
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
-      s.status = "done"; s.savedAt = null; if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
+      s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
       if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. The AI may be busy; try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
@@ -1689,7 +1695,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
-      if ($("sugLast")) $("sugLast").onclick = () => { s.status = "done"; renderSugSheet(c); };
+      if ($("sugLast")) $("sugLast").onclick = () => { s.status = "done"; s.savedAt = s.savedAt || s.foundAt; renderSugSheet(c); };
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
