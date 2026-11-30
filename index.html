@@ -143,6 +143,8 @@ body.selecting { padding-bottom: 120px; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
 .sheetbtn { background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: 400 18px var(--font-body); padding: 15px 16px; cursor: pointer; text-align: center; }
 .sheetgroup .sheetbtn:first-child, .sheettitle + .sheetbtn { border-top: 0; }
+#fsList, #acList { display: flex; flex-direction: column; } /* one city per row, never side by side */
+#fsList .sheetbtn, #acList .sheetbtn { width: 100%; }
 .sheetbtn.danger { color: var(--bad); }
 .sheetbtn.cancel { background: var(--panel); border-radius: 14px; font-weight: 600; border: 0; }
 .sheetbtn:active { background: var(--line); }
@@ -1341,7 +1343,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     $("fsIn").oninput = draw; $("fsIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(rows[0]); } };
     $("fsWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (pre) go(rows[0]); else $("fsIn").focus(); } };
     // From a city page: that city is already typed in and listed, so type a subject and tap Search on the keyboard, or tap the city
-    if (pre) { $("fsIn").value = pre.name; draw(); setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
+    // Jamie (30 Nov): from a city page the city is already chosen, so no list of other cities; just one clear way to start (or the keyboard's Search)
+    if (pre) { $("fsIn").value = [pre.name, pre.region, pre.country && normName(pre.country) !== normName(pre.name) ? pre.country : ""].filter(Boolean).join(", "); rows = [{ c: pre, name: pre.name, country: pre.country || "" }];
+      $("fsList").innerHTML = `<button type="button" class="sheetbtn" id="fsHere">Find spots in ${esc(pre.name)}</button>`; $("fsHere").onclick = () => go(rows[0]);
+      setTimeout(() => $("fsWant").focus(), 50); } else setTimeout(() => $("fsIn").focus(), 50);
   }
   function openAddCity() {
     openSheetHtml(`<div class="sheettitle">Add a city<br>Just the city, no spot search. Add your own photos and spots to it.</div><label class="shrow"><input type="text" id="acIn" placeholder="New York, London, Tokyo" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div>`);
