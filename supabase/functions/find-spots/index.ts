@@ -177,11 +177,11 @@ Deno.serve(async (req) => {
   if (body.action === "step" && typeof body.id === "string") { later(runStep(body.id)); return reply({ ok: true }); }
 
   if (body.action === "status" && typeof body.id === "string") {
-    const { data: row } = await db.from("searches").select("status, result, error, searches, cost, web, updated_at, created_at").eq("id", body.id).single();
+    const { data: row } = await db.from("searches").select("status, result, error, searches, cost, web, steps, updated_at, created_at").eq("id", body.id).single();
     if (!row) return reply({ error: "not_found" }, 404);
     // A step that died without handing over (rare): start the next one now.
     if (row.status === "running" && Date.now() - Date.parse(row.updated_at) > STALE_MS) later(runStep(body.id));
-    return reply({ status: row.status, result: row.result, error: row.error, searches: row.searches, cost: Number(row.cost), web: row.web, started: row.created_at });
+    return reply({ status: row.status, result: row.result, error: row.error, searches: row.searches, cost: Number(row.cost), web: row.web, steps: row.steps, started: row.created_at });
   }
 
   return reply({ error: "bad_request" }, 400);

@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ["supabase/**", ".github/workflows/server.yml"]
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Run one real test search afterwards (uses a little AI credit)"
+        type: boolean
+        default: false
 concurrency: server
 jobs:
   deploy:
@@ -26,6 +31,23 @@ jobs:
           curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @query.json
       - name: Check the AI key secret is set in Supabase
-        run: supabase secrets list --project-ref "$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
+        run: supabase secrets list --remote "$PROJECT_REF" | grep -q ANTHROPIC_API_KEY || { echo "ANTHROPIC_API_KEY is missing from Supabase Edge Function secrets."; exit 1; }
       - name: Deploy the find-spots function
-        run: supabase functions deploy find-spots --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+        run: supabase functions deploy find-spots --remote "$PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Test search (only when asked)
+        if: ${{ inputs.test }}
+        env:
+          URL: https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots
+          PUBKEY: sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx
+        run: |
+          call() { curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" -d "$1"; }
+          P='This is a test for a photography app. Use web search to check photographers guides, then list the 3 best-known photo spots in Adelaide, Australia. Reply with only JSON like {"spots":[{"place_name":"...","spot_name":"Place, from where to stand","best_light":["sunset"]}]}'
+          START=$(call "$(jq -n --arg p "$P" '{action:"start", prompt:$p, city:"Adelaide", country:"Australia"}')"); echo "start: $START"
+          ID=$(echo "$START" | jq -r .id); test "$ID" != null
+          T0=$(date +%s)
+          for i in $(seq 1 120); do
+            sleep 5; S=$(call "{\"action\":\"status\",\"id\":\"$ID\"}")
+            ST=$(echo "$S" | jq -r .status); echo "$(( $(date +%s) - T0 ))s: $ST steps=$(echo "$S" | jq -r .steps) searches=$(echo "$S" | jq -r .searches) cost=$(echo "$S" | jq -r .cost)"
+            if [ "$ST" != running ]; then echo "$S" | jq .; test "$ST" = done; exit $?; fi
+          done
+          echo "Still running after 10 minutes"; exit 1
