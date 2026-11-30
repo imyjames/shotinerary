@@ -584,6 +584,9 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 .setgrp .aibox { margin: 0; padding: 12px 16px; border-top: 0; font-size: 15px; }
 .setgrp .aibox .btn { align-self: flex-start; }
 .setfoot { margin: 6px 16px 0; font-size: 13px; color: var(--muted); }
+/* Like iPhone Settings: actions are blue words with no arrow; values sit grey on the right */
+.setrow.setact { color: var(--accent); justify-content: flex-start; min-height: 44px; }
+.setrow .setval { color: var(--muted); }
 .setopen { margin-top: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card .cap .v { font-size: 13px; } }
@@ -635,13 +638,13 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
 <div class="trip setscr" id="setScr" hidden role="dialog" aria-modal="true" aria-label="Settings">
   <div class="tripin">
-    <div class="navrow"><button class="navlink" id="setBack" type="button">‹ Back</button></div>
+    <div class="navrow"><button class="navlink" id="setBack" type="button">‹ Shotinerary</button></div>
     <div class="ctitle trtitle"><b>Settings</b></div>
     <div id="localTools" hidden></div>
     <h4 class="seth">Display</h4>
-    <div class="setgrp"><label class="setrow switchrow"><span>24-hour time<small>Show times like 17:30 instead of 5:30 PM</small></span><input type="checkbox" class="switch" id="t24Home" role="switch"></label></div>
+    <div class="setgrp"><label class="setrow switchrow"><span>24-Hour Time</span><input type="checkbox" class="switch" id="t24Home" role="switch"></label></div><p class="setfoot">Shows times like 17:30 instead of 5:30 PM.</p>
     <h4 class="seth">Storage</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span><span id="usage">Your photos and plans</span><small id="footNote">Trial version · your photos are private to your Claude account</small></span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
   </div>
 </div>
 
@@ -1584,7 +1587,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       <label class="shrow"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
       <button type="button" class="sheetbtn" id="shGo"></button>
       <div class="sugnote note" id="shNote"></div>`);
-    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. On iPhone a file can't open the app by itself: they save it, then tap Open a shared city… in Shotinerary." : "Sends a link. They tap it and see your spots straight away, nothing to save.") + " It's a copy: changes you make later won't reach them."; };
+    const label = () => { const ph = $("shPhotos").checked; $("shGo").innerHTML = ph ? "<b>Share with photos…</b>" : "<b>Share link…</b>"; $("shNote").textContent = (ph ? "Sends a file with your photos. On iPhone a file can't open the app by itself: they save it, then tap Settings, then Open a Shared City… in Shotinerary." : "Sends a link. They tap it and see your spots straight away, nothing to save.") + " It's a copy: changes you make later won't reach them."; };
     $("shPhotos").onchange = label; label();
     $("shGo").onclick = async () => {
       const from = $("shFrom").value.trim().replace(/\s+/g, " ").slice(0, 40); try { localStorage.setItem("shot.myName", from); } catch {}
@@ -1601,10 +1604,10 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (d.viaLink && !d.here && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !state.cities.length) {
       const who0 = d.from || "a friend";
       openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who0)}<br>This opened in Safari. On iPhone, Safari and the Shotinerary icon on your Home Screen keep separate lists.</div>
-        <button type="button" class="sheetbtn" id="imApp"><b>Add it to my Shotinerary app</b><small>Copies the link. Then open Shotinerary from your Home Screen, tap Open a shared city… at the bottom, then Paste a shared link.</small></button>
+        <button type="button" class="sheetbtn" id="imApp"><b>Add it to my Shotinerary app</b><small>Copies the link. Then open Shotinerary from your Home Screen, tap Settings, then Open a Shared City…, then Paste a shared link.</small></button>
         <button type="button" class="sheetbtn" id="imHere">Open it here in Safari<small>If you don't have Shotinerary on your Home Screen yet.</small></button>`);
       $("imApp").onclick = async () => { let okc = false; try { await navigator.clipboard.writeText(d.viaLink); okc = true; } catch {}
-        openSheetHtml(`<div class="sheettitle">${okc ? "Link copied." : "Couldn't copy it. Go back to the message, press and hold the link, then Copy."}<br><br>Now open Shotinerary from your Home Screen, tap Open a shared city… at the bottom of the home page, then Paste a shared link.</div>`); };
+        openSheetHtml(`<div class="sheettitle">${okc ? "Link copied." : "Couldn't copy it. Go back to the message, press and hold the link, then Copy."}<br><br>Now open Shotinerary from your Home Screen, tap Settings at the bottom of the home page, then Open a Shared City…, then Paste a shared link.</div>`); };
       $("imHere").onclick = () => { if (sheetJustOpened()) return; d.here = true; askImport(d); };
       return;
     }
@@ -1612,7 +1615,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
     const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
       <button type="button" class="sheetbtn" id="imSep"><b>Keep separate</b><small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
-      ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy link</button>, open Shotinerary, then tap Open a shared city…</div>` : ""}
+      ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy link</button>, open Shotinerary, then tap Settings, then Open a Shared City…</div>` : ""}
       ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to my ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
     const go = async (mode) => {
       if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
@@ -3087,7 +3090,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function closeTrip() { tripCity = null; $("trip").hidden = true; if (tripPushed) { tripPushed = false; try { history.back(); } catch {} } renderGallery(); }
   $("tripBack").onclick = closeTrip;
   // Settings: its own screen, opened from the last row on the home page
-  $("setOpen").onclick = () => { $("setScr").hidden = false; $("setScr").scrollTop = 0; };
+  $("setOpen").onclick = () => { $("setScr").hidden = false; $("setScr").scrollTop = 0; refreshUsage(); };
   $("setBack").onclick = () => { $("setScr").hidden = true; if (state.view === "home") renderHome(); };
   document.addEventListener("keydown", (e) => { if (tripCity && e.key === "Escape" && $("lb").hidden && $("sheet").hidden && $("zoom").hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeTrip(); } }, true);
   async function saveTrip(c, patch) {
@@ -3551,11 +3554,11 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 
   // ---------- Home Screen app only: back up, restore, updates ----------
   if (window.SHOT_LOCAL) {
-    $("footNote").textContent = "Your photos and plans are stored on this device only. Back up now and then.";
+    $("footNote").textContent = /iPhone/.test(navigator.userAgent) ? "Stored on this iPhone only." : "Stored on this device only.";
     const lt = $("localTools"); lt.hidden = false;
-    const showLast = () => { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; $("lastBk").textContent = l ? `Last backup: ${d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"}` : "Not backed up yet"; $("lastBk").style.color = d === null || d > 14 ? "var(--warn)" : ""; };
-    lt.innerHTML = `<h4 class="seth">Backup</h4><div class="setgrp"><button class="setrow" type="button" id="bkBtn"><span>Back up now<small id="lastBk"></small></span><span class="chev">›</span></button><button class="setrow" type="button" id="rsBtn"><span>Restore from a backup…<small>Bring back your photos and plans from a backup file</small></span><span class="chev">›</span></button></div><p class="setfoot">Your photos live only on this phone. Keep the backup file in iCloud Drive or on your Mac.</p><input type="file" id="rsFile" multiple hidden>`
-      + `<h4 class="seth">Sharing</h4><div class="setgrp"><button class="setrow" type="button" id="shOpen"><span>Open a shared city…<small>Add a city someone sent you, from a link or a file</small></span><span class="chev">›</span></button></div>`
+    const showLast = () => { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; $("lastBk").textContent = l ? `Last backup: ${d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"}.` : "Not backed up yet."; $("lastBk").style.color = d === null || d > 14 ? "var(--warn)" : ""; };
+    lt.innerHTML = `<h4 class="seth">Backup</h4><div class="setgrp"><button class="setrow setact" type="button" id="bkBtn">Back Up Now</button><button class="setrow setact" type="button" id="rsBtn">Restore from Backup…</button></div><p class="setfoot"><span id="lastBk"></span> Your photos live only on this phone. Keep the backup file in iCloud Drive or on your Mac.</p><input type="file" id="rsFile" multiple hidden>`
+      + `<h4 class="seth">Sharing</h4><div class="setgrp"><button class="setrow setact" type="button" id="shOpen">Open a Shared City…</button></div><p class="setfoot">Add a city someone sent you, from a link or a file.</p>`
       + (window.shotServer ? "" : `<h4 class="seth">AI key</h4><div class="setgrp" id="aiGrp"></div>`);
     showLast();
     // Photo finder: Jamie's own AI key, kept on this phone only (never in backups)
@@ -3585,7 +3588,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     if (!window.shotServer) renderAI();
     $("bkBtn").onclick = async () => { $("bkBtn").disabled = true; try { const r = await window.shotBackup(); if (!r.cancelled) toast(`Backed up ${r.photos} photos. Keep the file in iCloud Drive or on your Mac.`); } catch (e) { toast("Couldn't make the backup. " + ((e && e.message) || "")); } $("bkBtn").disabled = false; showLast(); if (state.view === "home") renderHome(); };
     $("rsBtn").onclick = () => $("rsFile").click();
-    $("shOpen").onclick = () => actionSheet("Open a shared city", [
+    $("shOpen").onclick = () => actionSheet("Open a Shared City", [
       { label: "Paste a shared link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
       { label: "Choose a file…", run: () => $("rsFile").click() },
     ]);
@@ -3631,7 +3634,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   }
   async function refreshUsage() {
     if (!state.assets || !state.assets.list) return;
-    try { const u = (await state.assets.list()).usage; $("usage").textContent = `${fmtBytes(u.bytes)} of ${fmtBytes(u.maxBytes)} used · ${u.files} files`; } catch {}
+    try { const u = (await state.assets.list()).usage; $("usage").textContent = fmtBytes(u.bytes); } catch {} $("usePhotos").textContent = String(state.photos.filter((p) => hasPhoto(p)).length);
   }
   function renderNoData() { state.citiesLoaded = true; state.photosLoaded = true; render(); }
   document.addEventListener("focusout", () => setTimeout(() => { if (state.pendingRender) renderGallery(); }, 0));
