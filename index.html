@@ -1546,7 +1546,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function sugSave(c, s) { try { localStorage.setItem(sugKey(c), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); s.savedAt = new Date().toISOString(); } catch {} }
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
-    b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openSuggest(c); return b;
+    b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openSuggest(c, true); return b;
   }
   function renderCityTop() { const t = $("cityTop"); if (!t) return; t.innerHTML = ""; if (state.view !== "home" && state.cityId && state.cityId !== UNSORTED && canFind() && state.cities.some((x) => x.id === state.cityId)) t.appendChild(suggestBtn()); }
   // Style: what Jamie likes to shoot (optional), remembered on this phone
@@ -1658,7 +1658,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     openSuggest(c); if (!want) return;
     const s = spotSugs[c.id]; if (!s || s.status === "looking") return; s.want = want; runSpots(c, true);
   }
-  function openSuggest(c) {
+  // ask: opened from the city page (Jamie, 30 Nov): always start with the subject box, never jump straight to the last list
+  function openSuggest(c, ask) {
     if (!c) return; const s = spotSugs[c.id];
     const sh = $("sheet"); $("sheetGroup").dataset.sug = c.id; sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); sheetOpenedAt = 0;
     const kept = !s && sugLoad(c);
@@ -1668,16 +1669,18 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     // A server search that was still going when the app closed: pick up its answer
     const job = window.shotServer && jobGet(c);
     if (job && spotSugs[c.id].status !== "looking") { runSpots(c, !job.more); return; }
+    if (ask && spotSugs[c.id].status !== "looking") spotSugs[c.id].status = "start";
     renderSugSheet(c);
   }
   function renderSugSheet(c) {
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
     if (s.status === "start") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="search" value="${esc(s.want || "")}"></label>
-        <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="e.g. wildlife, landscape, architecture, night" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
+        <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
+      if ($("sugLast")) $("sugLast").onclick = () => { s.status = "done"; renderSugSheet(c); };
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
