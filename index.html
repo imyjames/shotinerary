@@ -469,7 +469,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .ttravel a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .ttravel .legbtn { background: none; border: 0; color: var(--muted); padding: 6px 4px; min-height: 32px; font: 13px var(--font-body); cursor: pointer; }
 .ttravel .legbtn .chev { color: var(--muted); }
-.tmisssec { margin-top: 22px; } .tmisssec + .note { margin-top: 16px; }
+.tmisssec { margin-top: 22px; } .tmisssec .tmissadd { margin: 8px 0 12px; } .tstop .offl { color: var(--muted); } .tmisssec + .note { margin-top: 16px; }
 .tempty { text-align: center; padding: 72px 24px 0; }
 .tempty b { display: block; font: 700 22px var(--font-display); color: var(--fg); }
 .tempty p { color: var(--muted); font-size: 15px; margin: 8px 0 20px; }
@@ -629,13 +629,36 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 .setopen { margin-top: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card .cap .v { font-size: 13px; } }
-.drop .addrow { margin-bottom: 0; cursor: pointer; }
+.drop .addrow { margin-bottom: 0; cursor: pointer; line-height: normal; }
+/* v112: one icon slot for every row (like iPhone Settings), so titles line up and all rows are the same height */
+.tripbtn .ri, .hact .ri { display: inline-block; width: 1.4em; line-height: 1; text-align: left; font-weight: 400; }
+.tripbtn .ri.plus, .hact .ri.plus { font-weight: 700; color: var(--accent); }
 .drop .addrow small, .tripbtn > span > small { display: block; margin-top: 2px; }
 .tripbtn .chev { color: var(--muted); font-weight: 400; font-size: 18px; margin-left: 10px; }
 #cityTop .tripbtn { margin-bottom: 0; } #cityTop:empty { display: none; }
 .navacts { display: flex; gap: 18px; }
 .group h3 .pstar { font-size: 14px; font-weight: 500; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* v112 (Jamie: boxes that should match must match exactly): ONE row style for every big action row, home and city page alike */
+.btn.rowbtn, .drop .btn.rowbtn, #cityTop .btn.rowbtn { width: 100%; margin: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 14px 16px; font: 600 17px/1.25 var(--font-body); border: 1px solid var(--line); border-radius: 12px; min-height: 68px; box-sizing: border-box; }
+.btn.rowbtn > span > small, .drop .btn.rowbtn small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; line-height: 1.3; margin-top: 3px; }
+.btn.rowbtn .chev { color: var(--muted); font-size: 22px; font-weight: 400; line-height: 1; margin-left: 10px; }
+.btn.rowbtn > span:first-child { flex: 1; min-width: 0; }
+.btn.rowbtn > span > small, .drop .btn.rowbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one-line hint, like iPhone list rows */
+#cityTop:not(:empty) { margin-bottom: -14px; } #gallery > #tripOpen.rowbtn:first-child { margin: -14px 0 14px; } /* city rows sit 10px apart, same as home */
+.btn.rowbtn .ri { display: inline-block; width: 1.5em; line-height: 1; text-align: left; font-weight: 400; }
+.btn.rowbtn .ri.plus { font-weight: 700; color: var(--accent); }
+/* v112 iPhone standard sizes (Apple HIG: 44pt minimum tap target, 44pt list rows, 16pt text in boxes so the iPhone never zooms) */
+.btn:not(.iconbtn):not(.gx) { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.rowbtn { justify-content: space-between; }
+.btn:not(.iconbtn):not(.gx):not(.rowbtn):not(.primary) { border-radius: 10px; } /* same corners as the boxes beside them */
+input[type="text"], input[type="search"], input:not([type]), input[type="date"], select.sm { padding-top: 0 !important; padding-bottom: 0 !important; }
+.btn.sm:not(.iconbtn) { min-height: 36px; }
+.tempty .btn.primary, .sugbar .btn.primary, .btn.primary.bigdir, .btn.primary.lbaddph, .btn.primary.freedone, .planacts .btn:not(.sm) { min-height: 46px; padding: 0 18px; border-radius: 12px; font: 600 17px var(--font-body); }
+.navlink, .fullhead .navlink { min-height: 44px; display: inline-flex; align-items: center; padding: 0; font: 400 17px var(--font-body); }
+input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input:not([type]), input[type="date"], input[type="time"], select, .sunrow input[type="date"], select.sm { min-height: 44px; box-sizing: border-box; font-size: 16px; border-radius: 10px; padding-left: 12px; padding-right: 12px; }
+.setrow { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+.setrow + .setrow { border-top: 0; box-shadow: inset 0 0.5px 0 var(--line); } /* hairline separator inside the 44pt row, like Settings */
 </style>
 
 <div class="wrap">
@@ -652,21 +675,21 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <div class="cities" id="cities"><span class="loading">Loading your cities…</span></div>
     <div class="home" id="home" hidden>
       <div class="homeacts">
-        <button type="button" class="btn hact" id="findOpen"><span>🔍 Find photo spots<small>Get the best photo locations in any city</small></span><span class="chev">›</span></button>
-        <button type="button" class="btn hact" id="addOpen"><span>＋ Add a city<small>Start a city for your own spots</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="findOpen"><span><span class="ri">🔍</span>Find photo spots<small>Best photo locations in any city</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="addOpen"><span><span class="ri plus">＋</span>Add a city<small>Start a city for your own spots</small></span><span class="chev">›</span></button>
       </div>
       <div class="homehead" hidden>
         <input id="pickSearch" type="search" placeholder="Find or add a city" aria-label="Find or add a city" autocomplete="off">
         <button class="btn primary" id="addCityBtn" type="button">+ City</button>
       </div>
       <div id="pickList"></div>
-      <button type="button" class="btn hact setopen" id="setOpen"><span>⚙︎ Settings<small>Back up, restore and more</small></span><span class="chev">›</span></button>
+      <button type="button" class="btn hact rowbtn setopen" id="setOpen"><span><span class="ri">⚙︎</span>Settings<small>Back up, restore and more</small></span><span class="chev">›</span></button>
     </div>
   </section>
 
   <div id="cityTop"></div>
   <section class="drop" id="drop" aria-label="Add photos">
-    <label class="btn tripbtn addbtn addrow" for="filePick"><span>＋ Add photos<small>From your Photos app</small></span><span class="chev">›</span></label>
+    <label class="btn tripbtn addbtn addrow rowbtn" for="filePick"><span><span class="ri plus">＋</span>Add photos<small>From your Photos app</small></span><span class="chev">›</span></label>
     <input id="filePick" type="file" accept="image/*" multiple class="sr">
     <span class="tocity" id="toCity" hidden></span>
   </section>
@@ -687,7 +710,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">111</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">112</span></div></div>
   </div>
 </div>
 
@@ -1391,7 +1414,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
       const fold = !q && folded.has(k);
       return `<div class="pgroup${fold ? " folded" : ""}"><button type="button" class="pghead" data-k="${esc(k)}" aria-expanded="${!fold}"><h5>${esc(k)}</h5><span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span><span class="pchev" aria-hidden="true">›</span></button>${fold ? "" : cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
-    if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p><button type="button" class="btn primary" id="emptyFind">Find Photo Spots</button></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
+    if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p><button type="button" class="btn primary" id="emptyFind">Find Photo Spots</button></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact rowbtn" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
     let sug = [];
     const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0]));
     if (typed) sug = suggestCities(typed).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
@@ -1551,8 +1574,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     // (Upcoming list removed in v28: your plans show in Plan my trip instead)
     if (state.cityId !== UNSORTED && all.length) {
       const c = state.cities.find((x) => x.id === state.cityId) || {}; const nw = ((c.trip || {}).windows || []).length;
-      const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn tripbtn"; tb.id = "tripOpen";
-      tb.innerHTML = `<span>🗓 Plan my shots<small>Choose what to shoot and when</small></span><span class="chev">›</span>`;
+      const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn tripbtn rowbtn"; tb.id = "tripOpen";
+      tb.innerHTML = `<span><span class="ri">🗓</span>Plan my shots<small>Choose what to shoot and when</small></span><span class="chev">›</span>`;
       tb.onclick = () => openTrip(state.cityId); g.appendChild(tb);
     }
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
@@ -1704,8 +1727,8 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
   function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
   function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
-    const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn"; b.id = "suggestOpen";
-    b.innerHTML = `<span>🔍 Find photo spots<small>Get the best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
+    const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn rowbtn"; b.id = "suggestOpen";
+    b.innerHTML = `<span><span class="ri">🔍</span>Find photo spots<small>Best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
   }
   function renderCityTop() { const t = $("cityTop"); if (!t) return; t.innerHTML = ""; if (state.view !== "home" && state.cityId && state.cityId !== UNSORTED && canFind() && state.cities.some((x) => x.id === state.cityId)) t.appendChild(suggestBtn()); }
   // Style: what Jamie likes to shoot (optional), remembered on this phone
@@ -2871,7 +2894,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     const mins = [...new Set([...Array(12)].map((_, i) => i * 5).concat(m ? [mi] : []))].sort((a, b) => a - b);
     if (use24) return `<select id="${id}H" aria-label="Hour">${optional ? `<option value="">--</option>` : ""}${[...Array(24).keys()].map((x) => `<option value="${x}" ${h === x ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>` +
       `<select id="${id}M" aria-label="Minutes">${mins.map((x) => `<option value="${x}" ${x === mi ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>`;
-    return `<select id="${id}H" aria-label="Hour">${optional ? `<option value="">--</option>` : ""}${[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((x) => `<option value="${x}" ${h !== null && (h % 12 || 12) === x ? "selected" : ""}>${x}</option>`).join("")}</select>` +
+    return `<select id="${id}H" aria-label="Hour">${optional ? `<option value="">--</option>` : ""}${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((x) => `<option value="${x}" ${h !== null && (h % 12 || 12) === x ? "selected" : ""}>${x}</option>`).join("")}</select>` +
       `<select id="${id}M" aria-label="Minutes">${mins.map((x) => `<option value="${x}" ${x === mi ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>` +
       `<select id="${id}A" aria-label="AM or PM"><option value="AM" ${h !== null && h < 12 ? "selected" : ""}>AM</option><option value="PM" ${h !== null && h >= 12 ? "selected" : ""}>PM</option></select>`;
   }
@@ -3130,13 +3153,38 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
       fx.forEach((f) => { f.used = true; });
       plan.push({ w, items, s });
     }
+    // v112 (Jamie): best light is a preference, not a rule. Every chosen spot still goes into your free times:
+    // first at its best light (above), otherwise joined to a visit to the same place, otherwise in the nearest free gap, with a quiet note.
+    if (left.size && plan.length) {
+      const needOf = (its) => [...new Set(its.flatMap((x) => x.hint && x.hint.label ? [x.hint.label] : x.kinds.filter((k) => k !== "anytime" && k !== "day").map((y) => (LIGHTS.find(([x]) => x === y) || [, y])[1])))].join(" or ");
+      const llOf = (x) => x.type === "stop" ? x.st.ll : (x.fx && x.fx.ll) || null, nmOf = (x) => x.type === "stop" ? x.st.name : x.fx ? fxName(x.fx) : null;
+      // same place already on the plan: shoot these there too
+      for (const key of [...left]) { const st = stops.get(key); const host = plan.flatMap((d) => d.items).find((x) => x.type === "stop" && x.st.name === st.name); if (!host) continue;
+        host.st.photos = host.st.photos.concat(st.items.map((x) => x.p)); const nd = needOf(st.items); if (nd) host.st.offLight = [host.st.offLight, nd].filter(Boolean).join(" or "); left.delete(key); }
+      const order = [...left].sort((a, b) => (stops.get(a).items.some((x) => isStar(x.p)) ? 0 : 1) - (stops.get(b).items.some((x) => isStar(x.p)) ? 0 : 1));
+      for (const key of order) { const st = stops.get(key); let done = false;
+        for (const d of plan) { if (done) break; const w = d.w; const its = d.items.filter((x) => x.start != null).sort((a, b) => a.start - b.start);
+          let pEnd = w.a, pLL = centre, pNm = null;
+          for (let i = 0; i <= its.length && !done; i++) { const nx = its[i];
+            const tr = leg(pLL, pNm, st.ll, st.name), start = Math.max(pEnd, w.a) + tr.min * MIN, end = start + Math.min(45, TRIP_SHOOT + 5 * (st.items.length - 1)) * MIN;
+            const room = nx ? nx.start - (llOf(nx) ? leg(st.ll, st.name, llOf(nx), nmOf(nx)).min * MIN : 0) : w.b;
+            if (end <= room + 1) { const got = st.items; done = true; left.delete(key);
+              d.items.push({ type: "stop", st: { key: st.key, name: st.name, ll: st.ll, href: st.href, rough: st.rough, photos: got.map((x) => x.p), star: got.some((x) => isStar(x.p)), must: got.some((x) => prioOf(x.p) === "must"), tip: (got.find((x) => (x.p.when || "").trim()) || { p: {} }).p.when || "", hint: "", weekNote: "", offLight: needOf(got) }, start, end, kind: "anytime", tr, rangeEnd: end, got, date: w.date });
+              d.items.sort((a, b) => a.start - b.start);
+              { let pl = centre, pn = null; for (const x of d.items) { if (x.tr && llOf(x)) x.tr = leg(pl, pn, llOf(x), nmOf(x)); if (llOf(x)) { pl = llOf(x); pn = nmOf(x); } } } // travel lines follow the new order
+            }
+            if (nx) { pEnd = Math.max(pEnd, nx.end); if (llOf(nx)) { pLL = llOf(nx); pNm = nmOf(nx); } }
+          }
+        }
+      }
+    }
     const extra = fixed.filter((f) => !f.used && (f.kind === "pin" || f.t > Date.now() - 6 * 3600e3));
     const covers = (it) => wins.some((w) => { const s = sunFor(w.date); const ds = planMoment(w.date + "T00:00", tz); return itemRanges(it, s, ds, ds + 30 * 60 * MIN).some((r) => Math.min(r.b, w.b) - Math.max(r.a, w.a) >= TRIP_SHOOT * MIN); });
     const schedAt = new Map(); // place name -> the first stop/pin on the plan there
     for (const d of plan) for (const it of d.items || []) { const nm = it.type === "stop" ? it.st && it.st.name : it.fx && (it.fx.name || (it.fx.p && (placeLabel(it.fx.p) || it.fx.p.spot))); if (nm && !schedAt.has(nm)) schedAt.set(nm, it); }
     for (const it of extra || []) { const nm = it.name || (it.p && (placeLabel(it.p) || it.p.spot)); if (nm && !schedAt.has(nm)) schedAt.set(nm, { fx: it }); }
     const alsoHere = (name, p, need) => { const it = schedAt.get(name); if (!it) return false; const host = it.st || it.fx; (host.also = host.also || []).push({ p, need }); return true; };
-    const missed = [...left].flatMap((k) => { const st = stops.get(k); return st.items.filter((x) => !alsoHere(st.name, x.p, x.hint && x.hint.label ? x.hint.label : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "))).map((x) => { const ok = covers(x); const need = x.hint && x.hint.label ? x.hint.label + " (from the tip)" : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "); return { st: { name: st.name, photos: [x.p], star: isStar(x.p) }, why: ok ? "Ran out of time. Add another free time, or skip something." : `Needs ${need}: none of your free times cover it.` }; }); })
+    const missed = [...left].flatMap((k) => { const st = stops.get(k); return st.items.filter((x) => !alsoHere(st.name, x.p, x.hint && x.hint.label ? x.hint.label : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "))).map((x) => { const ok = covers(x); const need = x.hint && x.hint.label ? x.hint.label + " (from the tip)" : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "); return { st: { name: st.name, photos: [x.p], star: isStar(x.p) }, why: ok ? "No room left in your free times." : `No room left in your free times. Best at ${need}.` }; }); })
       .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: plan the time in PhotoPills, then add it as My plan on the photo and it shows up here." })))
       .concat(dropped.filter((p) => !alsoHere(placeLabel(p) || p.spot || "Spot", p, "")).map((p) => ({ dropped: true, st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Left out to make room for your ★ Must-haves." })))
       .reduce((acc, m) => { const k = m.st.name; const ex = acc.find((x) => x.k === k); if (ex) { ex.st.photos.push(...m.st.photos); ex.st.star = ex.st.star || m.st.star; if (!ex.whys.includes(m.why)) { ex.whys.push(m.why); ex.why = ex.whys.join(" "); } } else acc.push({ ...m, k, whys: [m.why], st: { ...m.st, photos: [...m.st.photos] } }); return acc; }, [])
@@ -3410,7 +3458,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         return `${legHtml(it)}<div class="tstop fixed"><div class="tt">📌 ${T(it.start)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit plan (time, place)</button></div></div>`; }
       if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl warn" style="color:var(--warn)">Outside ${esc(fx.warn.what)}: ${T(fx.warn.a)} – ${T(fx.warn.b)}.</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change day or time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Let the app choose</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
       const st = it.st, n = st.photos.length;
-      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint ? `<div class="tl">Timed to the tip: ${esc(st.hint)}</div>` : ""}${st.weekNote ? `<div class="tl warn" style="color:var(--warn)">${esc(st.weekNote)}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change day or time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
+      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint ? `<div class="tl">Timed to the tip: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">Not at its best light (${esc(st.offLight)})</div>` : ""}${st.weekNote ? `<div class="tl warn" style="color:var(--warn)">${esc(st.weekNote)}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change day or time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
     };
     for (const [date, parts] of [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       const s0 = parts.find((x) => x.s); const sunLine = s0 && cityCentre(c.id) && s0.s.rise[0] ? `Sunrise ${T(s0.s.rise[0])} · sunset ${T(s0.s.rise[1])}` : "";
@@ -3430,17 +3478,17 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
         if (part.extra) { const it = { type: part.extra.kind, fx: part.extra, start: part.extra.t, end: part.extra.end, tr: null }; h += slot(it, stopHtml(it).replace("· your plan", "· your plan (outside your free times)").replace("· arrive · shot", "· outside your free times · arrive · shot").replace("· your time", "· your time (outside your free times)")); continue; }
         h += `<div class="tl tfree" data-a="${part.w.a}" style="color:var(--muted);font-size:13px">Free ${T(part.w.a)} – ${T(part.w.b)}</div>`; prevName = null;
         { let pe = null; for (const it of part.items) { const need = pe === null ? null : pe + ((it.tr && it.tr.min) || 0) * MIN; it.clash = need !== null && it.start < need - 60e3 ? Math.round((need - it.start) / MIN) : 0; it.clashAt = need; pe = Math.max(pe || 0, it.end); } }
-        h += part.items.length ? part.items.map((it) => slot(it, stopHtml(it))).join("") : `<div class="note">Nothing fits this time. Check the "Didn't fit" list below.</div>`;
+        h += part.items.length ? part.items.map((it) => slot(it, stopHtml(it))).join("") : `<div class="note">Nothing planned in this time.</div>`;
       }
       h += `</div>`;
     }
-    if (R.missed.length) h += `<div class="sec tmisssec"><h4>Didn't fit (${R.missed.length})</h4>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
+    if (R.missed.length) h += `<div class="sec tmisssec"><h4>Not planned yet (${R.missed.length})</h4><div class="note">Add more free time and these go in too.</div><button type="button" class="tintbtn tmissadd" id="tMissAdd">Add Free Time</button>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
     if (R.noLoc.length) h += `<div class="sec"><h4>No location yet (${R.noLoc.length})</h4><div class="note">Add a location to these photos and they'll be planned too.</div>${R.noLoc.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.shotPs.length) h += `<div class="sec shotsec"><h4>Shot ✓ (${R.shotPs.length})</h4>${R.shotPs.map((p) => `<div class="tmiss done"><button type="button" class="tick on" data-unshot="${esc(p.id)}" aria-label="Not shot yet"></button><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.skipped.length) h += `<div class="sec"><h4>Skipped (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put back</button></div>`).join("")}</div>`;
     if (WX) h += `<div class="note">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : ""}</div>`;
     h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
-    $("tripOut").innerHTML = h;
+    $("tripOut").innerHTML = h; { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
     // Free times: one row (like a Settings row); the editor opens under it. Open by itself until there's a free time.
     { const ds = [...new Set(wins.map((w) => w.date))].sort(); const short = (d) => { const x = new Date(d + "T12:00:00Z"); return x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) + " " + x.getUTCDate(); };
       $("freeSum").textContent = ds.length ? `${ds.length} day${ds.length > 1 ? "s" : ""} · ${short(ds[0])}${ds.length > 1 ? " – " + short(ds[ds.length - 1]) : ""}` : "Add when you're free";
