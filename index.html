@@ -130,6 +130,7 @@ body.selecting { padding-bottom: 120px; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .sugaway { color: var(--accent) !important; }
 .suglights { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; } .suglt { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font: 12px var(--font-body); padding: 3px 7px; cursor: pointer; } .suglt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lbaddph { display: block; width: 100%; margin: 4px 0 10px; font-size: 17px; padding: 13px; }
 .shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 14px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
@@ -960,6 +961,23 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     if (e && e.message === "decode") return "This image couldn't be opened. Try saving it as JPEG or PNG.";
     return "It didn't save (" + (code || (e && e.message) || "unknown problem") + "). Check your connection and press Try again.";
   }
+  // A spot with no photo yet (e.g. from Suggest spots): add one from your Photos and it becomes a normal place
+  async function attachPhoto(p, file) {
+    if (!state.assets) { toast("Saving isn't available right now."); return; }
+    const b = $("lbAddPh"); if (b) { b.disabled = true; b.textContent = "Adding…"; }
+    try {
+      if (file.type && !file.type.startsWith("image/")) throw new Error("notimage");
+      const buf = await file.arrayBuffer(), sha = await sha256(buf);
+      let src; try { src = await decode(file); } catch { throw new Error("decode"); }
+      const { w, h } = dims(src), hash = dHash(src);
+      const fullBlob = await toBlob(drawScaled(src, FULL_MAX), 0.86), thumbBlob = await toBlob(drawScaled(src, THUMB_MAX), 0.8); if (src.close) src.close();
+      const up1 = await withRetry(() => state.assets.upload(fullBlob, { type: "image/jpeg" })), up2 = await withRetry(() => state.assets.upload(thumbBlob, { type: "image/jpeg" }));
+      await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false }));
+      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, noPhoto: false });
+      refreshUsage(); toast("Photo added.");
+      if (!$("lb").hidden) openLightboxById(p.id);
+    } catch (e) { toast("Couldn't add the photo. " + errText(e)); if (b) { b.disabled = false; b.textContent = "＋ Add a photo"; } }
+  }
   async function saveOne(file, cityId, q) {
     const city = state.cities.find((c) => c.id === cityId);
     q.set("", `Saving to ${esc(city ? city.name : "city")}… <small>${esc(file.name || "Pasted photo")}</small>`);
@@ -1716,12 +1734,13 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
     const p = lbPhoto();
     if (!p) { closeLightbox(); return; }
     const img = $("lbImg");
-    if (img.dataset.id !== p.id) { img.src = blobUrl(p.fullId); img.dataset.id = p.id; img.alt = p.spot || "Reference photo"; }
+    if (img.dataset.id !== p.id || img.dataset.full !== String(p.fullId || "")) { img.src = blobUrl(p.fullId); img.dataset.id = p.id; img.dataset.full = String(p.fullId || ""); img.alt = p.spot || "Reference photo"; }
     if (full || document.activeElement !== $("lbSpot")) $("lbSpot").value = p.spot || "";
     $("lbShot").textContent = p.shot ? "✓" : "○"; $("lbShot").classList.toggle("on", !!p.shot); $("lbShot").setAttribute("aria-pressed", String(!!p.shot)); $("lbShot").setAttribute("aria-label", p.shot ? "Shot. Tap if you need to reshoot" : "Mark as shot");
     $("lbStar").hidden = true;
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
-    { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `No photo yet. ${refLinks(p.placeName || splitSpot(p.spot).landmark || p.spot || "", cityName(p.cityId) || "")}`; }
+    { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `<button type="button" class="btn primary lbaddph" id="lbAddPh">＋ Add a photo</button><input type="file" id="lbAddFile" accept="image/*" hidden>No photo yet. ${refLinks(p.placeName || splitSpot(p.spot).landmark || p.spot || "", cityName(p.cityId) || "")}`;
+      if (!hasPhoto(p)) { $("lbAddPh").onclick = () => $("lbAddFile").click(); $("lbAddFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f); }; } }
     $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted"].filter(Boolean).join(" · ");
     const groups = placeGroups(cityPhotos(p.cityId));
     const mine = groups.find((g) => g.items.some((x) => x.id === p.id));
@@ -2249,7 +2268,7 @@ footer { color: var(--muted); font-size: 12.5px; display: flex; justify-content:
   };
   stageEl.addEventListener("pointerup", swEnd); stageEl.addEventListener("pointercancel", swEnd);
   stageEl.addEventListener("gesturestart", (e) => { e.preventDefault(); if ($("zoom").hidden) openZoom(); });
-  $("lbImg").addEventListener("click", () => { if (Date.now() - SW.swiped < 250) return; openZoom(); });
+  $("lbImg").addEventListener("click", () => { if (Date.now() - SW.swiped < 250) return; if (!hasPhoto(lbPhoto()) && $("lbAddFile")) { $("lbAddFile").click(); return; } openZoom(); });
   $("lbZoom").onclick = openZoom;
   $("zoomClose").onclick = closeZoom;
   $("zoomClose").addEventListener("pointerdown", (e) => e.stopPropagation());
