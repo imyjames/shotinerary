@@ -187,6 +187,9 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 
 .empty { text-align: center; color: var(--muted); padding: 32px 12px; border: 1px solid var(--line); border-radius: 14px; }
 .empty b { color: var(--fg); }
+/* The update notice floats at the bottom over every screen (like an iPhone banner), so it's never hidden */
+.banner.updbar .btn { white-space: nowrap; flex-shrink: 0; }
+.banner.updbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 200; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel-2); border-color: var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.6); max-width: 520px; margin: 0 auto; }
 .banner { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--panel)); color: var(--fg); padding: 12px 14px; border-radius: var(--radius); }
 .loading { color: var(--muted); }
 
@@ -3603,7 +3606,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
     $("rsFile").onchange = async (e) => { let fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
       const shared = []; for (const f of fs) { const d = await window.shotReadShare(f); if (d) shared.push(d); } if (shared.length) { askImport(shared[0]); return; }
       toast("Restoring…"); let n = 0, bad = 0; for (const f of fs) { try { n += (await window.shotRestore(f)).photos; } catch (err) { bad++; } } toast(bad && !n ? "Couldn't read that file. Pick a Shotinerary backup." : `Restored ${n} photos${bad ? ` (${bad} file${bad > 1 ? "s" : ""} couldn't be read)` : ""}.`); };
-    window.shotOfferUpdate = (go) => { const b = $("banner"); b.innerHTML = `A new version of Shotinerary is ready. <button class="btn primary sm" type="button" id="updGo">Update now</button>`; b.hidden = false; $("updGo").onclick = () => { b.textContent = "Updating…"; go(); }; };
+    window.shotOfferUpdate = (go) => { const b = $("banner"); b.innerHTML = `A new version of Shotinerary is ready. <button class="btn primary sm" type="button" id="updGo">Update now</button>`; b.hidden = false; b.classList.add("updbar"); $("updGo").onclick = () => { b.textContent = "Updating…"; go(); }; };
   }
   // ---------- start ----------
   async function start() {

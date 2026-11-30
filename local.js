@@ -318,7 +318,8 @@
       try {
         const reg = await navigator.serviceWorker.register("sw.js");
         const offer = (w) => { if (!w || !navigator.serviceWorker.controller) return; window.shotOfferUpdate && window.shotOfferUpdate(() => w.postMessage("skipWaiting")); };
-        if (reg.waiting) offer(reg.waiting);
+        // Opening the app with a new version already downloaded: switch to it straight away (your data is never touched)
+        if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage("skipWaiting");
         reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") offer(w); }); });
         let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded) return; reloaded = true; location.reload(); });
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
