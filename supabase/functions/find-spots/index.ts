@@ -21,6 +21,7 @@ const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running 
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
 const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick photo questions (Find this spot) per 24 hours, across everyone
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
+const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 90);         // a city's saved search is shared for this long, then searched fresh
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
@@ -216,6 +217,19 @@ Deno.serve(async (req) => {
   if (body.action === "start") {
     const prompt = typeof body.prompt === "string" ? body.prompt : "";
     if (!prompt || prompt.length > 20_000) return reply({ error: "bad_request" }, 400);
+    // Shared search memory (Jamie, 1 Dec 2026): a city someone already searched (same subject, or none) in the last
+    // few months opens straight away for everyone, free, and doesn't count toward the daily limit.
+    // "Suggest more" (the app asks for the next-best spots) always searches fresh and is never shared.
+    const more = /They've asked for more/.test(prompt);
+    if (!more && body.web !== false && !body.fresh) {
+      const norm = (v: unknown) => typeof v === "string" ? v.trim().toLowerCase() : "";
+      const since = new Date(Date.now() - CACHE_DAYS * 864e5).toISOString();
+      const { data: hits } = await db.from("searches").select("id, city, country, want, prompt").eq("kind", "spots").eq("status", "done").eq("web", true)
+        .ilike("city", norm(body.city).replace(/[%_\\]/g, "")).gte("created_at", since).not("result", "is", null).order("created_at", { ascending: false }).limit(20);
+      const hit = (hits || []).find((r: Block) => norm(r.city) === norm(body.city) && norm(r.country) === norm(body.country)
+        && norm(r.want) === norm(body.want) && !/They've asked for more/.test(r.prompt || ""));
+      if (hit) { console.log("shared result", hit.id, body.city); return reply({ id: hit.id, cached: true }); }
+    }
     const over = await overLimits("spots", DAILY_LIMIT);
     if (over === "daily_limit") { // the count is over the last 24 hours, so a search frees up 24 hours after the oldest one in it
       const { data: first } = await db.from("searches").select("created_at").eq("kind", "spots").gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: true }).limit(1);

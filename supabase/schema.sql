@@ -24,6 +24,7 @@ create index if not exists searches_created_at on public.searches (created_at);
 alter table public.searches add column if not exists effort text not null default 'medium';
 alter table public.searches add column if not exists kind text not null default 'spots';  -- spots (Find photo spots) | ask (Find this spot)
 alter table public.searches add column if not exists container text;  -- the AI's workspace for this search, so a long search carries on in the same one
+create index if not exists searches_city on public.searches (lower(city));  -- shared search memory looks searches up by city
 -- Newer Supabase projects don't expose new tables automatically: let the server role (only) use it.
 grant select, insert, update, delete on public.searches to service_role;
 revoke all on public.searches from anon, authenticated;
