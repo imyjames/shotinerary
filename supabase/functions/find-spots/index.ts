@@ -99,7 +99,7 @@ async function runStep(id: string) {
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
   // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
-  const beat = setInterval(() => { save({}).then(() => {}, () => {}); }, BEAT_MS);
+  const beat = setInterval(() => { save({ note: `step ${row.steps + 1}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}` }).then(() => {}, () => {}); }, BEAT_MS);
 
   try {
     const stream = await ai.beta.messages.create({
@@ -145,16 +145,16 @@ async function runStep(id: string) {
       }
       // Never give up on the first hiccup (Jamie: "when it is public, this can't happen").
       // A busy or dropped AI: try the same step again once, after a short wait.
-      if (code === "busy" && !/^retried/.test(row.detail || "")) {
-        await save({ steps: row.steps, detail: "retried busy" });
+      if (code === "busy" && !(row.retries || "").includes("busy")) {
+        await save({ steps: row.steps, retries: (row.retries || "") + " busy" });
         await new Promise((r) => setTimeout(r, 8000));
         later(runStep(id));
         return;
       }
       // A carried-on search the API won't accept: start the search over from the beginning, once.
-      if (prior.length && code === "api_error" && row.detail !== "restarted") {
+      if (prior.length && code === "api_error" && !(row.retries || "").includes("restarted")) {
         console.log("restarting search", id, msg.slice(0, 200));
-        await save({ blocks: [], steps: 0, container: null, detail: "restarted" });
+        await save({ blocks: [], steps: 0, container: null, retries: (row.retries || "") + " restarted" });
         later(runStep(id));
         return;
       }

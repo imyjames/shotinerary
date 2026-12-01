@@ -26,6 +26,8 @@ alter table public.searches add column if not exists kind text not null default 
 alter table public.searches add column if not exists container text;  -- the AI's workspace for this search, so a long search carries on in the same one
 create index if not exists searches_city on public.searches (lower(city));  -- shared search memory looks searches up by city
 alter table public.searches add column if not exists pv int not null default 1;  -- which version of the app's search request made it (subject searches)
+alter table public.searches add column if not exists retries text not null default '';  -- safety-net retries already used (busy, restarted)
+alter table public.searches add column if not exists note text;  -- what the running step is doing (heartbeat), for diagnosing
 -- Newer Supabase projects don't expose new tables automatically: let the server role (only) use it.
 grant select, insert, update, delete on public.searches to service_role;
 revoke all on public.searches from anon, authenticated;
