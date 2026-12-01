@@ -45,8 +45,11 @@ type Block = any;
 // ending on a result counts as "prefill", which the model refuses. Calls whose search runs code need the same
 // workspace (container) to carry on in, so it's saved with the search and sent again (1 Dec 2026).
 // Nothing half-written is ever kept: only blocks that finished streaming are in `done`.
+// Only calls the AI made itself count (no `caller`): a web search started from inside a code run can't be carried on
+// without that run's workspace, which isn't always reported before a cut (Antwerpen, 1 Dec 2026). Ending on the code
+// run's own call makes the API run that code again, searches included.
 function resumePoint(done: Block[]): Block[] {
-  for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
+  for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use" && !done[i].caller) return done.slice(0, i + 1);
   return [];
 }
 
@@ -137,6 +140,21 @@ async function runStep(id: string) {
         : status === 429 || status === 529 || status >= 500 ? "busy" : /web.?search/i.test(msg) ? "no_web_search" : "api_error";
       if (code === "no_web_search" && row.web) { // carry on without the web, once
         await save({ web: false, blocks: [], steps: 0, container: null });
+        later(runStep(id));
+        return;
+      }
+      // Never give up on the first hiccup (Jamie: "when it is public, this can't happen").
+      // A busy or dropped AI: try the same step again once, after a short wait.
+      if (code === "busy" && !/^retried/.test(row.detail || "")) {
+        await save({ steps: row.steps, detail: "retried busy" });
+        await new Promise((r) => setTimeout(r, 8000));
+        later(runStep(id));
+        return;
+      }
+      // A carried-on search the API won't accept: start the search over from the beginning, once.
+      if (prior.length && code === "api_error" && row.detail !== "restarted") {
+        console.log("restarting search", id, msg.slice(0, 200));
+        await save({ blocks: [], steps: 0, container: null, detail: "restarted" });
         later(runStep(id));
         return;
       }
