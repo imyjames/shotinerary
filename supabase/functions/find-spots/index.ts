@@ -39,14 +39,13 @@ const later = (p: Promise<unknown>) => { try { (globalThis as any).EdgeRuntime.w
 // deno-lint-ignore no-explicit-any
 type Block = any;
 
-// Where a cut-off step can safely carry on from: everything up to the last tool result that came back.
-// (1 Dec 2026: keeping a tool call without its result broke searches whose web search runs code,
-// "container_id is required when there are pending tool uses". A finished call + result pair never does.)
+// Where a cut-off step can safely carry on from: everything before the last web search call, plus that call itself
+// (its result is dropped, so the API runs that search again and continues). The conversation has to end on a call:
+// ending on a result counts as "prefill", which the model refuses. Calls whose search runs code need the same
+// workspace (container) to carry on in, so it's saved with the search and sent again (1 Dec 2026).
 // Nothing half-written is ever kept: only blocks that finished streaming are in `done`.
-function resumePoint(done: Block[], inContainer: boolean): Block[] {
-  for (let i = done.length - 1; i >= 0; i--) if (/_tool_result$/.test(done[i].type || "")) return done.slice(0, i + 1);
-  // No result came back this step: a call on its own is only safe to carry on from inside the same workspace.
-  if (inContainer) for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
+function resumePoint(done: Block[]): Block[] {
+  for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
   return [];
 }
 
@@ -154,7 +153,7 @@ async function runStep(id: string) {
 
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
-    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done, !!container));
+    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
     // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
     if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
     await save({ blocks: keep, searches, cost, container });
