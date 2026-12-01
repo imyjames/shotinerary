@@ -98,3 +98,8 @@ jobs:
           jq -n --arg q "$Q3" '{query: $q}' > q3.json
           curl -sS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @q3.json | jq -c '.[]?' || true
+          echo "---- last failed search: kept steps ----"
+          Q4="select s.city, s.container is not null as has_container, b.ord, b.v->>'type' as type, b.v->>'name' as name, b.v->'caller' as caller, left(b.v->>'id',30) as id from (select * from searches where status='error' order by created_at desc limit 1) s, jsonb_array_elements(coalesce(s.blocks,'[]'::jsonb)) with ordinality b(v, ord) order by b.ord"
+          jq -n --arg q "$Q4" '{query: $q}' > q4.json
+          curl -sS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @q4.json | jq -c '.[]?' || true
