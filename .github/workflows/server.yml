@@ -92,11 +92,8 @@ jobs:
             --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > logs.json || true
           head -c 400 logs.json; echo
           jq -r '.result[]? | "\(.t) \(.event_message)"' logs.json | tac | cut -c1-400 || true
-          echo "---- function console logs ----"
-          Q2='select datetime(timestamp) as t, event_message from function_logs order by timestamp desc limit 300'
-          curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q2" \
-            --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
-            --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > flogs.json || true
-          head -c 400 flogs.json; echo
-          jq -r '.result[]? | "\(.t) \(.event_message)"' flogs.json | tac | cut -c1-400 || true
+          echo "---- recent searches ----"
+          Q3="select kind, city, want, status, error, steps, searches, round(cost::numeric,3) as cost, created_at, updated_at, jsonb_array_length(coalesce(blocks,'[]'::jsonb)) as kept, left(detail,200) as detail from searches order by created_at desc limit 12"
+          jq -n --arg q "$Q3" '{query: $q}' > q3.json
+          curl -sS -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @q3.json | jq -c '.[]?' || true
