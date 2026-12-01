@@ -659,6 +659,18 @@ input[type="text"], input[type="search"], input:not([type]), input[type="date"],
 input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input:not([type]), input[type="date"], input[type="time"], select, .sunrow input[type="date"], select.sm { min-height: 44px; box-sizing: border-box; font-size: 16px; border-radius: 10px; padding-left: 12px; padding-right: 12px; }
 .setrow { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 .setrow + .setrow { border-top: 0; box-shadow: inset 0 0.5px 0 var(--line); } /* hairline separator inside the 44pt row, like Settings */
+/* v113 Free Photos: Photos-app grid, full-width preview, credit */
+.frsub { padding: 10px 16px 6px; color: var(--muted); font-size: 15px; text-align: center; }
+.frgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.frcell { padding: 0; border: 0; background: var(--panel-2); aspect-ratio: 1; overflow: hidden; cursor: pointer; display: block; }
+.frcell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frfoot { padding: 12px 16px 24px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.frload { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 15px; }
+.frview { background: #000; display: flex; justify-content: center; } .frview img { width: 100%; max-height: 62vh; object-fit: contain; display: block; }
+.frcred, .lbcredit { padding: 10px 16px; font-size: 13px; } .lbcredit { padding: 2px 0 6px; }
+.frcred a, .lbcredit a { color: var(--muted); text-decoration: none; }
+.lbref .lbown { width: 100%; margin: 4px 0 0; } .lbref .lbmorefree { display: block; background: none; border: 0; color: var(--accent); font: 15px var(--font-body); padding: 0; min-height: 44px; cursor: pointer; }
+.sugthumb { flex: none; width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--panel-2); margin-left: auto; }
 </style>
 
 <div class="wrap">
@@ -710,7 +722,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">112</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">113</span></div></div>
   </div>
 </div>
 
@@ -732,6 +744,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <div class="lbhead">
       <input id="lbSpot" class="titlein" type="text" data-spots placeholder="Add a spot name" aria-label="Spot name" autocomplete="off">
       <div class="lbsub" id="lbSub"></div>
+      <div class="lbcredit" id="lbCredit" hidden></div>
       <div id="lbDir"></div>
       <div class="lbref" id="lbRef" hidden></div>
       <select id="lbPlace" hidden style="display:none" aria-label="Add this photo to a place"></select>
@@ -1130,9 +1143,79 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   // A spot with no photo yet (e.g. from Suggest spots): add one from your Photos and it becomes a normal place
   // iPhone screenshots are saved as PNG; camera photos are HEIC/JPEG
   const isShot = (file) => /png/i.test((file && file.type) || "") || /^IMG_\d+\.PNG$/i.test((file && file.name) || "");
-  async function attachPhoto(p, file, replace, ref) {
+  // ---------- v113 Free Photos (Jamie, trial): free-to-use photos from Wikimedia Commons, shown in the app ----------
+  // Apple pattern: the Photos picker. Full-screen sheet, Cancel top left, square grid; tap one to see it big with its credit, then "Use This Photo".
+  // Legal: only Public domain / CC0 / CC BY / CC BY-SA. Each kept photo stores its photographer, licence and source page,
+  // shows "Photo: name · licence ›" on the spot, and stays private (never shared), like a reference.
+  const COMMONS = "https://commons.wikimedia.org/w/api.php";
+  const stripHtml = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); };
+  const freeOk = (lic) => /^(cc0|cc[ -]by(-sa)?(\s|$|-)|public domain|pd\b|pd-)/i.test(lic || "") && !/\bnc\b|\bnd\b|non-?commercial|no ?deriv|fair use|non-?free/i.test(lic || "");
+  async function commonsSearch(q) {
+    const u = COMMONS + "?" + new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: q + " filetype:bitmap", gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1600", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit" });
+    let r; try { r = await fetch(u, { headers: { "Api-User-Agent": "Shotinerary/" + ($("appVer") ? $("appVer").textContent : "") + " (https://imyjames.github.io/shotinerary/)" } }); } catch { r = await fetch(u); }
+    if (!r.ok) throw new Error("http " + r.status);
+    const j = await r.json(), pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+    return pages.map((pg) => { const ii = (pg.imageinfo || [])[0]; if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || "") || (ii.width || 0) < 800) return null; const m = ii.extmetadata || {};
+      const lic = stripHtml(m.LicenseShortName && m.LicenseShortName.value); if (!freeOk(lic)) return null;
+      const by = stripHtml(m.Artist && m.Artist.value) || stripHtml(m.Credit && m.Credit.value) || "Unknown photographer";
+      const big = ii.thumburl || ii.url, small = /\/\d+px-/.test(big) ? big.replace(/\/\d+px-/, "/400px-") : big;
+      return { id: pg.pageid, title: (pg.title || "").replace(/^File:/, ""), big, small, page: ii.descriptionurl || "https://commons.wikimedia.org/wiki/" + encodeURIComponent(pg.title || ""), by: by.slice(0, 120), lic, licUrl: (m.LicenseUrl && m.LicenseUrl.value) || "" }; }).filter(Boolean);
+  }
+  const freeCache = new Map();
+  async function freeFind(p, cityOverride) {
+    const city = cityOverride || cityName(p.cityId) || "", land = p.placeName || splitSpot(p.spot).landmark || p.spot || "";
+    const tries = [...new Set([p.photoQ, land && city && !land.includes(city) ? land + " " + city : "", land].map((x) => (x || "").trim()).filter(Boolean))];
+    const ck = tries.join("|"); if (freeCache.has(ck)) return freeCache.get(ck);
+    const job = (async () => { const seen = new Set(), out = [];
+    for (const q of tries) { const r = await commonsSearch(q); for (const x of r) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); } if (out.length >= 12) break; }
+    return out.slice(0, 30); })();
+    freeCache.set(ck, job); job.catch(() => freeCache.delete(ck)); return job;
+  }
+  // v113b (Jamie: "will they be on there already?"): a spot with no photo of its own gets the best free photo by itself, no extra step.
+  // It is saved on the phone (works offline in the field), private, with its credit. Your own photo always replaces it.
+  const freeQ = [], freeBusy = new Set(); let freeRun = 0;
+  function freeAuto(id) { if (freeBusy.has(id)) return; freeBusy.add(id); freeQ.push(id); freePump(); }
+  async function freePump() {
+    while (freeRun < 2 && freeQ.length) { const id = freeQ.shift(); freeRun++;
+      (async () => { try { const p = state.photos.find((x) => x.id === id); if (!p || hasPhoto(p) || (p.freeTried && Date.now() - p.freeTried < 30 * 864e5) || !navigator.onLine) return;
+        const list = await freeFind(p); let done = false;
+        for (const x of list.slice(0, 3)) { try { const r = await fetch(x.big); if (!r.ok) continue; const blob = await r.blob(); const q = state.photos.find((y) => y.id === id); if (!q || hasPhoto(q)) return;
+          await attachPhoto(q, new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" }), false, true, { quiet: true, credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } }); done = true; break; } catch {} }
+        if (!done) await updatePhoto(id, { freeTried: Date.now() });
+      } catch {} finally { freeRun--; freeBusy.delete(id); freePump(); } })();
+    }
+  }
+  async function openFreePhotos(p) {
+    const st = { list: null, err: "", pick: null };
+    const name = p.spot || p.placeName || "this spot";
+    const head = (left, title) => `<div class="fullhead"><button type="button" class="navlink" id="frBack">${left}</button><b>${esc(title)}</b><span></span></div>`;
+    const draw = () => {
+      const g = $("sheetGroup");
+      if (st.pick) { const x = st.pick;
+        g.innerHTML = `${head("‹ Back", "Free Photo")}<div class="frview"><img src="${esc(x.big)}" alt=""></div><div class="frcred"><a href="${esc(x.page)}" target="_blank" rel="noopener">Photo: ${esc(x.by)} · ${esc(x.lic)} ›</a></div><div class="sugbar"><button type="button" class="btn primary" id="frUse">Use This Photo</button></div>`;
+        $("frBack").onclick = () => { st.pick = null; draw(); };
+        $("frUse").onclick = async () => { const b = $("frUse"); b.disabled = true; b.textContent = "Adding…";
+          try { const r = await fetch(x.big); if (!r.ok) throw new Error("http"); const blob = await r.blob(); const file = new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" });
+            closeSheet(); await attachPhoto(p, file, hasPhoto(p), true, { credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } });
+          } catch { b.disabled = false; b.textContent = "Use This Photo"; alertBox("Couldn't Add the Photo", "Check your connection and try again."); } };
+        return; }
+      let body;
+      if (st.err) body = `<div class="tempty sm"><b>Couldn't Load Free Photos</b><p>Check your connection and try again.</p><button type="button" class="btn primary" id="frRetry">Try Again</button></div>`;
+      else if (!st.list) body = `<div class="frload">Looking for free photos…</div>`;
+      else if (!st.list.length) body = `<div class="tempty sm"><b>No Free Photos Found</b><p>There are no free photos of ${esc(name)} yet.</p></div><div class="frfoot">${refLinks(p.photoQ || p.placeName || splitSpot(p.spot).landmark || p.spot || "", p.photoQ ? "" : cityName(p.cityId) || "")}</div>`;
+      else body = `<div class="frgrid">${st.list.map((x, i) => `<button type="button" class="frcell" data-i="${i}" aria-label="${esc(x.title)}"><img src="${esc(x.small)}" alt="" loading="lazy"></button>`).join("")}</div><div class="frfoot">Free-to-use photos from Wikimedia Commons. Each one keeps its photographer's credit and stays private.</div>`;
+      g.innerHTML = head("Cancel", "Free Photos") + `<div class="frsub">${esc(name)}</div>` + body;
+      $("frBack").onclick = closeSheet;
+      g.querySelectorAll(".frcell").forEach((c) => c.onclick = () => { st.pick = st.list[+c.dataset.i]; draw(); g.scrollTop = 0; });
+      const rt = $("frRetry"); if (rt) rt.onclick = () => { st.err = ""; st.list = null; draw(); load(); };
+    };
+    const load = async () => { try { st.list = await freeFind(p); } catch { st.err = "x"; } if (!$("sheet").hidden && $("frBack")) draw(); };
+    openSheetHtml(""); $("sheet").classList.add("full"); draw(); load();
+  }
+  async function attachPhoto(p, file, replace, ref, extra) {
     if (!state.assets) { toast("Saving isn't available right now."); return; }
-    const b = $("lbAddPh"); if (b) { b.disabled = true; b.textContent = "Adding…"; }
+    const quiet = !!(extra && extra.quiet), onLb = () => !$("lb").hidden && state.lbList && state.lbList[state.lbIndex] === p.id;
+    const b = quiet ? null : $("lbAddPh"); if (b) { b.disabled = true; b.textContent = "Adding…"; }
     try {
       if (file.type && !file.type.startsWith("image/")) throw new Error("notimage");
       const buf = await file.arrayBuffer(), sha = await sha256(buf);
@@ -1141,14 +1224,14 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const fullBlob = await toBlob(drawScaled(src, FULL_MAX), 0.86), thumbBlob = await toBlob(drawScaled(src, THUMB_MAX), 0.8); if (src.close) src.close();
       const up1 = await withRetry(() => state.assets.upload(fullBlob, { type: "image/jpeg" })), up2 = await withRetry(() => state.assets.upload(thumbBlob, { type: "image/jpeg" }));
       const isRef = !!(ref || isShot(file));
-      await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false, ref: isRef }));
+      await withRetry(() => state.db.collection("photos").doc(p.id).update({ fullId: up1.id, thumbId: up2.id, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), noPhoto: false, ref: isRef, credit: (extra && extra.credit) || null }));
       const old = [p.fullId, p.thumbId];
-      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, sha, dhash: hash, noPhoto: false, ref: isRef });
+      Object.assign(p, { fullId: up1.id, thumbId: up2.id, w, h, sha, dhash: hash, noPhoto: false, ref: isRef, credit: (extra && extra.credit) || null });
       if (replace) for (const a of old) if (a && a !== up1.id && a !== up2.id) { try { await state.assets.delete(a); } catch {} }
-      refreshUsage(); toast(replace ? "Photo replaced." : "Photo added.");
+      refreshUsage(); if (!quiet) toast(replace ? "Photo replaced." : "Photo added.");
       const zoomed = !$("zoom").hidden;
-      if (!$("lb").hidden) { openLightboxById(p.id); if (zoomed) { $("zoomImg").dataset.id = ""; openZoom(); } }
-    } catch (e) { toast("Couldn't add the photo. " + errText(e)); if (b) { b.disabled = false; b.textContent = "＋ Add a photo"; } }
+      if (quiet ? onLb() : !$("lb").hidden) { openLightboxById(p.id); if (zoomed) { $("zoomImg").dataset.id = ""; openZoom(); } }
+    } catch (e) { if (quiet) throw e; toast("Couldn't add the photo. " + errText(e)); if (b) { b.disabled = false; b.textContent = "＋ Add a photo"; } }
   }
   async function saveOne(file, cityId, q) {
     const city = state.cities.find((c) => c.id === cityId);
@@ -1889,7 +1972,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
     const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "";
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span></div>`; };
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span>${had ? "" : `<img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : " hidden"}>`}</div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
@@ -1902,6 +1985,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     // One light tag per spot (Jamie, 30 Nov); tap it to change the light before adding
     g.querySelectorAll(".suglchip").forEach((x) => x.onclick = (e) => { e.stopPropagation(); s.list[+x.closest(".sugrow").dataset.i].editLight = true; renderSugSheet(c); });
     g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
+    // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
+    g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
+      freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (l[0] && im.isConnected) { im.src = l[0].small; im.hidden = false; } }).catch(() => {}); });
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     $("sugMore").onclick = () => runSpots(c);
@@ -1915,12 +2001,12 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const s = spotSugs[c.id], pick = [...s.picked].sort((a, b) => a - b).map((i) => s.list[i]).filter((r) => r && !spotHad(c.id, r));
     closeSheet(); let n = 0;
     for (const r of pick) {
-      const doc = spotDoc(c, r);
-      try { await withRetry(() => state.db.collection("photos").doc(newId()).set(doc)); n++; } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); }
+      const doc = spotDoc(c, r), nid = newId();
+      try { await withRetry(() => state.db.collection("photos").doc(nid).set(doc)); n++; setTimeout(() => freeAuto(nid), 300); } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); }
     }
     s.picked.clear();
     const tz = (pick.find((r) => r.tz) || {}).tz; if (tz) await saveCityTz(c.id, tz);
-    if (n) toast(`Added ${n} spot${n === 1 ? "" : "s"}. Open one and tap See photos of this spot to find a reference.`);
+    if (n) toast(`Added ${n} spot${n === 1 ? "" : "s"}.`);
   }
   function spotDoc(c, r) {
     {
@@ -2074,8 +2160,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     $("lbStar").hidden = true;
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
     { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `<button type="button" class="btn primary lbaddph" id="lbAddPh">＋ Add a photo</button><input type="file" id="lbAddFile" accept="image/*" hidden>No photo yet. ${refLinks(p.photoQ || p.placeName || splitSpot(p.spot).landmark || p.spot || "", p.photoQ ? "" : cityName(p.cityId) || "")}`;
-      if (!hasPhoto(p)) { $("lbAddPh").onclick = () => $("lbAddFile").click(); $("lbAddFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f); }; } }
-    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted", hasPhoto(p) && p.ref ? "Reference (private)" : ""].filter(Boolean).join(" · ");
+      if (!hasPhoto(p)) { freeAuto(p.id); $("lbAddPh").onclick = () => $("lbAddFile").click(); $("lbAddFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f); }; } }
+    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted", hasPhoto(p) && p.ref ? (p.credit ? "Free photo (private)" : "Reference (private)") : ""].filter(Boolean).join(" · ");
+    { const cr = $("lbCredit"), k = hasPhoto(p) && p.credit; cr.hidden = !k; cr.innerHTML = k ? `<a href="${esc(k.page)}" target="_blank" rel="noopener">Photo: ${esc(k.by)} · ${esc(k.lic)} ›</a>` : "";
+      if (k) { const r = $("lbRef"); r.hidden = false; r.innerHTML = `<button type="button" class="tintbtn lbown" id="lbOwn">＋ Add Your Own Photo</button><input type="file" id="lbOwnFile" accept="image/*" hidden><button type="button" class="linkbtn lbmorefree" id="lbMoreFree">More free photos ›</button>`; }
+      if (k) { $("lbOwn").onclick = () => $("lbOwnFile").click(); $("lbOwnFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f, true); }; $("lbMoreFree").onclick = () => openFreePhotos(p); } }
     const groups = placeGroups(cityPhotos(p.cityId));
     const mine = groups.find((g) => g.items.some((x) => x.id === p.id));
     const others = groups.filter((g) => g !== mine).sort((a, b) => a.title.localeCompare(b.title));
@@ -2692,7 +2781,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       { label: p.spot ? "Rename Spot" : "Add a Spot Name", run: () => { const i = $("lbSpot"); i.focus(); i.select(); } },
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
-      ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }] : []),
+      ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.credit ? null : p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }].filter(Boolean) : []),
+      { label: "More Free Photos…", run: () => openFreePhotos(p) },
       { label: "Add a Plan", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);
