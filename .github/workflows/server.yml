@@ -61,7 +61,7 @@ jobs:
           echo "$H" | head -20; echo "$H" | grep -qi "access-control-allow-origin: \*"
       - name: Shorten steps for the test (only when asked)
         if: ${{ inputs.test && inputs.step_ms != '' }}
-        run: npx supabase secrets set --remote="$PROJECT_REF" STEP_MS=${{ inputs.step_ms }} && sleep 20
+        run: npx supabase secrets set --remote="$PROJECT_REF" --yes STEP_MS=${{ inputs.step_ms }} && sleep 20
       - name: Test search (only when asked)
         if: ${{ inputs.test }}
         env:
@@ -82,7 +82,7 @@ jobs:
           echo "Still running after 12 minutes"; exit 1
       - name: Put steps back to normal
         if: ${{ always() && inputs.step_ms != '' }}
-        run: npx supabase secrets unset --remote="$PROJECT_REF" STEP_MS --yes || npx supabase secrets unset --remote="$PROJECT_REF" STEP_MS
+        run: npx supabase secrets unset --remote="$PROJECT_REF" STEP_MS --yes; npx supabase secrets list --remote="$PROJECT_REF" | grep -q STEP_MS && { echo "STEP_MS still set"; exit 1; } || echo "Steps are back to normal"
       - name: Test Find this spot (only when asked)
         if: ${{ inputs.ask }}
         env:
