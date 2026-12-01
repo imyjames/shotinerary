@@ -19,7 +19,7 @@ on:
       city:
         description: "Which city the test search is for"
         type: choice
-        options: [adelaide, townsville, brisbane, london]
+        options: [adelaide, townsville, brisbane, london, townsville-wildlife, brisbane-street]
         default: adelaide
       ask:
         description: "Run one real Find this spot question with a small test picture (about 1 to 3 cents)"
@@ -62,8 +62,9 @@ jobs:
           PUBKEY: sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx
         run: |
           call() { curl -sS -X POST "$URL" -H "content-type: application/json" -H "apikey: $PUBKEY" -d "$1"; }
-          if [ "${{ inputs.city }}" = london ]; then P=$(cat supabase/test-prompt-london.txt); C=London; elif [ "${{ inputs.city }}" = brisbane ]; then P=$(cat supabase/test-prompt-brisbane.txt); C=Brisbane; elif [ "${{ inputs.city }}" = townsville ]; then P=$(cat supabase/test-prompt-townsville.txt); C=Townsville; else P=$(cat supabase/test-prompt.txt); C=Adelaide; fi  # the app's real Find photo spots request
-          START=$(call "$(jq -n --arg p "$P" --arg c "$C" --arg e "${{ inputs.effort }}" --arg n "$([ "${{ inputs.city }}" = london ] && echo "United Kingdom" || echo Australia)" '{action:"start", prompt:$p, city:$c, country:$n, effort:$e}')"); echo "start: $START"
+          W=""; PV=1
+          if [ "${{ inputs.city }}" = townsville-wildlife ]; then P=$(cat supabase/prompt-townsville-wildlife.txt); C=Townsville; W=Wildlife; PV=2; elif [ "${{ inputs.city }}" = brisbane-street ]; then P=$(cat supabase/prompt-brisbane-street.txt); C=Brisbane; W=Street; PV=2; elif [ "${{ inputs.city }}" = london ]; then P=$(cat supabase/test-prompt-london.txt); C=London; elif [ "${{ inputs.city }}" = brisbane ]; then P=$(cat supabase/test-prompt-brisbane.txt); C=Brisbane; elif [ "${{ inputs.city }}" = townsville ]; then P=$(cat supabase/test-prompt-townsville.txt); C=Townsville; else P=$(cat supabase/test-prompt.txt); C=Adelaide; fi  # the app's real Find photo spots request
+          START=$(call "$(jq -n --arg p "$P" --arg c "$C" --arg e "${{ inputs.effort }}" --arg n "$([ "${{ inputs.city }}" = london ] && echo "United Kingdom" || echo Australia)" --arg w "$W" --argjson pv $PV '{action:"start", prompt:$p, city:$c, country:$n, effort:$e, want:$w, pv:$pv}')"); echo "start: $START"
           ID=$(echo "$START" | jq -r .id); test "$ID" != null
           T0=$(date +%s)
           for i in $(seq 1 150); do

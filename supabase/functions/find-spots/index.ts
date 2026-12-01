@@ -224,10 +224,11 @@ Deno.serve(async (req) => {
     if (!more && body.web !== false && !body.fresh) {
       const norm = (v: unknown) => typeof v === "string" ? v.trim().toLowerCase() : "";
       const since = new Date(Date.now() - CACHE_DAYS * 864e5).toISOString();
-      const { data: hits } = await db.from("searches").select("id, city, country, want, prompt").eq("kind", "spots").eq("status", "done").eq("web", true)
+      const { data: hits } = await db.from("searches").select("id, city, country, want, prompt, pv").eq("kind", "spots").eq("status", "done").eq("web", true)
         .ilike("city", norm(body.city).replace(/[%_\\]/g, "")).gte("created_at", since).not("result", "is", null).order("created_at", { ascending: false }).limit(20);
       const hit = (hits || []).find((r: Block) => norm(r.city) === norm(body.city) && norm(r.country) === norm(body.country)
-        && norm(r.want) === norm(body.want) && !/They've asked for more/.test(r.prompt || ""));
+        && norm(r.want) === norm(body.want) && !/They've asked for more/.test(r.prompt || "")
+        && (!norm(body.want) || (r.pv || 1) === (Number(body.pv) || 1)));  // a subject list made by an older way of searching is searched fresh
       if (hit) { console.log("shared result", hit.id, body.city); return reply({ id: hit.id, cached: true }); }
     }
     const over = await overLimits("spots", DAILY_LIMIT);
@@ -240,6 +241,7 @@ Deno.serve(async (req) => {
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
       effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "medium",
+      pv: Number(body.pv) || 1,
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
     later(runStep(row.id));

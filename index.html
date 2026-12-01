@@ -730,7 +730,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">116</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">117</span></div></div>
   </div>
 </div>
 
@@ -1176,7 +1176,10 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const freeCache = new Map();
   async function freeFind(p, cityOverride) {
     const city = cityOverride || cityName(p.cityId) || "", land = p.placeName || splitSpot(p.spot).landmark || p.spot || "";
-    const tries = [...new Set([p.photoQ, land && city && !land.includes(city) ? land + " " + city : "", land].map((x) => (x || "").trim()).filter(Boolean))];
+    // v117: when the shot is of an animal (or another subject that isn't the place), the free photo must show it, not the rocks:
+    // the subject at that place, then the subject in that city, then the subject on its own, and only then the place.
+    const subj = (p.photoSubj || "").trim(), inc = (a, b) => a.toLowerCase().includes(b.toLowerCase());
+    const tries = [...new Set((subj ? [p.photoQ, land && !inc(land, subj) ? subj + " " + land : "", city ? subj + " " + city : "", subj] : [p.photoQ, land && city && !land.includes(city) ? land + " " + city : "", land]).map((x) => (x || "").trim()).filter(Boolean))];
     const ck = tries.join("|"); if (freeCache.has(ck)) return freeCache.get(ck);
     const job = (async () => { const seen = new Set(), out = [];
     for (const q of tries) { const r = await commonsSearch(q); for (const x of r) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); } if (out.length >= 12) break; }
@@ -1839,24 +1842,42 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     return out.slice(0, 60);
   }
   function spotHad(cityId, r) { const k = placeKeys({ spot: r.spot_name, placeName: r.place_name }); return knownPlaces(cityId, "").some((g) => g.items.some((x) => k.some((kk) => placeKeys(x).includes(kk)))); }
+  // v117 (Jamie: better subject results, every subject): a subject search digs into that subject the way a specialist would.
+  const SUBJECT_PV = 2; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
+  function subjectHints(want, city) {
+    const w = want.toLowerCase(), has = (re) => re.test(w);
+    const out = [`Dig into "${want}" properly, the way a specialist ${want} photographer would research ${city}: search the web for it specifically (for example "${want} photography ${city}", "best places for ${want} photos near ${city}", and local guides, clubs, rangers or tour notes for it), not general city guides. Use several different searches.`];
+    if (has(/wild|animal|bird|koala|kangaroo|wallab|penguin|seal|whale|dolphin|bat|flying.?fox|platypus|turtle|croc|owl|eagle|deer|monkey|fauna|zoo|safari|insect|butterfl|reptile|marine/))
+      out.push("For wildlife, find where the animals are actually and reliably seen in the wild by photographers (national parks, islands a short ferry ride away, wetlands, colonies, roosts, coastal walks, ranger-recommended spots), not just where they live in general. Check the islands, parks and reserves within an hour of the city and the best-known wildlife walks there (for example a koala walk on a nearby island). Give each animal its own spot, at the exact track, lookout or area where it's best seen, and name the animal in spot_name. Sanctuaries and wildlife parks only when photographers rate them for natural-looking shots, and say so. when_to_go must give the timing: time of day, best months, and anything to check (tides, breeding season, feeding times).");
+    if (has(/landscape|nature|scenic|view|lookout|mountain|waterfall|coast|beach|seascape|forest|sunrise|sunset|golden/))
+      out.push("For landscape, find the best lookouts, summits, headlands, coastline, beaches with rock features, waterfalls, gorges, lakes and forest walks, including ones up to an hour away. Say exactly where to stand (the named lookout or point on the track) and which light suits it: sunrise or sunset depending on which way it faces.");
+    if (has(/street|people|candid|urban life|market|lane|alley|documentary/))
+      out.push("For street photography, find the lanes, laneways, markets, arcades, busy crossings, stations, food streets and characterful neighbourhoods where people, light and backgrounds make pictures. Say when they're busiest or the light is best (morning light down a lane, evening crowds at a market).");
+    if (has(/night|astro|milky|star|neon|light trail|blue hour|city lights/))
+      out.push(has(/astro|milky|star/) ? "For astrophotography, find dark-sky places within about an hour with an interesting foreground (rocks, trees, a lighthouse, water), away from city glow. Say which direction the Milky Way core rises and the best months." : "For night photography, find skyline and river viewpoints, lit-up landmarks, neon streets, bridges and spots for light trails, and say the best time (blue hour or full dark).");
+    if (has(/architect|building|modern|brutal|church|cathedral|interior|bridge|heritage|historic/))
+      out.push("For architecture, include standout modern and historic buildings, interiors, bridges and details, with the best angle to stand for each.");
+    out.push(`Every spot in the main list must be a real place to photograph ${want}. Leave out spots that are only general city sights. Include places outside the city centre when they're where ${want} is best.`);
+    return out.join(" ");
+  }
   async function askSpots(c, signal) {
     const s = spotSugs[c.id], want = (s.want || "").trim(), taste = tasteList(), saved = knownPlaces(c.id, "").map((g) => g.title).slice(0, 80), listed = (s.list || []).map((r) => r.spot_name);
     const prompt = [
       "This is for a photography app, not a tour guide. The photographer wants the spots other photographers rate as the best shots in the city, not the top tourist sights.",
       `They are a travel, architecture and fine-art photographer planning to photograph ${c.name}${c.region ? ", " + c.region : ""}${c.country && normName(c.country) !== normName(c.name) ? ", " + c.country : ""}.`,
-      "List the spots there that photographers actually shoot and share: the ones that show up again and again in photographers' portfolios and on photo-spot sites. Think iconic or striking architecture (old and modern), beautiful interiors (libraries, churches, arcades, stations, museums, stairwells), skylines and viewpoints, and street and night scenes.",
-      "They want striking, iconic shots: bold or beautiful architecture, landmark views and standout interiors. Leave out pleasant but ordinary scenes (a plain jetty, a rotunda, a small park or a quiet street) unless photographers really rate them.",
-      "Also include what makes this city special to photograph beyond buildings, when photographers rate it: wildlife (for example a flying-fox or bat colony at its dusk fly-out, bird roosts, penguins or seals, and native animals in the wild that people travel to photograph, such as koalas, wallabies, kangaroos or platypus), and nature and landscape (gorges, waterfalls, coastline, lookouts). These are often a city's best and most unusual shots, so don't skip them for being in a park or outside the centre. When an area is known for more than one wild animal (for example koalas and rock-wallabies on the same island), give each animal its own spot, at the place it is best seen. For these, when_to_go must give the exact timing: time of day, the best months if it changes through the year, and anything to check (tides).",
+      want ? "" : "List the spots there that photographers actually shoot and share: the ones that show up again and again in photographers' portfolios and on photo-spot sites. Think iconic or striking architecture (old and modern), beautiful interiors (libraries, churches, arcades, stations, museums, stairwells), skylines and viewpoints, and street and night scenes.",
+      want ? "" : "They want striking, iconic shots: bold or beautiful architecture, landmark views and standout interiors. Leave out pleasant but ordinary scenes (a plain jetty, a rotunda, a small park or a quiet street) unless photographers really rate them.",
+      want ? "" : "Also include what makes this city special to photograph beyond buildings, when photographers rate it: wildlife (for example a flying-fox or bat colony at its dusk fly-out, bird roosts, penguins or seals, and native animals in the wild that people travel to photograph, such as koalas, wallabies, kangaroos or platypus), and nature and landscape (gorges, waterfalls, coastline, lookouts). These are often a city's best and most unusual shots, so don't skip them for being in a park or outside the centre. When an area is known for more than one wild animal (for example koalas and rock-wallabies on the same island), give each animal its own spot, at the place it is best seen. For these, when_to_go must give the exact timing: time of day, the best months if it changes through the year, and anything to check (tides).",
       "Only suggest places that are there to photograph all year. Never suggest events, festivals, holiday displays or fireworks. If a place is at its best in one season (blossom, autumn colour, a wildlife season), you can include it, but say the season in when_to_go.",
       `Spots up to about an hour from ${c.name} count too, including islands a short ferry ride away, but only if they're truly worth the trip for a photographer (a famous lookout, coastline, island, wildlife site or historic town). For those, set travel to the rough travel time from the city centre, like "About 1 hr drive" or "45 min by train". For spots in the city, leave travel empty.`,
-      "Always include the city's standout interiors that photographers seek out, such as grand historic library reading rooms, arcades, cathedrals, stations and stairwells, even when they're inside a library, museum or university.",
-      "Leave out general tourist attractions that aren't really photo spots (zoos, shopping centres, markets, beaches or parks with no standout view or wildlife, museums that are only good inside for their exhibits). If you're unsure whether photographers would travel to shoot it, leave it out.",
+      want ? "" : "Always include the city's standout interiors that photographers seek out, such as grand historic library reading rooms, arcades, cathedrals, stations and stairwells, even when they're inside a library, museum or university.",
+      want ? "" : "Leave out general tourist attractions that aren't really photo spots (zoos, shopping centres, markets, beaches or parks with no standout view or wildlife, museums that are only good inside for their exhibits). If you're unsure whether photographers would travel to shoot it, leave it out.",
       "Use web search first: look at photography guides, photographers' blogs and photo-sharing posts about where to photograph this city, and use what they agree on. Don't use or name Locationscout or 500px.",
-      "Missing a famous photo spot is the worst mistake. Before you answer, think through what photographers post from this city (architecture, interiors, skyline, street, night, wildlife and nature) and check that every well-known photo spot is there, including ones tourists often skip.",
+      want ? `Missing a well-known ${want.replace(/"/g, "'")} spot near ${c.name} is the worst mistake. Before you answer, check that every place photographers go for it is there, including ones outside the centre.` : "Missing a famous photo spot is the worst mistake. Before you answer, think through what photographers post from this city (architecture, interiors, skyline, street, night, wildlife and nature) and check that every well-known photo spot is there, including ones tourists often skip.",
       "Quality over quantity: give only the strong ones, best first. A big photo city might have 10 to 15; a smaller city might have only 5 to 8. Never pad the list. They can ask for more later.",
       "For each one, give a specific, real, publicly reachable place to stand (a street corner, bridge, deck, gallery floor, the entrance of a reading room) and what to aim at. For interiors, say where inside to stand. Use real places that exist; never invent one.",
-      want ? `This time they're looking for: "${want.replace(/"/g, "'")}". Every spot in the list must suit that (it may be a kind of photography, such as weddings or portraits, a subject or a mood). This matters more than their usual taste and the other kinds of spots above. After those, you may add at most 2 spots outside it, only if they are rare, standout shots a photographer would hate to miss here; mark each of those with "extra": true. Most searches need none.` : "",
-      taste.length ? `Places they've saved themselves in their cities, which show their taste: ${taste.map((t) => `"${t}"`).join(", ")}. Put spots like these first, and leave out ones that don't match this taste${want ? "" : ", but always keep the city's unique wildlife and nature spots"}.` : "",
+      want ? `This time they're looking for: "${want.replace(/"/g, "'")}". ${subjectHints(want.replace(/"/g, "'"), c.name)} Every spot in the list must suit that (it may be a kind of photography, such as weddings or portraits, a subject or a mood). This matters more than their usual taste and the other kinds of spots above. After those, you may add at most 2 spots outside it, only if they are rare, standout shots a photographer would hate to miss here; mark each of those with "extra": true. Most searches need none.` : "",
+      taste.length ? `Places they've saved themselves in their cities, which show their taste: ${taste.map((t) => `"${t}"`).join(", ")}. ${want ? "Use this only to order spots that suit the subject equally well; never leave out a good subject spot because of it." : "Put spots like these first, and leave out ones that don't match this taste, but always keep the city's unique wildlife and nature spots."}` : "",
       listed.length ? `Already suggested, so don't repeat these or the same landmarks seen from the same place: ${[...new Set([...saved, ...listed])].map((t) => `"${t}"`).join(", ")}. Different viewpoints of the same landmark are fine.` : "",
       listed.length ? "They've asked for more, so give the next-best spots, still only real photo spots (fewer is fine)." : "",
       "If a spot works at different times for different shots, list every light that works in best_light and say in when_to_go which suits what (for example: day for the sign's details, night for the neon). The photographer chooses in the end.",
@@ -1865,6 +1886,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "photo_search": "Marina Bay Sands from Merlion Park night", "timezone": "Asia/Singapore"}]}',
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
       'photo_search is the few words to type into Google Images to see photos of this exact shot. Always name the subject itself, so the pictures show it: for wildlife name the animal and the place, like "rock wallaby Geoffrey Bay Magnetic Island", not just the bay.',
+      'photo_subject: when the subject of the shot is not the place itself (an animal, a plant, a sky event, people at a market), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
     ].filter(Boolean).join("\n");
     let j;
     if (window.shotServer) j = await serverSpots(c, s, prompt, signal);
@@ -1874,7 +1896,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (!arr) throw { code: "invalid_json" };
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
     if (!window.shotServer) s.searches = (state.sample && state.sample.lastSearches) || 0;
-    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
+    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); r.photoSubj = str(x.photo_subject, 40); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
   }
   // Server searches: the search runs on Shotinerary's server, so it carries on if the phone locks or you switch apps.
   // The search's id is remembered per city, so the app picks the answer up even after it's been closed.
@@ -1887,7 +1909,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     // Jamie (30 Nov): a search left over from before (another subject) must never stand in for the one just asked for
     if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
     if (!job) {
-      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "" }, signal);
+      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "", pv: s.want ? SUBJECT_PV : 1 }, signal);
       if (!r || !r.id) throw { code: (r && r.error) || "network", retryAt: r && r.retry_at };
       job = { id: r.id, at: Date.now(), more: !!s.list.length, want: s.want || "" }; jobSet(c, job);
     }
@@ -2009,8 +2031,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
-      freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
-    g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
+      freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
+    g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     $("sugMore").onclick = () => runSpots(c);
@@ -2036,7 +2058,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const doc = { cityId: c.id, spot: r.spot_name, star: false, fullId: null, thumbId: null, w: 4, h: 3, noPhoto: true, suggested: true, name: "", createdAt: new Date().toISOString(),
         cam: r.camera, camApprox: r.confidence !== "high", locSource: "suggested" };
       if (r.place_name) doc.placeName = r.place_name;
-      if (r.photoQ) doc.photoQ = r.photoQ; // "See photos" shows the subject (Jamie: the wallaby spot showed rocks, not wallabies)
+      if (r.photoQ) doc.photoQ = r.photoQ; if (r.photoSubj) doc.photoSubj = r.photoSubj; // "See photos" shows the subject (Jamie: the wallaby spot showed rocks, not wallabies)
       if (r.subject) { doc.subj = r.subject; doc.facing = Math.round(bearing(r.camera, r.subject)); }
       if (r.light && r.light.length) doc.lights = r.light;
       if (r.when) doc.when = r.when;
