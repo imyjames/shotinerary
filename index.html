@@ -1843,7 +1843,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   }
   function spotHad(cityId, r) { const k = placeKeys({ spot: r.spot_name, placeName: r.place_name }); return knownPlaces(cityId, "").some((g) => g.items.some((x) => k.some((kk) => placeKeys(x).includes(kk)))); }
   // v117 (Jamie: better subject results, every subject): a subject search digs into that subject the way a specialist would.
-  const SUBJECT_PV = 2; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
+  const SUBJECT_PV = 3; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
   function subjectHints(want, city) {
     const w = want.toLowerCase(), has = (re) => re.test(w);
     const out = [`Dig into "${want}" properly, the way a specialist ${want} photographer would research ${city}: search the web for it specifically (for example "${want} photography ${city}", "best places for ${want} photos near ${city}", and local guides, clubs, rangers or tour notes for it), not general city guides. Use several different searches.`];
@@ -1886,7 +1886,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "photo_search": "Marina Bay Sands from Merlion Park night", "timezone": "Asia/Singapore"}]}',
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
       'photo_search is the few words to type into Google Images to see photos of this exact shot. Always name the subject itself, so the pictures show it: for wildlife name the animal and the place, like "rock wallaby Geoffrey Bay Magnetic Island", not just the bay.',
-      'photo_subject: when the subject of the shot is not the place itself (an animal, a plant, a sky event, people at a market), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
+      'photo_subject: only when the shot is of an animal, a plant or flower, or a sky event (not people, streets or buildings), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
     ].filter(Boolean).join("\n");
     let j;
     if (window.shotServer) j = await serverSpots(c, s, prompt, signal);
