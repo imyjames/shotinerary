@@ -57,17 +57,27 @@ function resumePoint(done: Block[]): Block[] {
   return [];
 }
 
-// When a step is cut while the AI is writing (not searching), what it wrote is kept and it is asked to carry on.
-const CONTINUE = "Your reply was cut off by a time limit. Carry on exactly where it stopped: start with the very next character, repeat nothing, add nothing before it.";
+// When a step is cut, everything the AI finished is kept and it is asked to carry on (a new turn, so it isn't "prefill").
+const CONTINUE = "You were cut off by a time limit. Carry on exactly where you stopped. If you were writing, start with the very next character, repeat nothing and add nothing before it.";
 
-// Where a step cut while writing can carry on from: everything it finished plus the half-written text, as long as no
-// call is left waiting for its result. Returns null when that isn't possible (then resumePoint is used).
-function writingPoint(done: Block[], live: Block[]): Block[] | null {
-  const results = new Set(done.filter((b) => b.tool_use_id).map((b) => b.tool_use_id));
-  if (done.some((b) => b.type === "server_tool_use" && !results.has(b.id))) return null;
+// Where a cut step can carry on from: the longest run of finished pieces in which every call has its result (a call
+// waiting for its result can't be carried on), plus any half-written text. It must end on writing or a result, not on
+// thinking. Returns the new pieces to keep, or null when nothing new can be kept that way (then resumePoint is used).
+// Before 2 Dec 2026 only writing was kept, so a search cut while working through results redid its searches each step.
+function carryPoint(prior: Block[], done: Block[], live: Block[]): Block[] | null {
+  const all = prior.concat(done), open = new Set<string>();
+  let end = -1;
+  for (let i = 0; i < all.length; i++) {
+    const b = all[i];
+    if (b.type === "server_tool_use") open.add(b.id);
+    else if (b.tool_use_id) open.delete(b.tool_use_id);
+    if (!open.size && i >= prior.length) end = i;
+  }
   const half = live.find((b) => b && b.type === "text" && b.text && !done.includes(b));
-  const keep = done.concat(half ? [{ type: "text", text: half.text }] : []);
-  while (keep.length && keep[keep.length - 1].type !== "text") keep.pop();  // must end on writing, not on thinking or a result
+  if (end < prior.length) return null;
+  const keep = done.slice(0, end - prior.length + 1);
+  if (half && end === all.length - 1) keep.push({ type: "text", text: half.text });
+  while (keep.length && keep[keep.length - 1].type === "thinking") keep.pop();
   return keep.length ? keep : null;
 }
 
@@ -132,7 +142,7 @@ async function runStep(id: string) {
   const startNote = `start ${n}: worker ${Math.round((t0 - BOOT) / 1000)} s old, ${Math.round(budget / 1000)} s to work`;
   row.note = diary(startNote);
   const beat = setInterval(() => {
-    const w = writingPoint(done, live);
+    const w = carryPoint(prior, done, live);
     const note = diary(`step ${n}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`);
     beating = beating.then(() => save(w ? { note, blocks: prior.concat(w, [{ type: "_continue" }]), container } : { note })).then(() => {}, () => {});
   }, BEAT_MS);
@@ -211,7 +221,7 @@ async function runStep(id: string) {
 
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
-    const writing = stop === "pause_turn" ? null : writingPoint(done, live);
+    const writing = stop === "pause_turn" ? null : carryPoint(prior, done, live);
     const keep = stop === "pause_turn" ? prior.concat(done) : writing ? prior.concat(writing, [{ type: "_continue" }]) : prior.concat(resumePoint(done));
     // No clean point reached this step (it spent the whole step thinking). A step can be short when its worker is old,
     // so allow one more try; a second step with nothing to keep means it's truly too long.
