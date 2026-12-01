@@ -71,10 +71,10 @@ function carryPoint(prior: Block[], done: Block[], live: Block[]): Block[] | nul
     const b = all[i];
     if (b.type === "server_tool_use") open.add(b.id);
     else if (b.tool_use_id) open.delete(b.tool_use_id);
-    if (!open.size && i >= prior.length) end = i;
+    if (!open.size && i >= prior.length - 1) end = i;  // the kept work itself counts as a clean point
   }
   const half = live.find((b) => b && b.type === "text" && b.text && !done.includes(b));
-  if (end < prior.length) return null;
+  if (end < prior.length - 1) return null;
   const keep = done.slice(0, end - prior.length + 1);
   if (half && end === all.length - 1) keep.push({ type: "text", text: half.text });
   while (keep.length && keep[keep.length - 1].type === "thinking") keep.pop();
@@ -226,7 +226,7 @@ async function runStep(id: string) {
     // No clean point reached this step (it spent the whole step thinking). A step can be short when its worker is old,
     // so allow one more try; a second step with nothing to keep means it's truly too long.
     if (keep.length === prior.length) {
-      if ((row.retries || "").includes("stuck")) { await save({ status: "error", error: "too_long", searches, cost }); return; }
+      if (((row.retries || "").match(/stuck/g) || []).length >= 2) { await save({ status: "error", error: "too_long", searches, cost }); return; }
       await save({ retries: (row.retries || "") + " stuck", searches, cost });
       later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
       return;
