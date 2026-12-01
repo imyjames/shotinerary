@@ -677,7 +677,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .zoom .zcred { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.75)); font-size: 13px; z-index: 2; }
 .zoom .zcred a { color: rgba(255,255,255,.85); text-decoration: none; }
 .zoom:has(.zcred:not([hidden])) .ztrash { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
-.sugthumb { cursor: zoom-in; } #frBig { cursor: zoom-in; }
+.sugthumb { cursor: zoom-in; } img[src^="data:image/svg"] { outline: 1px solid var(--line); outline-offset: -1px; } /* the camera placeholder keeps its tile shape on any background */ #frBig { cursor: zoom-in; }
 </style>
 
 <div class="wrap">
@@ -729,7 +729,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">114</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">115</span></div></div>
   </div>
 </div>
 
@@ -883,6 +883,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // A place added without a photo (Suggest spots) shows a quiet "No photo yet" tile wherever a photo would be.
   const NOPHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1c1c1e"/><g fill="none" stroke="#8e8e93" stroke-width="6" stroke-linejoin="round"><rect x="150" y="105" width="100" height="70" rx="12"/><path d="M178 105l8-14h28l8 14"/><circle cx="200" cy="140" r="18"/></g><text x="200" y="215" text-anchor="middle" font-family="-apple-system,Helvetica,Arial" font-size="22" fill="#8e8e93">No photo yet</text></svg>');
+  // v115 (Jamie: no broken-file pictures): any photo that fails to load shows the camera placeholder instead, same size
+  document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.src && !String(t.src).startsWith("data:image/svg")) t.src = NOPHOTO; }, true);
   const blobUrl = (id) => (!id ? NOPHOTO : window.shotBlobUrl ? window.shotBlobUrl(id) : "/_blob/" + id);
   const hasPhoto = (p) => !!(p && (p.fullId || p.thumbId));
   const gmImages = (name, city) => `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(name + (city ? " " + city : ""))}`;
@@ -1160,14 +1162,14 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const stripHtml = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); };
   const freeOk = (lic) => /^(cc0|cc[ -]by(-sa)?(\s|$|-)|public domain|pd\b|pd-)/i.test(lic || "") && !/\bnc\b|\bnd\b|non-?commercial|no ?deriv|fair use|non-?free/i.test(lic || "");
   async function commonsSearch(q) {
-    const u = COMMONS + "?" + new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: q + " filetype:bitmap", gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1600", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit" });
+    const u = COMMONS + "?" + new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: q + " filetype:bitmap", gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit" });
     let r; try { r = await fetch(u, { headers: { "Api-User-Agent": "Shotinerary/" + ($("appVer") ? $("appVer").textContent : "") + " (https://imyjames.github.io/shotinerary/)" } }); } catch { r = await fetch(u); }
     if (!r.ok) throw new Error("http " + r.status);
     const j = await r.json(), pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     return pages.map((pg) => { const ii = (pg.imageinfo || [])[0]; if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || "") || (ii.width || 0) < 800) return null; const m = ii.extmetadata || {};
       const lic = stripHtml(m.LicenseShortName && m.LicenseShortName.value); if (!freeOk(lic)) return null;
       const by = stripHtml(m.Artist && m.Artist.value) || stripHtml(m.Credit && m.Credit.value) || "Unknown photographer";
-      const big = ii.thumburl || ii.url, small = /\/\d+px-/.test(big) ? big.replace(/\/\d+px-/, "/400px-") : big;
+      const big = ii.thumburl || ii.url, small = /\/\d+px-/.test(big) ? big.replace(/\/\d+px-/, "/500px-") : big;
       return { id: pg.pageid, title: (pg.title || "").replace(/^File:/, ""), big, small, page: ii.descriptionurl || "https://commons.wikimedia.org/wiki/" + encodeURIComponent(pg.title || ""), by: by.slice(0, 120), lic, licUrl: (m.LicenseUrl && m.LicenseUrl.value) || "" }; }).filter(Boolean);
   }
   const freeCache = new Map();
@@ -1982,7 +1984,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
     const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "";
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span>${had ? "" : `<img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : " hidden"}>`}</div>`; };
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span>${had ? "" : `<img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}>`}</div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
@@ -1997,7 +1999,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
-      freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (l[0] && im.isConnected) { im.src = l[0].small; im.hidden = false; } }).catch(() => {}); });
+      freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
     g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
