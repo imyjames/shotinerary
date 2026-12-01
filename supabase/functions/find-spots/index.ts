@@ -130,6 +130,7 @@ async function runStep(id: string) {
     }
   } catch (e) {
     clearInterval(beat);
+    save({ note: `step ${row.steps + 1} stream ended at ${Date.now() - t0} ms: ${String((e as Block)?.message || e).slice(0, 150)}` }).then(() => {}, () => {});
     console.log("stream ended with error", id, Date.now() - t0, "ms", events, "events", String((e as Block)?.message || e).slice(0, 300));
     if (ctl.signal.aborted) cut = true;
     else {
@@ -175,7 +176,10 @@ async function runStep(id: string) {
     const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
     // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
     if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
-    await save({ blocks: keep, searches, cost, container });
+    const size = JSON.stringify(keep).length;
+    await save({ note: `step ${row.steps + 1} cut at ${Date.now() - t0} ms: keeping ${keep.length} blocks, ${size} chars` });
+    const { error: saveErr } = await save({ blocks: keep, searches, cost, container });
+    if (saveErr) await save({ note: `step ${row.steps + 1} could not save ${size} chars: ${String(saveErr.message || saveErr).slice(0, 200)}` });
     later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
     return;
   }
