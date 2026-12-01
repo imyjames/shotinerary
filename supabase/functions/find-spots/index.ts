@@ -14,7 +14,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-opus-5-5";
 const STEP_MS = Number(Deno.env.get("STEP_MS") || 115_000);          // stop streaming well before Supabase's 150 s limit
-const MAX_STEPS = 6;               // a search that needs more than this is stopped
+const MAX_STEPS = 10;              // a search that needs more than this is stopped
 const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 200);         // searches per 24 hours, across everyone (200 for Jamie's test phase, 1 Dec 2026; the US$20 monthly cap still stops all spending)
 const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
 const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
@@ -57,6 +57,20 @@ function resumePoint(done: Block[]): Block[] {
   return [];
 }
 
+// When a step is cut while the AI is writing (not searching), what it wrote is kept and it is asked to carry on.
+const CONTINUE = "Your reply was cut off by a time limit. Carry on exactly where it stopped: start with the very next character, repeat nothing, add nothing before it.";
+
+// Where a step cut while writing can carry on from: everything it finished plus the half-written text, as long as no
+// call is left waiting for its result. Returns null when that isn't possible (then resumePoint is used).
+function writingPoint(done: Block[], live: Block[]): Block[] | null {
+  const results = new Set(done.filter((b) => b.tool_use_id).map((b) => b.tool_use_id));
+  if (done.some((b) => b.type === "server_tool_use" && !results.has(b.id))) return null;
+  const half = live.find((b) => b && b.type === "text" && b.text && !done.includes(b));
+  const keep = done.concat(half ? [{ type: "text", text: half.text }] : []);
+  while (keep.length && keep[keep.length - 1].type !== "text") keep.pop();  // must end on writing, not on thinking or a result
+  return keep.length ? keep : null;
+}
+
 // The answer is the last JSON object in the reply text (text before it may be notes from the search).
 function parseAnswer(blocks: Block[]) {
   const text = blocks.filter((b) => b.type === "text").map((b) => b.text || "").join("");
@@ -89,7 +103,13 @@ async function runStep(id: string) {
   console.log("step start", id, "step", row.steps + 1);
   const prior: Block[] = row.blocks || [];
   const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.prompt }] }];
-  if (prior.length) messages.push({ role: "assistant", content: prior });
+  // Kept work is the AI's reply so far; a "_continue" mark means it was cut while writing and was asked to carry on.
+  let seg: Block[] = [];
+  for (const b of prior) {
+    if (b.type === "_continue") { messages.push({ role: "assistant", content: seg }, { role: "user", content: [{ type: "text", text: CONTINUE }] }); seg = []; }
+    else seg.push(b);
+  }
+  if (seg.length) messages.push({ role: "assistant", content: seg });
   const tools = row.web ? [{ type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED }] : undefined;
 
   const ctl = new AbortController();
@@ -106,9 +126,16 @@ async function runStep(id: string) {
   // A short diary of the last few steps (one line each), for diagnosing.
   const n = row.steps + 1;
   const diary = (text: string) => (row.note || "").split("\n").filter((l: string) => l && !l.startsWith(`step ${n} `) && !l.startsWith(`step ${n}:`)).concat(text).slice(-8).join("\n");
-  save({ note: diary(`start ${n}: worker ${Math.round((t0 - BOOT) / 1000)} s old, ${Math.round(budget / 1000)} s to work`) }).then(() => {}, () => {});
   // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
-  const beat = setInterval(() => { save({ note: diary(`step ${row.steps + 1}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`) }).then(() => {}, () => {}); }, BEAT_MS);
+  // While the AI is writing, the heartbeat also saves what it has written, so even a step stopped without warning loses little.
+  let beating: Promise<unknown> = Promise.resolve();
+  const startNote = `start ${n}: worker ${Math.round((t0 - BOOT) / 1000)} s old, ${Math.round(budget / 1000)} s to work`;
+  row.note = diary(startNote);
+  const beat = setInterval(() => {
+    const w = writingPoint(done, live);
+    const note = diary(`step ${n}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`);
+    beating = beating.then(() => save(w ? { note, blocks: prior.concat(w, [{ type: "_continue" }]), container } : { note })).then(() => {}, () => {});
+  }, BEAT_MS);
 
   try {
     const stream = await ai.beta.messages.create({
@@ -136,11 +163,11 @@ async function runStep(id: string) {
         if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
         done.push(b);
         // Save progress at each of the AI's own calls, so a step that is stopped without warning loses nothing.
-        if (b.type === "server_tool_use" && !b.caller) save({ blocks: prior.concat(done), container }).then(() => {}, () => {});
+        if (b.type === "server_tool_use" && !b.caller) { const k = prior.concat(done); beating = beating.then(() => save({ blocks: k, container })).then(() => {}, () => {}); }
       } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; if (ev.delta?.container?.id) container = ev.delta.container.id; Object.assign(usage, ev.usage || {}); }
     }
   } catch (e) {
-    clearInterval(beat);
+    clearInterval(beat); await beating;
     save({ note: diary(`step ${row.steps + 1} stream ended at ${Date.now() - t0} ms: ${String((e as Block)?.message || e).slice(0, 150)}`) }).then(() => {}, () => {});
     console.log("stream ended with error", id, Date.now() - t0, "ms", events, "events", String((e as Block)?.message || e).slice(0, 300));
     if (ctl.signal.aborted) cut = true;
@@ -174,7 +201,7 @@ async function runStep(id: string) {
       return;
     }
   }
-  clearTimeout(timer); clearInterval(beat);
+  clearTimeout(timer); clearInterval(beat); await beating;
   if (!stop) cut = true; // the stream stopped without finishing (time limit or dropped connection): carry on from the last clean point
   console.log("step end", id, Date.now() - t0, "ms", events, "events", "stop", stop, "cut", cut, "blocks", done.length);
   const counted = (usage.server_tool_use || {}).web_search_requests || 0;
@@ -184,9 +211,16 @@ async function runStep(id: string) {
 
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
-    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
-    // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
-    if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
+    const writing = stop === "pause_turn" ? null : writingPoint(done, live);
+    const keep = stop === "pause_turn" ? prior.concat(done) : writing ? prior.concat(writing, [{ type: "_continue" }]) : prior.concat(resumePoint(done));
+    // No clean point reached this step (it spent the whole step thinking). A step can be short when its worker is old,
+    // so allow one more try; a second step with nothing to keep means it's truly too long.
+    if (keep.length === prior.length) {
+      if ((row.retries || "").includes("stuck")) { await save({ status: "error", error: "too_long", searches, cost }); return; }
+      await save({ retries: (row.retries || "") + " stuck", searches, cost });
+      later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
+      return;
+    }
     const size = JSON.stringify(keep).length;
     await save({ note: diary(`step ${row.steps + 1} cut at ${Date.now() - t0} ms: keeping ${keep.length} blocks, ${size} chars`) });
     const { error: saveErr } = await save({ blocks: keep, searches, cost, container });
