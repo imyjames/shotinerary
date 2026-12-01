@@ -98,8 +98,11 @@ async function runStep(id: string) {
   let container: string | null = row.container || null;
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
+  // A short diary of the last few steps (one line each), for diagnosing.
+  const n = row.steps + 1;
+  const diary = (text: string) => (row.note || "").split("\n").filter((l: string) => l && !l.startsWith(`step ${n} `) && !l.startsWith(`step ${n}:`)).concat(text).slice(-8).join("\n");
   // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
-  const beat = setInterval(() => { save({ note: `step ${row.steps + 1}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}` }).then(() => {}, () => {}); }, BEAT_MS);
+  const beat = setInterval(() => { save({ note: diary(`step ${row.steps + 1}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`) }).then(() => {}, () => {}); }, BEAT_MS);
 
   try {
     const stream = await ai.beta.messages.create({
@@ -130,7 +133,7 @@ async function runStep(id: string) {
     }
   } catch (e) {
     clearInterval(beat);
-    save({ note: `step ${row.steps + 1} stream ended at ${Date.now() - t0} ms: ${String((e as Block)?.message || e).slice(0, 150)}` }).then(() => {}, () => {});
+    save({ note: diary(`step ${row.steps + 1} stream ended at ${Date.now() - t0} ms: ${String((e as Block)?.message || e).slice(0, 150)}`) }).then(() => {}, () => {});
     console.log("stream ended with error", id, Date.now() - t0, "ms", events, "events", String((e as Block)?.message || e).slice(0, 300));
     if (ctl.signal.aborted) cut = true;
     else {
@@ -177,9 +180,9 @@ async function runStep(id: string) {
     // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
     if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
     const size = JSON.stringify(keep).length;
-    await save({ note: `step ${row.steps + 1} cut at ${Date.now() - t0} ms: keeping ${keep.length} blocks, ${size} chars` });
+    await save({ note: diary(`step ${row.steps + 1} cut at ${Date.now() - t0} ms: keeping ${keep.length} blocks, ${size} chars`) });
     const { error: saveErr } = await save({ blocks: keep, searches, cost, container });
-    if (saveErr) await save({ note: `step ${row.steps + 1} could not save ${size} chars: ${String(saveErr.message || saveErr).slice(0, 200)}` });
+    if (saveErr) await save({ note: diary(`step ${row.steps + 1} could not save ${size} chars: ${String(saveErr.message || saveErr).slice(0, 200)}`) });
     later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
     return;
   }
