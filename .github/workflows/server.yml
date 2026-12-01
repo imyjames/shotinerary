@@ -86,10 +86,10 @@ jobs:
       - name: Recent server logs (only when asked)
         if: ${{ always() && inputs.logs }}
         run: |
-          Q='select datetime(timestamp) as t, event_message from function_edge_logs order by timestamp desc limit 300'
+          Q='select datetime(timestamp) as t, event_message, metadata.level as level from function_logs cross join unnest(metadata) as metadata where event_message like "%limit%" or event_message like "%shutdown%" or event_message like "%step%" or event_message like "%rror%" order by timestamp desc limit 200'
           curl -sS -G "https://api.supabase.com/v1/projects/$PROJECT_REF/analytics/endpoints/logs" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$Q" \
-            --data-urlencode "iso_timestamp_start=$(date -u -d '-40 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
+            --data-urlencode "iso_timestamp_start=$(date -u -d '-90 minutes' +%Y-%m-%dT%H:%M:%SZ)" \
             --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > logs.json || true
           head -c 400 logs.json; echo
           jq -r '.result[]? | "\(.t) \(.event_message)"' logs.json | tac | cut -c1-400 || true
