@@ -671,6 +671,13 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .frcred a, .lbcredit a { color: var(--muted); text-decoration: none; }
 .lbref .lbown { width: 100%; margin: 4px 0 0; } .lbref .lbmorefree { display: block; background: none; border: 0; color: var(--accent); font: 15px var(--font-body); padding: 0; min-height: 44px; cursor: pointer; }
 .sugthumb { flex: none; width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--panel-2); margin-left: auto; }
+/* v114 full-screen free photos (Photos style) */
+.zoom.zlist { z-index: 95; }
+.zoom .zcount { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); color: #fff; font: 600 17px var(--font-body); z-index: 2; pointer-events: none; }
+.zoom .zcred { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.75)); font-size: 13px; z-index: 2; }
+.zoom .zcred a { color: rgba(255,255,255,.85); text-decoration: none; }
+.zoom:has(.zcred:not([hidden])) .ztrash { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+.sugthumb { cursor: zoom-in; } #frBig { cursor: zoom-in; }
 </style>
 
 <div class="wrap">
@@ -722,7 +729,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">113</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">114</span></div></div>
   </div>
 </div>
 
@@ -830,6 +837,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   <button class="trash ztrash" id="zoomDel" type="button" aria-label="Delete photo">🗑</button>
   <input type="file" id="replaceFile" accept="image/*" hidden>
   <div class="zhint" id="zoomHint">Pinch or double-tap to zoom · drag to look around</div>
+  <div class="zcount" id="zoomCount" hidden></div>
+  <div class="zcred" id="zoomCred" hidden></div>
 </div>
 <div class="spotsug" id="spotSug" role="listbox" aria-label="Spots you already named" hidden></div>
 <div class="selbar" id="selBar" hidden></div>
@@ -1192,8 +1201,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const draw = () => {
       const g = $("sheetGroup");
       if (st.pick) { const x = st.pick;
-        g.innerHTML = `${head("‹ Back", "Free Photo")}<div class="frview"><img src="${esc(x.big)}" alt=""></div><div class="frcred"><a href="${esc(x.page)}" target="_blank" rel="noopener">Photo: ${esc(x.by)} · ${esc(x.lic)} ›</a></div><div class="sugbar"><button type="button" class="btn primary" id="frUse">Use This Photo</button></div>`;
+        g.innerHTML = `${head("‹ Back", "Free Photo")}<div class="frview"><img src="${esc(x.big)}" alt="" id="frBig"></div><div class="frcred"><a href="${esc(x.page)}" target="_blank" rel="noopener">Photo: ${esc(x.by)} · ${esc(x.lic)} ›</a></div><div class="sugbar"><button type="button" class="btn primary" id="frUse">Use This Photo</button></div>`;
         $("frBack").onclick = () => { st.pick = null; draw(); };
+        $("frBig").onclick = () => openZoomList(st.list, st.list.indexOf(x));
         $("frUse").onclick = async () => { const b = $("frUse"); b.disabled = true; b.textContent = "Adding…";
           try { const r = await fetch(x.big); if (!r.ok) throw new Error("http"); const blob = await r.blob(); const file = new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" });
             closeSheet(); await attachPhoto(p, file, hasPhoto(p), true, { credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } });
@@ -1988,6 +1998,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
       freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (l[0] && im.isConnected) { im.src = l[0].small; im.hidden = false; } }).catch(() => {}); });
+    g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     $("sugMore").onclick = () => runSpots(c);
@@ -2662,8 +2673,18 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     Z.x = cx - (cx - Z.x) * (s / Z.s); Z.y = cy - (cy - Z.y) * (s / Z.s); Z.s = s; zClamp(); zApply();
   }
   function zFit() { Z.fit = Math.min(innerWidth / Z.w, innerHeight / Z.h); Z.s = Z.fit; Z.x = 0; Z.y = 0; zClamp(); zApply(); }
+  function zMode(list) { Z.list = list || null; $("zoomHint").textContent = list && list.length > 1 ? "Swipe for more · pinch to zoom" : "Pinch or double-tap to zoom"; $("zoom").classList.toggle("zlist", !!list); $("zoomReplace").hidden = !!list; $("zoomDel").hidden = !!list; $("zoomClose").textContent = list ? "Done" : "Close"; }
+  const zCredHtml = (k) => k ? `<a href="${esc(k.page)}" target="_blank" rel="noopener">Photo: ${esc(k.by)} · ${esc(k.lic)} ›</a>` : "";
+  function zShow(src, w, h, key) { const img = $("zoomImg"); const ready = () => { Z.w = img.naturalWidth || w || 4; Z.h = img.naturalHeight || h || 3; img.style.width = Z.w + "px"; img.style.height = Z.h + "px"; zFit(); };
+    if (img.dataset.id !== key) { img.dataset.id = key; img.onload = ready; img.src = src; if (img.complete && img.naturalWidth) ready(); } else ready(); }
+  // v114 (Jamie: "i should be able to click on photo to make it bigger"): any free photo opens full screen like Photos:
+  // swipe for the spot's other photos, pinch or double-tap to zoom, swipe down or Done to close, credit at the bottom.
+  function openZoomList(list, i) { if (!list || !list.length) return; zMode(list); Z.i = Math.max(0, Math.min(list.length - 1, i || 0)); $("zoom").hidden = false; zListShow(); $("zoomHint").style.opacity = 1; setTimeout(() => { $("zoomHint").style.opacity = 0; }, 2500); $("zoomClose").focus(); }
+  function zListShow() { const x = Z.list[Z.i]; $("zoomImg").alt = x.title || "Free photo"; zShow(x.big, 0, 0, "free:" + x.page); const c = $("zoomCount"); c.hidden = Z.list.length < 2; c.textContent = `${Z.i + 1} of ${Z.list.length}`; const cr = $("zoomCred"); cr.hidden = false; cr.innerHTML = zCredHtml(x); }
   function openZoom() {
+    zMode(null);
     const p = lbPhoto(); if (!p) return;
+    { const cr = $("zoomCred"); cr.hidden = !p.credit; cr.innerHTML = zCredHtml(p.credit); $("zoomCount").hidden = true; }
     const img = $("zoomImg"), src = $("lbImg");
     img.alt = p.spot || "Reference photo";
     $("zoom").hidden = false; $("zoomHint").style.opacity = 1; setTimeout(() => { $("zoomHint").style.opacity = 0; }, 2500);
@@ -2671,7 +2692,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (img.dataset.id !== p.id) { img.dataset.id = p.id; img.onload = ready; img.src = src.currentSrc || src.src; if (img.complete && img.naturalWidth) ready(); } else ready();
     $("zoomClose").focus();
   }
-  function closeZoom() { $("zoom").hidden = true; Z.ptrs.clear(); Z.pinch = null; }
+  function closeZoom() { $("zoom").hidden = true; Z.ptrs.clear(); Z.pinch = null; if (Z.list) { zMode(null); $("zoomImg").dataset.id = ""; } }
   // Swipe left/right for the next photo, down to close; pinch to zoom (like Photos).
   const SW = { ptrs: new Map(), swiped: 0 };
   const stageEl = $("lbImg").parentElement;
@@ -2712,7 +2733,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   $("zoomReplace").onclick = replaceLbPhoto;
   $("zoomDel").onclick = () => actionSheet("This photo will be deleted from Shotinerary.", [{ label: "Delete Photo", danger: true, run: () => { closeZoom(); deleteLbPhoto(); } }]);
   for (const id of ["zoomReplace", "zoomDel"]) $(id).addEventListener("pointerdown", (e) => e.stopPropagation());
-  $("zoomClose").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("zoomClose").addEventListener("pointerdown", (e) => e.stopPropagation()); $("zoomCred").addEventListener("pointerdown", (e) => e.stopPropagation());
   const zEl = $("zoom");
   zEl.addEventListener("pointerdown", (e) => {
     try { zEl.setPointerCapture(e.pointerId); } catch {}
@@ -2732,7 +2753,10 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const pt = Z.ptrs.get(e.pointerId); if (!pt) return;
     Z.ptrs.delete(e.pointerId); if (Z.ptrs.size < 2) Z.pinch = null;
     if (e.type !== "pointerup" || Z.ptrs.size) return;
-    if (Math.hypot(e.clientX - pt.x0, e.clientY - pt.y0) > 10) { Z.tap = null; if (Z.s <= Z.fit * 1.05 && e.clientY - pt.y0 > 90 && e.clientY - pt.y0 > Math.abs(e.clientX - pt.x0)) closeZoom(); return; }
+    if (Math.hypot(e.clientX - pt.x0, e.clientY - pt.y0) > 10) { Z.tap = null; const ddx = e.clientX - pt.x0, ddy = e.clientY - pt.y0;
+      if (Z.s <= Z.fit * 1.05 && ddy > 90 && ddy > Math.abs(ddx)) closeZoom();
+      else if (Z.list && Z.s <= Z.fit * 1.05 && Math.abs(ddx) > 60 && Math.abs(ddx) > Math.abs(ddy)) { const n = Z.i + (ddx < 0 ? 1 : -1); if (n >= 0 && n < Z.list.length) { Z.i = n; zListShow(); } else zFit(); }
+      return; }
     const now = Date.now();
     if (Z.tap && now - Z.tap.t < 350 && Math.hypot(e.clientX - Z.tap.x, e.clientY - Z.tap.y) < 40) {
       Z.tap = null;
@@ -2747,6 +2771,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if ($("zoom").hidden) return;
     e.stopImmediatePropagation();
     if (e.key === "Escape") { e.preventDefault(); closeZoom(); }
+    else if (Z.list && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = Z.i + (e.key === "ArrowRight" ? 1 : -1); if (n >= 0 && n < Z.list.length) { Z.i = n; zListShow(); } }
     else if (e.key === "+" || e.key === "=") zTo(Z.s * 1.5, innerWidth / 2, innerHeight / 2);
     else if (e.key === "-") zTo(Z.s / 1.5, innerWidth / 2, innerHeight / 2);
     else if (e.key === "0") zFit();
