@@ -26,6 +26,10 @@ const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use c
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
 const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+// When this worker started. Supabase stops a worker 150 s after it starts, and a worker can be reused for a later
+// request, so a step can have much less than 150 s left (Tokyo, 1 Dec 2026). Each step plans around the worker's age.
+const BOOT = Date.now();
+const WORKER_MS = Number(Deno.env.get("WORKER_MS") || 140_000);
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/find-spots`;
 
 const cors = {
@@ -89,7 +93,8 @@ async function runStep(id: string) {
   const tools = row.web ? [{ type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED }] : undefined;
 
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), STEP_MS);
+  const budget = Math.max(20_000, Math.min(STEP_MS, WORKER_MS - (t0 - BOOT)));
+  const timer = setTimeout(() => ctl.abort(), budget);
   const live: Block[] = [];   // blocks of this step, as they stream
   const done: Block[] = [];   // blocks of this step that finished
   const usage: Block = {};
@@ -101,6 +106,7 @@ async function runStep(id: string) {
   // A short diary of the last few steps (one line each), for diagnosing.
   const n = row.steps + 1;
   const diary = (text: string) => (row.note || "").split("\n").filter((l: string) => l && !l.startsWith(`step ${n} `) && !l.startsWith(`step ${n}:`)).concat(text).slice(-8).join("\n");
+  save({ note: diary(`start ${n}: worker ${Math.round((t0 - BOOT) / 1000)} s old, ${Math.round(budget / 1000)} s to work`) }).then(() => {}, () => {});
   // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
   const beat = setInterval(() => { save({ note: diary(`step ${row.steps + 1}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`) }).then(() => {}, () => {}); }, BEAT_MS);
 
@@ -129,6 +135,8 @@ async function runStep(id: string) {
         const b = live[ev.index]; if (!b) continue;
         if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
         done.push(b);
+        // Save progress at each of the AI's own calls, so a step that is stopped without warning loses nothing.
+        if (b.type === "server_tool_use" && !b.caller) save({ blocks: prior.concat(done), container }).then(() => {}, () => {});
       } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; if (ev.delta?.container?.id) container = ev.delta.container.id; Object.assign(usage, ev.usage || {}); }
     }
   } catch (e) {
