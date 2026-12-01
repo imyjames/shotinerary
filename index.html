@@ -1820,11 +1820,12 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   // Jamie (30 Nov): the same search again (same city, same subject or none) opens the saved list instantly and free; one saved list per subject
   const wantKey = (w) => normName(String(w || "").trim());
   const sugKey = (c, w) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "") + (wantKey(w) ? "~" + wantKey(w) : "");
-  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length ? v : null;
+  // v117: a subject list saved by an older way of searching isn't reopened, so the better subject search shows (plain lists are kept)
+  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (!wantKey(v.want) || (v.pv || 1) === SUBJECT_PV) ? v : null;
     try { const v = ok(JSON.parse(localStorage.getItem(sugKey(c, w)) || "null")); if (v) return v;
       const old = ok(JSON.parse(localStorage.getItem(sugKey(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
   function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
-  function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
+  function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", pv: s.want ? SUBJECT_PV : 1, searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn rowbtn"; b.id = "suggestOpen";
     b.innerHTML = `<span><span class="ri">🔍</span>Find photo spots<small>Best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
