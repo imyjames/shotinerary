@@ -210,7 +210,12 @@ Deno.serve(async (req) => {
   if (body.action === "start") {
     const prompt = typeof body.prompt === "string" ? body.prompt : "";
     if (!prompt || prompt.length > 20_000) return reply({ error: "bad_request" }, 400);
-    const over = await overLimits("spots", DAILY_LIMIT); if (over) return reply({ error: over }, 429);
+    const over = await overLimits("spots", DAILY_LIMIT);
+    if (over === "daily_limit") { // the count is over the last 24 hours, so a search frees up 24 hours after the oldest one in it
+      const { data: first } = await db.from("searches").select("created_at").eq("kind", "spots").gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: true }).limit(1);
+      const at = first && first[0] ? new Date(new Date(first[0].created_at).getTime() + 864e5).toISOString() : null;
+      return reply({ error: over, retry_at: at }, 429); }
+    if (over) return reply({ error: over }, 429);
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,

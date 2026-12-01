@@ -678,6 +678,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .zoom .zcred a { color: rgba(255,255,255,.85); text-decoration: none; }
 .zoom:has(.zcred:not([hidden])) .ztrash { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 .sugthumb { cursor: zoom-in; } img[src^="data:image/svg"] { outline: 1px solid var(--line); outline-offset: -1px; } /* the camera placeholder keeps its tile shape on any background */ #frBig { cursor: zoom-in; }
+.tempty .sugok { display: block; margin: 8px auto 0; min-height: 44px; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); cursor: pointer; }
 </style>
 
 <div class="wrap">
@@ -729,7 +730,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">115</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">116</span></div></div>
   </div>
 </div>
 
@@ -1887,7 +1888,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
     if (!job) {
       const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "" }, signal);
-      if (!r || !r.id) throw { code: (r && r.error) || "network" };
+      if (!r || !r.id) throw { code: (r && r.error) || "network", retryAt: r && r.retry_at };
       job = { id: r.id, at: Date.now(), more: !!s.list.length, want: s.want || "" }; jobSet(c, job);
     }
     s.started = Math.min(s.started || Date.now(), job.at);
@@ -1918,7 +1919,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const seen = new Set(s.list.map((r) => normName(r.spot_name)));
       s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
-    } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error";
+    } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
+      if (code === "daily_limit") { const t = e.retryAt && new Date(e.retryAt); s.limitMsg = t && !isNaN(t) ? `You've used today's searches. You can search again after ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !use24 })}${t.toDateString() !== new Date().toDateString() ? " tomorrow" : ""}.` : "You've used today's searches. Try again later today or tomorrow."; }
       if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
       else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
@@ -1970,6 +1972,14 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (s.status === "looking" && !s.list.length) {
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes.${window.shotServer ? "" : " Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
+    }
+    // v116 (Jamie hit the daily limit): Try Again can't work then, so just OK, plus your last results for this city if there are any
+    if (s.status === "error" && (s.errCode === "daily_limit" || s.errCode === "monthly_cap")) {
+      const last = sugLoad(c, s.want || "") || sugLoad(c, "");
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No More Searches for Now</b><p>${esc(s.errCode === "daily_limit" ? s.limitMsg || s.error : "Searching is paused until next month.")}</p>${last ? `<button type="button" class="btn primary" id="sugLastRes">See Your Last Results</button>` : ""}<button type="button" class="${last ? "linkbtn sugok" : "btn primary"}" id="sugOk">OK</button></div>`;
+      $("sugOk").onclick = closeSheet;
+      if (last) $("sugLastRes").onclick = () => { s.list = last.list; s.want = last.want || ""; s.status = "done"; s.error = ""; s.errCode = ""; s.savedAt = last.at; s.searches = last.searches || 0; s.picked = new Set(); renderSugSheet(c); };
+      return;
     }
     if (s.status === "error") {
       g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>Couldn't Find Spots</b><p>${esc(s.error)}</p><button type="button" class="btn primary" id="sugAgain">Try Again</button></div>`;
