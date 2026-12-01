@@ -15,7 +15,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = "claude-opus-5-5";
 const STEP_MS = Number(Deno.env.get("STEP_MS") || 115_000);          // stop streaming well before Supabase's 150 s limit
 const MAX_STEPS = 6;               // a search that needs more than this is stopped
-const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 25);          // searches per 24 hours, across everyone
+const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 200);         // searches per 24 hours, across everyone (200 for Jamie's test phase, 1 Dec 2026; the US$20 monthly cap still stops all spending)
 const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
 const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
