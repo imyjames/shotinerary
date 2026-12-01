@@ -21,7 +21,7 @@ const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running 
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
 const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick photo questions (Find this spot) per 24 hours, across everyone
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
-const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 90);         // a city's saved search is shared for this long, then searched fresh
+const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 180);        // a city's saved search is shared for this long, then searched fresh
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
