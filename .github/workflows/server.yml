@@ -21,6 +21,10 @@ on:
         type: choice
         options: [adelaide, townsville, brisbane, london, antwerpen, tokyo, paris, townsville-wildlife, brisbane-street]
         default: adelaide
+      step_ms:
+        description: "Test only: make each step this many milliseconds (e.g. 30000) to test carrying on; blank = normal"
+        type: string
+        default: ""
       ask:
         description: "Run one real Find this spot question with a small test picture (about 1 to 3 cents)"
         type: boolean
@@ -55,6 +59,9 @@ jobs:
         run: |
           H=$(curl -sS -i -X OPTIONS https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots -H "Origin: https://imyjames.github.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: apikey, content-type")
           echo "$H" | head -20; echo "$H" | grep -qi "access-control-allow-origin: \*"
+      - name: Shorten steps for the test (only when asked)
+        if: ${{ inputs.test && inputs.step_ms != '' }}
+        run: npx supabase secrets set --remote="$PROJECT_REF" STEP_MS=${{ inputs.step_ms }} && sleep 20
       - name: Test search (only when asked)
         if: ${{ inputs.test }}
         env:
@@ -70,9 +77,12 @@ jobs:
           for i in $(seq 1 150); do
             sleep 5; S=$(call "{\"action\":\"status\",\"id\":\"$ID\"}")
             ST=$(echo "$S" | jq -r .status); echo "$(( $(date +%s) - T0 ))s: $ST steps=$(echo "$S" | jq -r .steps) searches=$(echo "$S" | jq -r .searches) cost=$(echo "$S" | jq -r .cost)"
-            if [ "$ST" != running ]; then echo "$S" | jq .; test "$ST" = done; exit $?; fi
+            if [ "$ST" != running ]; then echo "$S" | jq .; echo "spots: $(echo "$S" | jq '.result.spots | length')"; test "$ST" = done; exit $?; fi
           done
           echo "Still running after 12 minutes"; exit 1
+      - name: Put steps back to normal
+        if: ${{ always() && inputs.step_ms != '' }}
+        run: npx supabase secrets unset --remote="$PROJECT_REF" STEP_MS --yes || npx supabase secrets unset --remote="$PROJECT_REF" STEP_MS
       - name: Test Find this spot (only when asked)
         if: ${{ inputs.ask }}
         env:
