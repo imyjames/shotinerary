@@ -39,11 +39,14 @@ const later = (p: Promise<unknown>) => { try { (globalThis as any).EdgeRuntime.w
 // deno-lint-ignore no-explicit-any
 type Block = any;
 
-// Where a cut-off step can safely carry on from: everything before the last web search call,
-// plus that call itself (its result is dropped, so the API runs that search again and continues).
+// Where a cut-off step can safely carry on from: everything up to the last tool result that came back.
+// (1 Dec 2026: keeping a tool call without its result broke searches whose web search runs code,
+// "container_id is required when there are pending tool uses". A finished call + result pair never does.)
 // Nothing half-written is ever kept: only blocks that finished streaming are in `done`.
-function resumePoint(done: Block[]): Block[] {
-  for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
+function resumePoint(done: Block[], inContainer: boolean): Block[] {
+  for (let i = done.length - 1; i >= 0; i--) if (/_tool_result$/.test(done[i].type || "")) return done.slice(0, i + 1);
+  // No result came back this step: a call on its own is only safe to carry on from inside the same workspace.
+  if (inContainer) for (let i = done.length - 1; i >= 0; i--) if (done[i].type === "server_tool_use") return done.slice(0, i + 1);
   return [];
 }
 
@@ -89,6 +92,7 @@ async function runStep(id: string) {
   const usage: Block = {};
   let stop: string | null = null;
   let cut = false;
+  let container: string | null = row.container || null;
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
   // Heartbeat: the AI can think for a minute or more without sending anything, so say "still alive" on a timer.
@@ -99,13 +103,14 @@ async function runStep(id: string) {
       model: MODEL, max_tokens: 32000,
       thinking: { type: "adaptive" }, output_config: { effort: row.effort || "medium" },
       ...(tools ? { tools } : {}),
+      ...(row.container ? { container: row.container } : {}),  // the search's own workspace, so a later step can carry on in it
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       messages, stream: true,
     } as Block, { signal: ctl.signal });
     console.log("stream open", id, Date.now() - t0, "ms");
     for await (const ev of stream as AsyncIterable<Block>) {
       if (!events++) console.log("first event", id, ev.type, Date.now() - t0, "ms");
-      if (ev.type === "message_start") Object.assign(usage, ev.message?.usage || {});
+      if (ev.type === "message_start") { Object.assign(usage, ev.message?.usage || {}); if (ev.message?.container?.id) container = ev.message.container.id; }
       else if (ev.type === "content_block_start") { const b = { ...ev.content_block }; if (b.type === "server_tool_use" || b.type === "tool_use") b._json = ""; live[ev.index] = b; }
       else if (ev.type === "content_block_delta") {
         const b = live[ev.index], d = ev.delta || {}; if (!b) continue;
@@ -118,7 +123,7 @@ async function runStep(id: string) {
         const b = live[ev.index]; if (!b) continue;
         if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
         done.push(b);
-      } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; Object.assign(usage, ev.usage || {}); }
+      } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; if (ev.delta?.container?.id) container = ev.delta.container.id; Object.assign(usage, ev.usage || {}); }
     }
   } catch (e) {
     clearInterval(beat);
@@ -131,7 +136,7 @@ async function runStep(id: string) {
       const code = status === 401 || status === 403 ? "server_key" : /credit|balance|billing/i.test(msg) ? "no_credit"
         : status === 429 || status === 529 || status >= 500 ? "busy" : /web.?search/i.test(msg) ? "no_web_search" : "api_error";
       if (code === "no_web_search" && row.web) { // carry on without the web, once
-        await save({ web: false, blocks: [], steps: 0 });
+        await save({ web: false, blocks: [], steps: 0, container: null });
         later(runStep(id));
         return;
       }
@@ -142,15 +147,17 @@ async function runStep(id: string) {
   clearTimeout(timer); clearInterval(beat);
   if (!stop) cut = true; // the stream stopped without finishing (time limit or dropped connection): carry on from the last clean point
   console.log("step end", id, Date.now() - t0, "ms", events, "events", "stop", stop, "cut", cut, "blocks", done.length);
-  const searches = row.searches + ((usage.server_tool_use || {}).web_search_requests || 0);
+  const counted = (usage.server_tool_use || {}).web_search_requests || 0;
+  const calls = done.filter((b) => b.type === "server_tool_use" && b.name === "web_search").length;
+  const searches = row.searches + Math.max(counted, calls);
   const cost = Number(row.cost) + costOf(usage);
 
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
-    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done));
+    const keep = stop === "pause_turn" ? prior.concat(done) : prior.concat(resumePoint(done, !!container));
     // No clean point reached this step (it spent the whole step thinking): starting over would only repeat it, so stop.
     if (keep.length === prior.length) { await save({ status: "error", error: "too_long", searches, cost }); return; }
-    await save({ blocks: keep, searches, cost });
+    await save({ blocks: keep, searches, cost, container });
     later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
     return;
   }
