@@ -58,7 +58,7 @@ function resumePoint(done: Block[]): Block[] {
 }
 
 // When a step is cut, everything the AI finished is kept and it is asked to carry on (a new turn, so it isn't "prefill").
-const CONTINUE = "You were cut off by a time limit. Carry on exactly where you stopped. If you were writing, start with the very next character, repeat nothing and add nothing before it.";
+const CONTINUE = "(Note from the Shotinerary server, not from the photographer: the connection timed out in the middle of your reply, so your work so far is above. Please carry on with the same task from where you left off. If you had started writing the JSON answer, continue it from the very next character without repeating anything.)";
 
 // Where a cut step can carry on from: the longest run of finished pieces in which every call has its result (a call
 // waiting for its result can't be carried on), plus any half-written text. It must end on writing or a result, not on
@@ -238,7 +238,15 @@ async function runStep(id: string) {
     later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
     return;
   }
-  if (stop === "refusal") { await save({ status: "error", error: "refused", searches, cost }); return; }
+  if (stop === "refusal") {
+    // A carried-on search that is turned down: start it over once from the beginning before giving up.
+    if (prior.length && !(row.retries || "").includes("restarted")) {
+      await save({ blocks: [], steps: 0, container: null, searches, cost, retries: (row.retries || "") + " restarted", note: diary(`step ${n} turned down after carrying on: restarting`) });
+      later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
+      return;
+    }
+    await save({ status: "error", error: "refused", searches, cost }); return;
+  }
   const all = prior.concat(done);
   const answer = parseAnswer(all);
   if (!answer) { await save({ status: "error", error: stop === "max_tokens" ? "too_long" : "invalid_json", searches, cost }); return; }
