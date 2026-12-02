@@ -50,7 +50,7 @@ input[type="text"], input[type="search"] { font: 15px var(--font-body); color: v
 input[type="text"]:focus-visible, input[type="search"]:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button { font: 500 14px var(--font-body); cursor: pointer; }
 .btn { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; } .btn.primary:disabled { background: rgba(118,118,128,.24); border-color: transparent; color: var(--muted); cursor: default; } /* Apple: a filled button that can't be used yet is grey */
 .btn.danger { color: var(--bad); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 
@@ -121,6 +121,8 @@ body.selecting { padding-bottom: 120px; }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheetbox { transition: transform .22s ease-out; } .sheet:not(.open) .sheetbox { transform: translateY(100%); } }
 .sheetgroup { background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: auto; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+.sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .suglist { display: flex; flex-direction: column; }
 .sugrow { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: 15px var(--font-body); padding: 12px 16px; cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -730,7 +732,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">117</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">118</span></div></div>
   </div>
 </div>
 
@@ -1861,7 +1863,12 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     out.push(`Every spot in the main list must be a real place to photograph ${want}. Leave out spots that are only general city sights. Include places outside the city centre when they're where ${want} is best.`);
     return out.join(" ");
   }
-  async function askSpots(c, signal) {
+  // Turns the AI's spots into result rows (also used for the spots that arrive while it's still writing)
+  function spotRows(arr, want) {
+    const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
+    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); r.photoSubj = str(x.photo_subject, 40); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
+  }
+  async function askSpots(c, signal, onPart) {
     const s = spotSugs[c.id], want = (s.want || "").trim(), taste = tasteList(), saved = knownPlaces(c.id, "").map((g) => g.title).slice(0, 80), listed = (s.list || []).map((r) => r.spot_name);
     const prompt = [
       "This is for a photography app, not a tour guide. The photographer wants the spots other photographers rate as the best shots in the city, not the top tourist sights.",
@@ -1890,14 +1897,13 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       'photo_subject: only when the shot is of an animal, a plant or flower, or a sky event (not people, streets or buildings), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
     ].filter(Boolean).join("\n");
     let j;
-    if (window.shotServer) j = await serverSpots(c, s, prompt, signal);
+    if (window.shotServer) j = await serverSpots(c, s, prompt, signal, onPart && ((arr) => onPart(spotRows(arr, want))));
     else try { j = await state.sample.json(prompt, { modelTier: "complex", effort: "high", webSearch: true, stream: true, signal }); s.noWeb = false; }
     catch (e) { if (!e || e.code !== "no_web_search") throw e; s.noWeb = true; j = await state.sample.json(prompt.replace(/^Use web search first:.*$/m, ""), { modelTier: "complex", effort: "high", stream: true, signal }); }
     const arr = Array.isArray(j) ? j : j && Array.isArray(j.spots) ? j.spots : null;
     if (!arr) throw { code: "invalid_json" };
-    const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
     if (!window.shotServer) s.searches = (state.sample && state.sample.lastSearches) || 0;
-    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); r.photoSubj = str(x.photo_subject, 40); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
+    return spotRows(arr, want);
   }
   // Server searches: the search runs on Shotinerary's server, so it carries on if the phone locks or you switch apps.
   // The search's id is remembered per city, so the app picks the answer up even after it's been closed.
@@ -1905,7 +1911,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const jobGet = (c) => { try { const v = JSON.parse(localStorage.getItem(jobKey(c)) || "null"); return v && v.id && Date.now() - v.at < 30 * 60e3 ? v : null; } catch { return null; } };
   const jobSet = (c, v) => { try { v ? localStorage.setItem(jobKey(c), JSON.stringify(v)) : localStorage.removeItem(jobKey(c)); } catch {} };
   const nap = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener("abort", () => { clearTimeout(t); rej({ code: "cancelled" }); }, { once: true }); });
-  async function serverSpots(c, s, prompt, signal) {
+  async function serverSpots(c, s, prompt, signal, onPart) {
     let job = jobGet(c);
     // Jamie (30 Nov): a search left over from before (another subject) must never stand in for the one just asked for
     if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
@@ -1921,7 +1927,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       try { r = await window.shotServer({ action: "status", id: job.id }, signal); } catch (e) { if (signal && signal.aborted) throw { code: "cancelled" }; } // no signal for a moment: keep asking
       if (r && r.status === "done") { jobSet(c, null); s.searches = r.searches || 0; s.noWeb = r.web === false; return r.result; }
       if (r && (r.status === "error" || r.error === "not_found")) { jobSet(c, null); throw { code: r.error === "not_found" ? "server_lost" : r.error }; }
-      await nap(3000, signal);
+      // Jamie (2 Dec): show spots as they're found, while the AI writes the rest
+      if (r && Array.isArray(r.partial) && onPart) try { onPart(r.partial); } catch {}
+      await nap(r && r.partial ? 2000 : 3000, signal);
     }
   }
   async function runSpots(c, fresh) {
@@ -1937,12 +1945,20 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const last = (state.sample && state.sample.lastByte) || s.started; if (!window.shotServer && !document.hidden && s.hidden && Date.now() - Math.max(last, s.started) > 45e3) { s.dead = true; s.ctl.abort(); } }, 1000);
     const limit = setTimeout(() => { s.timedOut = true; s.ctl.abort(); }, (window.shotServer ? 12 : 5) * 60e3);
     const onHide = () => { if (document.hidden) s.hidden = true; }; document.addEventListener("visibilitychange", onHide);
+    // Spots shown while it's still searching are added after the ones already there (Suggest more), never replacing them
+    const base = s.list.slice(), early = new Map();
+    const onPart = (rows) => { if (s.status !== "looking") return; let added = 0; const seen = new Set(s.list.map((r) => normName(r.spot_name)));
+      for (const r of rows) { const k = normName(r.spot_name); if (seen.has(k)) continue; seen.add(k); early.set(k, r); s.list.push(r); added++; }
+      if (added) renderSugSheet(c); };
     try {
-      const got = await askSpots(c, s.ctl.signal);
-      const seen = new Set(s.list.map((r) => normName(r.spot_name)));
-      s.list = s.list.concat(got.filter((r) => !seen.has(normName(r.spot_name))));
+      const got = await askSpots(c, s.ctl.signal, onPart);
+      // The finished list is the real answer: spots already showing keep their photo, light and ticks
+      const pickedNames = new Set([...s.picked].map((i) => s.list[i] && normName(s.list[i].spot_name)).filter(Boolean));
+      const seen = new Set(base.map((r) => normName(r.spot_name)));
+      s.list = base.concat(got.filter((r) => !seen.has(normName(r.spot_name))).map((r) => { const e = early.get(normName(r.spot_name)); return e ? Object.assign(r, { _ft: e._ft, light: e.light, editLight: e.editLight }) : r; }));
+      s.picked = new Set(s.list.map((r, i) => pickedNames.has(normName(r.spot_name)) ? i : -1).filter((i) => i >= 0));
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
-    } catch (e) { const code = e && e.code; s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
+    } catch (e) { const code = e && e.code; if (early.size) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
       if (code === "daily_limit") { const t = e.retryAt && new Date(e.retryAt); s.limitMsg = t && !isNaN(t) ? `You've used today's searches. You can search again after ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !use24 })}${t.toDateString() !== new Date().toDateString() ? " tomorrow" : ""}.` : "You've used today's searches. Try again later today or tomorrow."; }
       if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
@@ -1979,6 +1995,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (ask && spotSugs[c.id].status !== "looking") spotSugs[c.id].status = "start";
     renderSugSheet(c);
   }
+  const ftLook = new WeakMap();
   function renderSugSheet(c) {
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return; window.__sugCity = c;
     const s = spotSugs[c.id], L = (ks) => lightNames(ks);
@@ -1993,7 +2010,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Searching photographers' guides for the best ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>This usually takes 1 to 3 minutes.${window.shotServer ? "" : " Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Reading photography guides for ${s.want ? `“${esc(s.want)}” in ` : ""}${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b><br>${window.shotServer ? "Spots will appear here as they're found." : "This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     // v116 (Jamie hit the daily limit): Try Again can't work then, so just OK, plus your last results for this city if there are any
@@ -2022,9 +2039,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      <button type="button" class="sheetbtn" id="sugMore"${s.status === "looking" ? " disabled" : ""}>${s.status === "looking" ? "Looking for more…" : "Suggest more"}</button>
-      <div class="sugnote note">${s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Found by AI, so check each one with See photos.</div>
-      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
+      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest more</button>`}
+      <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Found by AI, so check each one with See photos.</div>
+      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
     // Best light is only a suggestion: tap to change it before adding (Jamie: Luna Park's sign in daylight, not at night)
     // One light tag per spot (Jamie, 30 Nov); tap it to change the light before adding
@@ -2032,15 +2049,17 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
-      freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
+      // one look-up per spot, even when the list redraws while spots are still arriving
+      if (!ftLook.has(r)) ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
+      ftLook.get(r).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
     g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
     g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
-    $("sugMore").onclick = () => runSpots(c);
+    if ($("sugMore")) $("sugMore").onclick = () => runSpots(c);
     if ($("sugJust2")) $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } };
     // Jamie (30 Nov): the "what I'm looking for" box must always be there, also on saved results
     $("sugWantForm").onsubmit = (e) => { e.preventDefault(); if (s.status === "looking") return; s.want = $("sugWant2").value.trim().slice(0, 120); runSpots(c, true); };
-    $("sugAdd").onclick = () => addSpots(c);
+    $("sugAdd").onclick = () => { if (s.status !== "looking") addSpots(c); };
   }
   async function addSpots(c) {
     if (c.pending) { const tmp = c.id, s0 = spotSugs[tmp]; const id = await ensureCity(c.name, c.country, c.region); if (!id) return; c = state.cities.find((x) => x.id === id) || { id, name: c.name, country: c.country }; spotSugs[id] = s0; delete spotSugs[tmp]; $("pickSearch").value = ""; selectCity(id); }
