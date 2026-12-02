@@ -33,3 +33,6 @@ alter table public.searches add column if not exists partial jsonb;  -- spots fi
 grant select, insert, update, delete on public.searches to service_role;
 revoke all on public.searches from anon, authenticated;
 notify pgrst, 'reload schema';
+alter table public.searches add column if not exists place text;  -- the city's identity (name|country|state), so other names for the same city share a saved search
+create index if not exists searches_place on public.searches (place text_pattern_ops);
+notify pgrst, 'reload schema';
