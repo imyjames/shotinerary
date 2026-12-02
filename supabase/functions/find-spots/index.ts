@@ -110,6 +110,20 @@ function partialSpots(text: string): Block[] {
 }
 const textOf = (blocks: Block[]) => blocks.filter((b) => b && b.type === "text").map((b) => b.text || "").join("");
 
+// A city's identity for shared saved searches: "name|country|state", lower case, no accents or punctuation.
+// The app sends it (placeKey in index.html, which also turns other names like "NYC" into the city's own name).
+// Older apps don't, so it's made from the city and country they send, with no state.
+const fold = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").replace(/^(the )/, "").trim();
+function placeOf(b: Block): string {
+  if (typeof b.place === "string" && b.place.split("|").length === 3 && b.place.length <= 300) return b.place.split("|").map(fold).join("|");
+  return fold(b.city) + "|" + fold(b.country) + "|";
+}
+// Same city and country, and the same state when both know it (a search saved before states were sent matches either)
+function looseSame(a: string, b: string): boolean {
+  const [an, ac, ar] = a.split("|"), [bn, bc, br] = b.split("|");
+  return !!an && an === bn && ac === bc && (!ar || !br || ar === br);
+}
+
 // Claude Opus 5.5: $4 per million tokens in, $20 out, cache reads $0.20; web searches $10 per thousand.
 function costOf(u: Block) {
   return ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * 4e-6 + (u.cache_read_input_tokens || 0) * 0.2e-6
@@ -340,11 +354,21 @@ Deno.serve(async (req) => {
     if (!more && body.web !== false && !body.fresh) {
       const norm = (v: unknown) => typeof v === "string" ? v.trim().toLowerCase() : "";
       const since = new Date(Date.now() - CACHE_DAYS * 864e5).toISOString();
-      const { data: hits } = await db.from("searches").select("id, city, country, want, prompt, pv").eq("kind", "spots").eq("status", "done").eq("web", true)
-        .ilike("city", norm(body.city).replace(/[%_\\]/g, "")).gte("created_at", since).not("result", "is", null).order("created_at", { ascending: false }).limit(20);
-      const hit = (hits || []).find((r: Block) => norm(r.city) === norm(body.city) && norm(r.country) === norm(body.country)
-        && norm(r.want) === norm(body.want) && !/They've asked for more/.test(r.prompt || "")
-        && (!norm(body.want) || (r.pv || 1) === (Number(body.pv) || 1)));  // a subject list made by an older way of searching is searched fresh
+      // v121 (Jamie, 2 Dec 2026): one city, many names. The app sends the city's identity (its world-list entry: name|country|state),
+      // so "NYC", "New York" and "New York City" share one saved search, while New York State or Rome (Georgia) stay separate.
+      const want = norm(body.want), place = placeOf(body);
+      const same = (r: Block) => norm(r.want) === want && !/They've asked for more/.test(r.prompt || "")
+        && (!want || (r.pv || 1) === (Number(body.pv) || 1));  // a subject list made by an older way of searching is searched fresh
+      const pick = "id, city, country, want, prompt, pv, place";
+      const base = () => db.from("searches").select(pick).eq("kind", "spots").eq("status", "done").eq("web", true).gte("created_at", since).not("result", "is", null);
+      const [pn, pc] = place.split("|");  // folded: only letters, numbers and spaces, so no wildcards
+      const { data: hits } = await base().like("place", `${pn}|${pc}|%`).order("created_at", { ascending: false }).limit(50);
+      let hit = (hits || []).find((r: Block) => same(r) && r.place === place) || (hits || []).find((r: Block) => same(r) && looseSame(r.place, place));
+      if (!hit) { // searches saved before v121 have no identity: match them on city and country, with or without accents and state
+        const { data: old } = await base().is("place", null).order("created_at", { ascending: false }).limit(500);
+        hit = (old || []).find((r: Block) => same(r) && looseSame(placeOf(r), place));
+        if (hit && place.split("|")[2]) await db.from("searches").update({ place }).eq("id", hit.id).is("place", null);  // remember its identity from now on
+      }
       if (hit) { console.log("shared result", hit.id, body.city); return reply({ id: hit.id, cached: true }); }
     }
     const over = await overLimits("spots", DAILY_LIMIT);
@@ -355,7 +379,7 @@ Deno.serve(async (req) => {
     if (over) return reply({ error: over }, 429);
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
-      prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false,
+      prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false, place: typeof body.place === "string" ? placeOf(body) : null,  // older apps: matched on city and country later
       effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "medium",
       pv: Number(body.pv) || 1,
     }).select("id").single();

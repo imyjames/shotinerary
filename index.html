@@ -745,7 +745,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">121</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">122</span></div></div>
   </div>
 </div>
 
@@ -1394,7 +1394,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   async function addCity(name, country) {
     const n = name.trim().replace(/\s+/g, " ");
     if (!n) return;
-    const existing = state.cities.find((c) => c.name.toLowerCase() === n.toLowerCase());
+    const existing = state.cities.find((c) => c.name.toLowerCase() === n.toLowerCase() || sameCity(c, { name: n, country }));
     if (existing) { selectCity(existing.id); return; }
     const id = newId(); const doc = { name: n.slice(0, 80), createdAt: new Date().toISOString() };
     const ctry = String(country || "").trim() || guessCountry(n); if (ctry) doc.country = ctry.slice(0, 80);
@@ -1423,10 +1423,58 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const n = w.norms[i];
       if (n.startsWith(q)) pre.push(i); else if (word.length < max && n.includes(" " + q)) word.push(i);
     }
+    // Another name for a city ("NYC", "Antwerp", "Geneva") puts that city first
+    const a = aliasOf(parts[0], parts.slice(1).join(" "));
+    if (a) { const an = normName(a.name), ac = normName(a.country), j = w.norms.findIndex((n, i) => n === an && w.cnorm[w.ci[i]] === ac); if (j >= 0) { pre.unshift(j); if (word.includes(j)) word.splice(word.indexOf(j), 1); if (pre.indexOf(j, 1) > 0) pre.splice(pre.indexOf(j, 1), 1); } }
     return [...pre, ...word].slice(0, max).map((i) => ({ name: w.names[i], country: w.countries[w.ci[i]], region: w.ri[i] >= 0 ? w.regions[w.ri[i]] : "" }));
   }
   // The country of the biggest town with exactly this name ("Melbourne" -> Australia), or "".
   function guessCountry(name) { const w = worldIndex(); if (!w) return ""; const q = normName(name); if (!q) return ""; const i = w.norms.indexOf(q); return i < 0 ? "" : w.countries[w.ci[i]]; }
+  // ---------- One city, many names (Jamie, 2 Dec 2026: "NYC" and "New York City" are the same; New York State is not) ----------
+  // Other names people type for a city, and the city in the list above they mean. Only true other names for the same city.
+  // "only": the other name is also a different real town, so it only counts when that country is given (Roma, Queensland stays Roma).
+  const CITY_ALIASES = [
+    ["new york|new york ny|nyc|ny|new york new york", "New York City", "USA"], ["la|l a", "Los Angeles", "USA"], ["sf|san fran", "San Francisco", "USA"],
+    ["washington dc|washington d c|dc", "Washington, D.C.", "USA"], ["antwerp|anvers", "Antwerpen", "Belgium"], ["bruxelles|brussel", "Brussels", "Belgium"],
+    ["bruges", "Brugge", "Belgium"], ["ghent", "Gent", "Belgium"], ["den haag|s gravenhage", "The Hague", "Netherlands"],
+    ["saigon|hcmc|ho chi minh", "Ho Chi Minh City", "Vietnam"], ["kiev", "Kyiv", "Ukraine"], ["bombay", "Mumbai", "India"], ["calcutta", "Kolkata", "India"],
+    ["madras", "Chennai", "India"], ["bangalore", "Bengaluru", "India"], ["peking", "Beijing", "China"], ["rangoon", "Yangon", "Myanmar"],
+    ["lisboa", "Lisbon", "Portugal"], ["venezia", "Venice", "Italy"], ["roma", "Rome", "Italy", 1], ["firenze", "Florence", "Italy"], ["napoli", "Naples", "Italy"],
+    ["milano", "Milan", "Italy"], ["torino", "Turin", "Italy"], ["genova", "Genoa", "Italy"], ["praha", "Prague", "Czechia"], ["wien", "Vienna", "Austria"],
+    ["munchen|muenchen", "Munich", "Germany"], ["cologne|koeln", "Köln", "Germany"], ["nuremberg|nuernberg", "Nürnberg", "Germany"],
+    ["geneva|geneve|genf", "Genève", "Switzerland"], ["zuerich", "Zürich", "Switzerland"], ["lucerne", "Luzern", "Switzerland"],
+    ["kobenhavn", "Copenhagen", "Denmark"], ["gothenburg", "Göteborg", "Sweden"], ["seville", "Sevilla", "Spain"], ["krakow|cracow", "Kraków", "Poland"],
+    ["warszawa", "Warsaw", "Poland"], ["athina|athenai", "Athens", "Greece"], ["moskva", "Moscow", "Russia"], ["st petersburg|st petersburg russia", "Saint Petersburg", "Russia", 1],
+    ["marrakech", "Marrakesh", "Morocco"], ["rio", "Rio de Janeiro", "Brazil"], ["cdmx|ciudad de mexico", "Mexico City", "Mexico"],
+    ["montreal", "Montréal", "Canada"], ["quebec city|quebec", "Québec", "Canada"], ["kl", "Kuala Lumpur", "Malaysia"],
+  ];
+  const COUNTRY_ALIASES = { "us": "usa", "u s": "usa", "u s a": "usa", "united states": "usa", "united states of america": "usa", "america": "usa", "uk": "united kingdom", "u k": "united kingdom", "england": "united kingdom", "scotland": "united kingdom", "wales": "united kingdom", "northern ireland": "united kingdom", "great britain": "united kingdom", "britain": "united kingdom", "holland": "netherlands", "czech republic": "czechia", "korea": "south korea", "republic of korea": "south korea", "uae": "united arab emirates", "turkiye": "turkey", "viet nam": "vietnam" };
+  const canonCountry = (c) => { const k = normName(c); return COUNTRY_ALIASES[k] || k; };
+  let ALIAS = null;
+  // The city a typed name really means ("NYC" -> New York City, USA), or null when it's not another name for one
+  function aliasOf(name, country) {
+    if (!ALIAS) { ALIAS = new Map(); for (const [as, n, c, only] of CITY_ALIASES) for (const a of as.split("|")) ALIAS.set(a, { name: n, country: c, only: !!only }); }
+    const a = ALIAS.get(normName(name)); if (!a) return null; const k = canonCountry(country);
+    return (k ? k === normName(a.country) : !a.only) ? a : null;
+  }
+  // A city's one stable identity: its entry in the world list (name, country, state), whatever name it was typed with.
+  // "New York", "NYC" and "New York City" give the same key; New York State, Rome (Italy) and Rome (Georgia) stay different.
+  // A city that isn't in the list keeps its own name. Shared saved searches (server) and saved lists on the phone use it.
+  const PK = new Map();
+  function placeKey(name, country, region) {
+    if (name && typeof name === "object") ({ name, country, region } = name);
+    const memo = [name, country, region].join("\u0001"); if (PK.has(memo)) return PK.get(memo);
+    let n = normName(name), k = canonCountry(country), r = normName(region);
+    const a = aliasOf(name, country); if (a) { n = normName(a.name); k = normName(a.country); r = ""; }
+    let key = n + "|" + k + "|" + r; const w = worldIndex();
+    if (w && n) for (let i = 0; i < w.norms.length; i++) {
+      if (w.norms[i] !== n || (k && w.cnorm[w.ci[i]] !== k)) continue;
+      if (r && !(w.ri[i] >= 0 && w.rnorm[w.ri[i]] === r)) continue;
+      key = n + "|" + w.cnorm[w.ci[i]] + "|" + (w.ri[i] >= 0 ? w.rnorm[w.ri[i]] : ""); break; // biggest town of that name first
+    }
+    if (PK.size > 2000) PK.clear(); PK.set(memo, key); return key;
+  }
+  const sameCity = (a, b) => !!a && !!b && placeKey(a) === placeKey(b);
   // Suggestions under a city name box. onPick(city) gets {name, country}.
   function citySuggest(input, onPick, holder) {
     const box = document.createElement("div"); box.className = "csug"; box.hidden = true; (holder || input.parentElement).appendChild(box);
@@ -1442,7 +1490,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   // Find a city by name, or create it. Returns its id (or null if it couldn't be saved).
   async function ensureCity(name, country, region) {
     const n = String(name || "").trim().replace(/\s+/g, " ").slice(0, 80); if (!n) return null;
-    const ex = state.cities.find((c) => normName(c.name) === normName(n)); if (ex) return ex.id;
+    const ex = state.cities.find((c) => sameCity(c, { name: n, country, region })) || (!country && state.cities.find((c) => normName(c.name) === normName(n))); if (ex) return ex.id;
     const id = newId(); const doc = { name: n, createdAt: new Date().toISOString() }; const ctry = String(country || "").trim() || guessCountry(n); if (ctry) doc.country = ctry.slice(0, 80); if (region) doc.region = String(region).slice(0, 80);
     try { await withRetry(() => state.db.collection("cities").doc(id).set(doc)); if (!state.cities.some((c) => c.id === id)) state.cities.push({ id, ...doc }); return id; } catch (e) { toast("Couldn't add the city. " + errText(e)); return null; }
   }
@@ -1607,10 +1655,10 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       return `<div class="pgroup${fold ? " folded" : ""}"><button type="button" class="pghead" data-k="${esc(k)}" aria-expanded="${!fold}"><h5>${esc(k)}</h5><span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span><span class="pchev" aria-hidden="true">›</span></button>${fold ? "" : cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
     if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p><button type="button" class="btn primary" id="emptyFind">Find Photo Spots</button></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact rowbtn" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
     let sug = [];
-    const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0]));
-    if (typed) sug = suggestCities(typed).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
+    const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0])) || !!aliasOf(typed.split(",")[0], typed.split(",").slice(1).join(" "));
+    if (typed) sug = suggestCities(typed).filter((w) => !state.cities.some((c) => sameCity(c, w)));
     if (typed && (sug.length || !haveIt)) {
-      sug = sug.filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
+      sug = sug.filter((w) => !state.cities.some((c) => sameCity(c, w)));
       const asTyped = typed.split(",")[0].trim() || typed;
       h += `<div class="pacts">${sug.length ? `<h6>${canFind() ? "Find photo spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${canFind() ? "📍 Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${canFind() ? `📍 Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
     }
@@ -1646,10 +1694,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("sheet").classList.remove("typing"); $("fsGo").disabled = false; $("fsIn").blur(); };
     const go = () => { const r = chosen; if (!r) return; if (r.c) selectCity(r.c.id); spotWith(r.c || pendingCity(r.name, r.country, r.region), $("fsWant").value); };
     const draw = () => { const v = $("fsIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
-      const mine = q ? state.cities.filter((c) => normName(c.name).includes(q)).slice(0, 4) : [];
-      const world = (v ? suggestCities(v) : []).filter((w) => !state.cities.some((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)));
+      const al = q && aliasOf(name, v.split(",").slice(1).join(" "));
+      const mine = q ? state.cities.filter((c) => normName(c.name).includes(q) || (al && sameCity(c, al))).slice(0, 4) : [];
+      const world = (v ? suggestCities(v) : []).filter((w) => !state.cities.some((c) => sameCity(c, w)));
       rows = [...mine.map((c) => ({ c, name: c.name, country: c.country || "", region: c.region })), ...world.map((w) => ({ name: w.name, country: w.country, region: w.region }))];
-      if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: guessCountry(name), typed: true });
+      if (name && !al && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: guessCountry(name), typed: true });
       $("fsList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
       $("fsList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
     $("fsIn").oninput = () => { chosen = null; $("fsGo").disabled = true; draw(); };
@@ -1667,8 +1716,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
     const go = async () => { const r = chosen; if (!r) return; closeSheet(); if (r.c) { selectCity(r.c.id); return; } const id = await ensureCity(r.name, r.country || undefined, r.region); if (id) { selectCity(id); toast(`${r.name} added.`); } };
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
-      rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => normName(c.name) === normName(w.name) && normName(c.country) === normName(w.country)) }));
-      if (name && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
+      rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => sameCity(c, w)) }));
+      if (name && !aliasOf(name, v.split(",").slice(1).join(" ")) && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
       $("acList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
       $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
     $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add city"; draw(); };
@@ -1911,13 +1960,16 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   // Results are remembered on this phone, per city, so opening them again is instant and free
   // Jamie (30 Nov): the same search again (same city, same subject or none) opens the saved list instantly and free; one saved list per subject
   const wantKey = (w) => normName(String(w || "").trim());
-  const sugKey = (c, w) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "") + (wantKey(w) ? "~" + wantKey(w) : "");
+  // v121: saved per city identity, so "NYC" and "New York City" share one saved list (lists saved before by name are still found)
+  const sugKey = (c, w) => "shot.sug.p." + placeKey(c) + (wantKey(w) ? "~" + wantKey(w) : "");
+  const sugKeyOld = (c, w) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "") + (wantKey(w) ? "~" + wantKey(w) : "");
   // v117: a subject list saved by an older way of searching isn't reopened, so the better subject search shows (plain lists are kept)
   // v120: a free photo picked by older, weaker checks is looked up again (it could be a painting or the wrong subject)
   const freshFt = (v) => { if (v) for (const r of v.list) if (r && r._fv !== FREE_V) { delete r._ft; delete r._fv; } return v; };
   function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (!wantKey(v.want) || (v.pv || 1) === SUBJECT_PV) ? freshFt(v) : null;
     try { const v = ok(JSON.parse(localStorage.getItem(sugKey(c, w)) || "null")); if (v) return v;
-      const old = ok(JSON.parse(localStorage.getItem(sugKey(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
+      const byName = ok(JSON.parse(localStorage.getItem(sugKeyOld(c, w)) || "null")); if (byName) { try { localStorage.setItem(sugKey(c, w), JSON.stringify(byName)); } catch {} return byName; }
+      const old = ok(JSON.parse(localStorage.getItem(sugKeyOld(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
   function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
   function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", pv: s.want ? SUBJECT_PV : 1, searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
@@ -2008,7 +2060,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     // Jamie (30 Nov): a search left over from before (another subject) must never stand in for the one just asked for
     if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
     if (!job) {
-      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", want: s.want || "", pv: s.want ? SUBJECT_PV : 1 }, signal);
+      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", place: placeKey(c), want: s.want || "", pv: s.want ? SUBJECT_PV : 1 }, signal);
       if (!r || !r.id) throw { code: (r && r.error) || "network", retryAt: r && r.retry_at };
       job = { id: r.id, at: Date.now(), more: !!s.list.length, want: s.want || "" }; jobSet(c, job);
     }
