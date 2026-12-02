@@ -137,6 +137,8 @@ body.selecting { padding-bottom: 120px; }
 .sugtick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin: -12px -8px -12px 0; padding: 0; background: none; border: 0; cursor: pointer; }
 .sugtick:disabled { cursor: default; }
 .sugt { flex: 1; } .sugwhy { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sugline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 3px; } .sugline .sugltag { margin-top: 0; }
+.sugt .sugsee { font-size: 15px; padding: 6px 0; margin: -6px 0; }
 .sugltag { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border-radius: 999px; font-size: 13px; padding: 3px 10px; margin-top: 3px; }
 .sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; max-height: 62vh; object-fit: contain; display: block; } /* v120: the whole photo, never cropped (Photos app), like Free Photo */
 .sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
@@ -743,7 +745,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">120</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">121</span></div></div>
   </div>
 </div>
 
@@ -2125,10 +2127,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
     // v119 (Jamie, 2 Dec): the list is for choosing, so each spot is short (App Store pattern): photo, name, one line on why, best light.
+    // v121 (Jamie: "the one free photo is not enough"): See photos (Google Images) stays on every result, and near the top of the details.
     // Tap a spot for all its details; tap the circle to tick it.
     if (s.open) { const k = s.open, r = s.list.find((x) => normName(x.spot_name) === k); if (r) return renderSugDetail(c, s, r); s.open = null; }
     const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "", why = r.why || (r.aim ? "Aim at: " + r.aim : "");
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}" aria-label="${esc(r.spot_name)}. Details"><button type="button" class="sugtick"${had ? " disabled" : ""} aria-pressed="${on}" aria-label="${had ? "In your list" : on ? "Selected" : "Select"}"><span class="sugc" aria-hidden="true">✓</span></button><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${why ? `<small class="sugwhy">${esc(why)}</small>` : ""}${ls ? `<span class="sugltag">${esc(ls)}</span>` : ""}`}</span><img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}><span class="chev" aria-hidden="true">›</span></div>`; };
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}" aria-label="${esc(r.spot_name)}. Details"><button type="button" class="sugtick"${had ? " disabled" : ""} aria-pressed="${on}" aria-label="${had ? "In your list" : on ? "Selected" : "Select"}"><span class="sugc" aria-hidden="true">✓</span></button><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${why ? `<small class="sugwhy">${esc(why)}</small>` : ""}<span class="sugline">${ls ? `<span class="sugltag">${esc(ls)}</span>` : ""}<a class="reflink sugsee" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See photos ›</a></span>`}</span><img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}><span class="chev" aria-hidden="true">›</span></div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
@@ -2144,7 +2147,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       if (!ftLook.has(r)) ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
       ftLook.get(r).then((l) => { r._ft = l[0] ? l[0].small : ""; r._fv = FREE_V; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
     g.querySelectorAll(".sugtick").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const i = +x.closest(".sugrow").dataset.i; if (spotHad(c.id, s.list[i])) return; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
-    g.querySelectorAll(".sugrow").forEach((b) => { const open = () => { const r = s.list[+b.dataset.i]; if (!r) return; s.listTop = g.scrollTop; s.open = normName(r.spot_name); renderSugSheet(c); }; b.onclick = open; b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); open(); } }; });
+    g.querySelectorAll(".sugrow").forEach((b) => { const open = () => { const r = s.list[+b.dataset.i]; if (!r) return; s.listTop = g.scrollTop; s.open = normName(r.spot_name); renderSugSheet(c); }; b.onclick = (e) => { if (e.target.closest("a")) return; open(); }; b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); open(); } }; });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     if ($("sugMore")) $("sugMore").onclick = () => runSpots(c);
     if ($("sugJust2")) $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } };
@@ -2165,9 +2168,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugBack">‹ Back</button><b></b><span></span></div>
       <div class="sdpic"${r._ft === "" ? " hidden" : ""}><img id="sdImg" alt=""${r._ft ? ` src="${esc(r._ft)}"` : ""}></div><div class="frcred" id="sdCred" hidden></div>
       <div class="sdbody"><h2 class="sdname">${esc(r.spot_name)}</h2>${r.why ? `<p class="sdwhy">${esc(r.why)}</p>` : ""}
+      <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
       <div class="sdlab">Best light</div><span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${lt.includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${lt.includes(k)}">${l}</button>`).join("")}</span>
       ${rows.length ? `<div class="setgrp sdgrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>` : ""}
-      <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
       <div class="sugnote note">Found by AI, so check it with See photos. When you add it, all of this is saved on the spot.</div></div>
       <div class="sugbar"><button type="button" class="btn ${on || had ? "" : "primary"}" id="sdPick"${had ? " disabled" : ""}>${had ? "In Your List" : on ? "✓ Selected" : "Select This Spot"}</button></div>`;
     g.scrollTop = keepTop;
