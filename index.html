@@ -132,7 +132,18 @@ body.selecting { padding-bottom: 120px; }
 .sugsec + .sugrow { border-top: 0; }
 .sugrow .sugc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: transparent; font-size: 13px; line-height: 20px; text-align: center; margin-top: 1px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
-.sugrow.had { opacity: .45; cursor: default; }
+.sugrow.had { opacity: .45; }
+.sugrow { align-items: center; padding-left: 4px; } .sugrow .chev { flex: none; color: var(--muted); font-size: 20px; margin-left: -4px; }
+.sugtick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin: -12px -8px -12px 0; padding: 0; background: none; border: 0; cursor: pointer; }
+.sugtick:disabled { cursor: default; }
+.sugt { flex: 1; } .sugwhy { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sugltag { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border-radius: 999px; font-size: 13px; padding: 3px 10px; margin-top: 3px; }
+.sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
+.sdname { font: 700 22px/1.25 var(--font-body); margin: 8px 0 0; } .sdwhy { margin: 0; font-size: 17px; line-height: 1.35; }
+.sdlab { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
+.sdbody .sdgrp { margin-top: 6px; } .sdbody .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; } .sdk { font-size: 13px; color: var(--muted); } .sdv { font-size: 17px; }
+.sdbody .sugnote { padding: 0; } .sdbody .suglights { gap: 8px; margin: 0; } .sdbody .suglt { font-size: 15px; padding: 7px 14px; min-height: 36px; }
 .sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .reflink { color: var(--accent); text-decoration: none; } /* "See photos of this spot ›" looks the same everywhere */
  .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
@@ -732,7 +743,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">118</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">119</span></div></div>
   </div>
 </div>
 
@@ -1993,6 +2004,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const job = window.shotServer && jobGet(c);
     if (job && spotSugs[c.id].status !== "looking") { runSpots(c, !job.more); return; }
     if (ask && spotSugs[c.id].status !== "looking") spotSugs[c.id].status = "start";
+    spotSugs[c.id].open = null; $("sheetGroup").dataset.detail = "";
     renderSugSheet(c);
   }
   const ftLook = new WeakMap();
@@ -2033,33 +2045,63 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       $("sugOther").onclick = () => { s.status = "start"; s.want = ""; renderSugSheet(c); }; return;
     }
     // Jamie (30 Nov): with a subject, the list is only that; up to 2 standout spots outside it go in "Also worth a look" at the bottom
-    const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "";
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}"${had ? ' aria-disabled="true"' : ""} aria-pressed="${on}"><span class="sugc" aria-hidden="true">✓</span><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${r.travel ? `<small class="sugaway">${esc(r.travel)} from ${esc(c.name)}</small>` : ""}${r.aim ? `<small>Aim at: ${esc(r.aim)}</small>` : ""}${r.editLight ? `<span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${(r.light || []).includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${(r.light || []).includes(k)}">${l}</button>`).join("")}</span>` : `<button type="button" class="suglchip" aria-label="Best light: ${esc(ls || "not set")}. Tap to change">${esc(ls || "Set light")}</button>`}${r.when ? `<small>${esc(r.when)}</small>` : ""}${refLinks(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}`}</span>${had ? "" : `<img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}>`}</div>`; };
+    // v119 (Jamie, 2 Dec): the list is for choosing, so each spot is short (App Store pattern): photo, name, one line on why, best light.
+    // Tap a spot for all its details; tap the circle to tick it.
+    if (s.open) { const k = s.open, r = s.list.find((x) => normName(x.spot_name) === k); if (r) return renderSugDetail(c, s, r); s.open = null; }
+    const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "", why = r.why || (r.aim ? "Aim at: " + r.aim : "");
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}" aria-label="${esc(r.spot_name)}. Details"><button type="button" class="sugtick"${had ? " disabled" : ""} aria-pressed="${on}" aria-label="${had ? "In your list" : on ? "Selected" : "Select"}"><span class="sugc" aria-hidden="true">✓</span></button><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${why ? `<small class="sugwhy">${esc(why)}</small>` : ""}${ls ? `<span class="sugltag">${esc(ls)}</span>` : ""}`}</span><img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}><span class="chev" aria-hidden="true">›</span></div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest more</button>`}
-      <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Found by AI, so check each one with See photos.</div>
+      <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Found by AI, so check each one with See photos.</div>
       <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
-    // Best light is only a suggestion: tap to change it before adding (Jamie: Luna Park's sign in daylight, not at night)
-    // One light tag per spot (Jamie, 30 Nov); tap it to change the light before adding
-    g.querySelectorAll(".suglchip").forEach((x) => x.onclick = (e) => { e.stopPropagation(); s.list[+x.closest(".sugrow").dataset.i].editLight = true; renderSugSheet(c); });
-    g.querySelectorAll(".suglt").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const r = s.list[+x.closest(".sugrow").dataset.i], k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
+    if (g.dataset.detail) { g.dataset.detail = ""; g.scrollTop = s.listTop || 0; }
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
       // one look-up per spot, even when the list redraws while spots are still arriving
       if (!ftLook.has(r)) ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
       ftLook.get(r).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
-    g.querySelectorAll("img.sugthumb").forEach((im) => im.onclick = async (e) => { e.stopPropagation(); const r = s.list[+im.dataset.ft]; if (!r) return; try { const l = await freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name); openZoomList(l, 0); } catch {} });
-    g.querySelectorAll(".sugrow").forEach((b) => b.onclick = (e) => { if (e.target.closest("a, .suglt, .suglchip") || b.classList.contains("had")) return; const i = +b.dataset.i; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
+    g.querySelectorAll(".sugtick").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const i = +x.closest(".sugrow").dataset.i; if (spotHad(c.id, s.list[i])) return; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
+    g.querySelectorAll(".sugrow").forEach((b) => { const open = () => { const r = s.list[+b.dataset.i]; if (!r) return; s.listTop = g.scrollTop; s.open = normName(r.spot_name); renderSugSheet(c); }; b.onclick = open; b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); open(); } }; });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     if ($("sugMore")) $("sugMore").onclick = () => runSpots(c);
     if ($("sugJust2")) $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } };
     // Jamie (30 Nov): the "what I'm looking for" box must always be there, also on saved results
     $("sugWantForm").onsubmit = (e) => { e.preventDefault(); if (s.status === "looking") return; s.want = $("sugWant2").value.trim().slice(0, 120); runSpots(c, true); };
     $("sugAdd").onclick = () => { if (s.status !== "looking") addSpots(c); };
+  }
+  // v119: one spot's full details before you choose it (App Store: tap an app in the list for its page). Nothing here is lost:
+  // adding it saves all of this on the spot, as before.
+  function renderSugDetail(c, s, r) {
+    const g = $("sheetGroup"), i = s.list.indexOf(r), had = spotHad(c.id, r), on = s.picked.has(i), lt = r.light || [];
+    // While spots are still arriving the list redraws often; this page only redraws when something on it changes
+    const sig = [normName(r.spot_name), on, had, lt.join(","), r._ft || ""].join("|"), shown = g.dataset.detail && $("sdPick"); if (shown && g.dataset.detail === sig) return; const first = !shown; g.dataset.detail = sig;
+    // the list can be renumbered when the search finishes, so buttons look the spot up by name when tapped
+    const key = normName(r.spot_name), now = () => s.list.findIndex((x) => normName(x.spot_name) === key);
+    const ft = ftLook.get(r), keepTop = first ? 0 : g.scrollTop;
+    const rows = [r.aim ? ["Aim at", r.aim] : null, r.when ? ["When to go", r.when] : null, r.travel ? ["How far", `${r.travel} from ${c.name}`] : null].filter(Boolean);
+    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugBack">‹ Back</button><b></b><span></span></div>
+      <div class="sdpic"${r._ft === "" ? " hidden" : ""}><img id="sdImg" alt=""${r._ft ? ` src="${esc(r._ft)}"` : ""}></div><div class="frcred" id="sdCred" hidden></div>
+      <div class="sdbody"><h2 class="sdname">${esc(r.spot_name)}</h2>${r.why ? `<p class="sdwhy">${esc(r.why)}</p>` : ""}
+      <div class="sdlab">Best light</div><span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${lt.includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${lt.includes(k)}">${l}</button>`).join("")}</span>
+      ${rows.length ? `<div class="setgrp sdgrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>` : ""}
+      <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
+      <div class="sugnote note">Found by AI, so check it with See photos. When you add it, all of this is saved on the spot.</div></div>
+      <div class="sugbar"><button type="button" class="btn ${on || had ? "" : "primary"}" id="sdPick"${had ? " disabled" : ""}>${had ? "In Your List" : on ? "✓ Selected" : "Select This Spot"}</button></div>`;
+    g.scrollTop = keepTop;
+    $("sugBack").onclick = () => { s.open = null; renderSugSheet(c); };
+    $("sdPick").onclick = () => { const j = now(); if (j < 0 || spotHad(c.id, s.list[j])) return; if (s.picked.has(j)) s.picked.delete(j); else s.picked.add(j); renderSugSheet(c); };
+    // Best light is only a suggestion: change it here before adding (Jamie: Luna Park's sign in daylight, not at night)
+    g.querySelectorAll(".suglt").forEach((x) => x.onclick = () => { const r = s.list[now()]; if (!r) return; const k = x.dataset.lt, ls = new Set(r.light || []); if (ls.has(k)) ls.delete(k); else ls.add(k); r.light = LIGHTS.map(([q]) => q).filter((q) => ls.has(q)); sugKeep(c, s); renderSugSheet(c); });
+    // The big free photo, with its credit; tap it to see it full screen and swipe through the others
+    const im = $("sdImg");
+    if (!ft && r._ft !== "") ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
+    (ftLook.get(r) || Promise.resolve([])).then((l) => { if (!im.isConnected) return; const x = l[0]; if (r._ft == null) r._ft = x ? x.small : "";
+      if (!x) { im.parentNode.hidden = true; return; } im.src = x.big; { const cr = $("sdCred"); cr.innerHTML = `<a href="${esc(x.page)}" target="_blank" rel="noopener">Photo: ${esc(x.by)} · ${esc(x.lic)} ›</a>`; cr.hidden = false; im.onclick = () => openZoomList(l, 0); im.style.cursor = "zoom-in"; } })
+      .catch(() => { if (im.isConnected) im.parentNode.hidden = true; });
   }
   async function addSpots(c) {
     if (c.pending) { const tmp = c.id, s0 = spotSugs[tmp]; const id = await ensureCity(c.name, c.country, c.region); if (!id) return; c = state.cities.find((x) => x.id === id) || { id, name: c.name, country: c.country }; spotSugs[id] = s0; delete spotSugs[tmp]; $("pickSearch").value = ""; selectCity(id); }
