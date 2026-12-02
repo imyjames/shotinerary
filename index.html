@@ -25,6 +25,8 @@
   color-scheme: dark;
 }
 html, body { background: var(--bg); color: var(--fg); }
+/* v124 (Jamie: Search cut off at the right edge on iPhone): nothing may make a screen wider than the phone, and full-screen sheets are exactly the phone's width */
+html { overflow-x: clip; } .sheet { right: auto; width: 100vw; max-width: 100%; }
 body {
   font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -745,7 +747,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">123</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">124</span></div></div>
   </div>
 </div>
 
