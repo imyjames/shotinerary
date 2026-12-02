@@ -76,7 +76,7 @@ jobs:
           T0=$(date +%s)
           for i in $(seq 1 150); do
             sleep 5; S=$(call "{\"action\":\"status\",\"id\":\"$ID\"}")
-            ST=$(echo "$S" | jq -r .status); echo "$(( $(date +%s) - T0 ))s: $ST steps=$(echo "$S" | jq -r .steps) searches=$(echo "$S" | jq -r .searches) cost=$(echo "$S" | jq -r .cost)"
+            ST=$(echo "$S" | jq -r .status); echo "$(( $(date +%s) - T0 ))s: $ST steps=$(echo "$S" | jq -r .steps) searches=$(echo "$S" | jq -r .searches) cost=$(echo "$S" | jq -r .cost) shown=$(echo "$S" | jq -r ".partial | length")"
             if [ "$ST" != running ]; then echo "$S" | jq .; echo "spots: $(echo "$S" | jq '.result.spots | length')"; test "$ST" = done; exit $?; fi
           done
           echo "Still running after 12 minutes"; exit 1

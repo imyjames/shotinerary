@@ -91,6 +91,25 @@ function parseAnswer(blocks: Block[]) {
   try { return JSON.parse(text.slice(a, z + 1)); } catch { return null; }
 }
 
+// Spots as they're found (Jamie, 2 Dec 2026): every spot the AI has finished writing so far, so the phone can show them
+// one by one while it writes the rest. Only whole spots count; a half-written one waits for the next look.
+function partialSpots(text: string): Block[] {
+  let b = -1; for (const m of text.matchAll(/\{\s*"spots"\s*:\s*\[/g)) b = m.index! + m[0].length - 1;
+  if (b < 0) return [];
+  const out: Block[] = [];
+  let depth = 0, str = false, esc = false, from = -1;
+  for (let i = b + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (str) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') str = false; continue; }
+    if (ch === '"') str = true;
+    else if (ch === "{") { if (!depth++) from = i; }
+    else if (ch === "}") { if (depth && !--depth) { try { out.push(JSON.parse(text.slice(from, i + 1))); } catch { /* skip */ } } }
+    else if (ch === "]" && !depth) break;
+  }
+  return out;
+}
+const textOf = (blocks: Block[]) => blocks.filter((b) => b && b.type === "text").map((b) => b.text || "").join("");
+
 // Claude Opus 5.5: $4 per million tokens in, $20 out, cache reads $0.20; web searches $10 per thousand.
 function costOf(u: Block) {
   return ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * 4e-6 + (u.cache_read_input_tokens || 0) * 0.2e-6
@@ -131,6 +150,17 @@ async function runStep(id: string) {
   let stop: string | null = null;
   let cut = false;
   let container: string | null = row.container || null;
+  // Spots finished so far (this step's writing joins on to what earlier steps wrote), saved as soon as a new one is complete.
+  const priorText = textOf(prior);
+  let shown = (row.partial || []).length, lastShow = 0, waiting = false;
+  const showSpots = () => {
+    if (Date.now() - lastShow < 1500) { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; showSpots(); }, 1600); } return; }
+    const now = textOf(live.filter((b) => b && b.type === "text"));
+    const spots = partialSpots(priorText + now);
+    if (spots.length <= shown) return;
+    shown = spots.length; lastShow = Date.now();
+    beating = beating.then(() => save({ partial: spots })).then(() => {}, () => {});
+  };
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
   // A short diary of the last few steps (one line each), for diagnosing.
@@ -163,7 +193,7 @@ async function runStep(id: string) {
       else if (ev.type === "content_block_start") { const b = { ...ev.content_block }; if (b.type === "server_tool_use" || b.type === "tool_use") b._json = ""; live[ev.index] = b; }
       else if (ev.type === "content_block_delta") {
         const b = live[ev.index], d = ev.delta || {}; if (!b) continue;
-        if (d.type === "text_delta") b.text = (b.text || "") + d.text;
+        if (d.type === "text_delta") { b.text = (b.text || "") + d.text; if (d.text.includes("}")) showSpots(); }
         else if (d.type === "thinking_delta") b.thinking = (b.thinking || "") + d.thinking;
         else if (d.type === "signature_delta") b.signature = (b.signature || "") + d.signature;
         else if (d.type === "input_json_delta") b._json += d.partial_json;
@@ -172,6 +202,7 @@ async function runStep(id: string) {
         const b = live[ev.index]; if (!b) continue;
         if ("_json" in b) { try { b.input = b._json ? JSON.parse(b._json) : (b.input || {}); } catch { /* keep as is */ } delete b._json; }
         done.push(b);
+        if (b.type === "text") { lastShow = 0; showSpots(); }
         // Save progress at each of the AI's own calls, so a step that is stopped without warning loses nothing.
         if (b.type === "server_tool_use" && !b.caller) { const k = prior.concat(done); beating = beating.then(() => save({ blocks: k, container })).then(() => {}, () => {}); }
       } else if (ev.type === "message_delta") { if (ev.delta?.stop_reason) stop = ev.delta.stop_reason; if (ev.delta?.container?.id) container = ev.delta.container.id; Object.assign(usage, ev.usage || {}); }
@@ -188,7 +219,7 @@ async function runStep(id: string) {
       const code = status === 401 || status === 403 ? "server_key" : /credit|balance|billing/i.test(msg) ? "no_credit"
         : status === 429 || status === 529 || status >= 500 ? "busy" : /web.?search/i.test(msg) ? "no_web_search" : "api_error";
       if (code === "no_web_search" && row.web) { // carry on without the web, once
-        await save({ web: false, blocks: [], steps: 0, container: null });
+        await save({ web: false, blocks: [], steps: 0, container: null, partial: null });
         later(runStep(id));
         return;
       }
@@ -203,7 +234,7 @@ async function runStep(id: string) {
       // A carried-on search the API won't accept: start the search over from the beginning, once.
       if (prior.length && code === "api_error" && !(row.retries || "").includes("restarted")) {
         console.log("restarting search", id, msg.slice(0, 200));
-        await save({ blocks: [], steps: 0, container: null, retries: (row.retries || "") + " restarted" });
+        await save({ blocks: [], steps: 0, container: null, partial: null, retries: (row.retries || "") + " restarted" });
         later(runStep(id));
         return;
       }
@@ -241,7 +272,7 @@ async function runStep(id: string) {
   if (stop === "refusal") {
     // A carried-on search that is turned down: start it over once from the beginning before giving up.
     if (prior.length && !(row.retries || "").includes("restarted")) {
-      await save({ blocks: [], steps: 0, container: null, searches, cost, retries: (row.retries || "") + " restarted", note: diary(`step ${n} turned down after carrying on: restarting`) });
+      await save({ blocks: [], steps: 0, container: null, partial: null, searches, cost, retries: (row.retries || "") + " restarted", note: diary(`step ${n} turned down after carrying on: restarting`) });
       later(fetch(SELF, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "step", id }) }));
       return;
     }
@@ -336,11 +367,11 @@ Deno.serve(async (req) => {
   if (body.action === "step" && typeof body.id === "string") { later(runStep(body.id)); return reply({ ok: true }); }
 
   if (body.action === "status" && typeof body.id === "string") {
-    const { data: row } = await db.from("searches").select("status, result, error, searches, cost, web, steps, updated_at, created_at").eq("id", body.id).single();
+    const { data: row } = await db.from("searches").select("status, result, error, searches, cost, web, steps, updated_at, created_at, partial").eq("id", body.id).single();
     if (!row) return reply({ error: "not_found" }, 404);
     // A step that died without handing over (rare): start the next one now.
     if (row.status === "running" && Date.now() - Date.parse(row.updated_at) > STALE_MS) later(runStep(body.id));
-    return reply({ status: row.status, result: row.result, error: row.error, searches: row.searches, cost: Number(row.cost), web: row.web, steps: row.steps, started: row.created_at });
+    return reply({ status: row.status, result: row.result, error: row.error, searches: row.searches, cost: Number(row.cost), web: row.web, steps: row.steps, started: row.created_at, ...(row.status === "running" && row.partial ? { partial: row.partial } : {}) });
   }
 
   return reply({ error: "bad_request" }, 400);
