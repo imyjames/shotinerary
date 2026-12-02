@@ -138,7 +138,7 @@ body.selecting { padding-bottom: 120px; }
 .sugtick:disabled { cursor: default; }
 .sugt { flex: 1; } .sugwhy { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sugltag { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border-radius: 999px; font-size: 13px; padding: 3px 10px; margin-top: 3px; }
-.sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; max-height: 62vh; object-fit: contain; display: block; } /* v120: the whole photo, never cropped (Photos app), like Free Photo */
 .sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
 .sdname { font: 700 22px/1.25 var(--font-body); margin: 8px 0 0; } .sdwhy { margin: 0; font-size: 17px; line-height: 1.35; }
 .sdlab { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
@@ -683,7 +683,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .frcred, .lbcredit { padding: 10px 16px; font-size: 13px; } .lbcredit { padding: 2px 0 6px; }
 .frcred a, .lbcredit a { color: var(--muted); text-decoration: none; }
 .lbref .lbown { width: 100%; margin: 4px 0 0; } .lbref .lbmorefree { display: block; background: none; border: 0; color: var(--accent); font: 15px var(--font-body); padding: 0; min-height: 44px; cursor: pointer; }
-.sugthumb { flex: none; width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--panel-2); margin-left: auto; }
+.sugthumb { flex: none; width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--panel-2); margin-left: auto; object-position: 50% 30%; }
 /* v114 full-screen free photos (Photos style) */
 .zoom.zlist { z-index: 95; }
 .zoom .zcount { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); color: #fff; font: 600 17px var(--font-body); z-index: 2; pointer-events: none; }
@@ -743,7 +743,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">119</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">120</span></div></div>
   </div>
 </div>
 
@@ -1175,27 +1175,79 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const COMMONS = "https://commons.wikimedia.org/w/api.php";
   const stripHtml = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); };
   const freeOk = (lic) => /^(cc0|cc[ -]by(-sa)?(\s|$|-)|public domain|pd\b|pd-)/i.test(lic || "") && !/\bnc\b|\bnd\b|non-?commercial|no ?deriv|fair use|non-?free/i.test(lic || "");
-  async function commonsSearch(q) {
-    const u = COMMONS + "?" + new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: q + " filetype:bitmap", gsrnamespace: "6", gsrlimit: "40", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit" });
+  // v120 (Jamie: "for a photo app, all images must be photos. No drawings, paintings or AI images"): every free photo passes these checks
+  // before it can show anywhere (results, details, saved spots). Nothing good enough = the camera placeholder, never a wrong picture.
+  const FREE_V = 2; // bump when the checks change: older picks on the phone are checked again
+  // 1) Real photographs only. Commons labels art, scans and AI images in their categories, titles and descriptions.
+  const FREE_ART = /\b(paintings?|oil on|on canvas|canvas|watercolou?rs?|gouache|pastels?|drawings?|sketch(es|ed)?|illustrations?|engravings?|etchings?|lithographs?|chromolithographs?|woodcuts?|woodblocks?|aquatints?|mezzotints?|prints? by|art ?works?|works by|in art|artists?'s? impression|clip ?art|cartoons?|comics?|caricatures?|diagrams?|maps?|logos?|coats? of arms|posters?|postcards?|stamps?|banknotes?|coins?|book pages?|pages? from|plates? \d+|tafel|audubon|scans? of|scanned|renders?|rendering|3d models?|cgi|ai[- ]generated|generated (by|with|using) (an? )?(ai|artificial)|ai art|ai image|midjourney|stable diffusion|dall[-· ]?e|text-to-image|generative ai|firefly|upscaled)\b/i;
+  // with a subject (an animal, a plant, a sky event) it must also be the real thing in the wild, not a statue, museum piece or mural
+  const FREE_FAKE = /\b(museums?|mus[ée]e|exhibits?|exhibitions?|specimens?|taxiderm\w*|stuffed|mounted|skeletons?|fossils?|scale models?|replicas?|toys?|plush|figurines?|sculptures?|statues?|carvings?|murals?|graffiti|street art|mosaics?|stained glass|tapestr\w*|embroider\w*|ornaments?|decoys?|costumes?|mascots?)\b/i;
+  const FREE_SOFT = /midjourney|stable ?diffusion|dall|firefly|generative|novelai|leonardo|scan|scanner|vuescan|silverfast/i;
+  // 2) The photo must show the subject. Words are taken from the subject ("brown pelican") and from the spot name before its first comma
+  // ("Cormorants, herons, osprey and white pelicans, Sepulveda Basin, ..."); a general word like "birds" accepts any common bird.
+  const BIRDS = "bird aves heron egret pelican cormorant shag gull tern skimmer duck goose geese swan wigeon pintail merganser grebe loon coot gallinule moorhen crake hawk owl eagle osprey falcon kestrel harrier vulture condor buzzard hummingbird sparrow warbler finch wren thrush crow magpie swallow kingfisher woodpecker parrot parakeet lorikeet cockatoo cockatiel kookaburra plover sandpiper dunlin sanderling turnstone dowitcher curlew whimbrel godwit willet yellowlegs avocet oystercatcher ibis spoonbill stork flamingo bittern gannet albatross petrel shearwater puffin murre guillemot auk penguin frigatebird tropicbird anhinga quail pheasant grouse peacock peafowl dove pigeon cuckoo roadrunner nightjar tanager grosbeak blackbird grackle cowbird meadowlark bluebird mockingbird thrasher phoebe flycatcher kingbird vireo nuthatch chickadee titmouse bushtit waxwing starling myna honeyeater fairywren pardalote emu cassowary ostrich".split(" ");
+  const GENERIC = /^(birds?|waterbirds?|water birds?|shorebirds?|seabirds?|sea birds?|wading birds?|waders?|raptors?|birds? of prey|songbirds?|birdlife|wildfowl|waterfowl|birding|bird ?life)$/i;
+  const VAGUE = new Set("wildlife animal animals nature wild life way light lights sky view scene".split(" "));
+  const sing = (w) => w === "geese" ? "goose" : w === "mice" ? "mouse" : w === "wolves" ? "wolf" : /ies$/.test(w) && w.length > 4 ? w.slice(0, -3) + "y" : /(ches|shes|sses|xes)$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w;
+  function freeWords(p) {
+    const subj = (p.photoSubj || "").trim().toLowerCase(); if (!subj) return null; // a place: no subject check (the place is the subject)
+    const lead = String(p.spot || "").split(",")[0].toLowerCase().split(/\b(?:over|at|in|on|from|near|above|under|against|beside|by|of)\b/)[0];
+    const parts = [subj, ...lead.split(/\s*(?:,|&|\/|\band\b|\bwith\b|\bplus\b)\s*/)].map((x) => x.replace(/[^a-z' -]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const words = new Set(), phrases = new Set(); let birds = false;
+    for (const x of parts) {
+      if (GENERIC.test(x)) { birds = true; continue; }
+      const ws = x.split(" ").map((w) => sing(w.replace(/'s$/, ""))).filter(Boolean), head = ws[ws.length - 1];
+      if (ws.length > 1) phrases.add(ws.join(" "));
+      if (head && head.length >= 3 && !VAGUE.has(head)) words.add(head); if (BIRDS.includes(head)) birds = true;
+    }
+    if (subj && !GENERIC.test(subj) && ![...words].length && !phrases.size && !birds) return null; // too general to check ("wildlife")
+    return { words: [...words], phrases: [...phrases], birds };
+  }
+  const wordRx = (w) => new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s_-]+") + "(s|es)?\\b", "i");
+  function freeShows(text, ws) {
+    if (!ws) return true;
+    if (ws.words.some((w) => wordRx(w).test(text)) || ws.phrases.some((w) => wordRx(w).test(text))) return true;
+    return ws.birds && (/\b(birds?|aves|avian|ornitholog\w*|birding)\b/i.test(text) || BIRDS.some((b) => wordRx(b).test(text)));
+  }
+  // One file from Commons, judged. Returns the photo, or null with the reason (kept for the tests).
+  function freeJudge(pg, ws) {
+    const ii = (pg.imageinfo || [])[0]; if (!ii) return { why: "noinfo" };
+    if (!/^image\/(jpeg|png|webp)$/.test(ii.mime || "") || (ii.width || 0) < 800) return { why: "size" };
+    const m = ii.extmetadata || {}, v = (k) => stripHtml(m[k] && m[k].value);
+    const lic = v("LicenseShortName"); if (!freeOk(lic)) return { why: "licence" };
+    const title = (pg.title || "").replace(/^File:/, ""), text = [title.replace(/[_]/g, " ").replace(/\.\w+$/, ""), v("ObjectName"), v("ImageDescription"), v("Categories").replace(/\|/g, " · ")].join(" · ");
+    if (FREE_ART.test(text)) return { why: "art" };
+    if (ws && FREE_FAKE.test(text)) return { why: "fake" };
+    // a real camera wrote it: photos carry the camera's make or model; paintings, drawings and AI images don't
+    const cm = ii.commonmetadata; if (Array.isArray(cm)) { const g = (n) => String((cm.find((x) => x && x.name === n) || {}).value || "");
+      if (!g("Make") && !g("Model")) return { why: "nocamera" }; if (FREE_SOFT.test(g("Software") + " " + g("Model"))) return { why: "art" }; }
+    if (!freeShows(text, ws)) return { why: "offsubject" };
+    const by = v("Artist") || v("Credit") || "Unknown photographer";
+    const big = ii.thumburl || ii.url, small = /\/\d+px-/.test(big) ? big.replace(/\/\d+px-/, "/500px-") : big;
+    return { ok: { id: pg.pageid, title, big, small, w: ii.width, h: ii.height, page: ii.descriptionurl || "https://commons.wikimedia.org/wiki/" + encodeURIComponent(pg.title || ""), by: by.slice(0, 120), lic, licUrl: (m.LicenseUrl && m.LicenseUrl.value) || "" } };
+  }
+  const freeApi = async (params) => {
+    const u = COMMONS + "?" + new URLSearchParams({ action: "query", format: "json", origin: "*", prop: "imageinfo", iiprop: "url|size|mime|extmetadata|commonmetadata", iiurlwidth: "1280", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit|ImageDescription|Categories", ...params });
     let r; try { r = await fetch(u, { headers: { "Api-User-Agent": "Shotinerary/" + ($("appVer") ? $("appVer").textContent : "") + " (https://imyjames.github.io/shotinerary/)" } }); } catch { r = await fetch(u); }
     if (!r.ok) throw new Error("http " + r.status);
-    const j = await r.json(), pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-    return pages.map((pg) => { const ii = (pg.imageinfo || [])[0]; if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || "") || (ii.width || 0) < 800) return null; const m = ii.extmetadata || {};
-      const lic = stripHtml(m.LicenseShortName && m.LicenseShortName.value); if (!freeOk(lic)) return null;
-      const by = stripHtml(m.Artist && m.Artist.value) || stripHtml(m.Credit && m.Credit.value) || "Unknown photographer";
-      const big = ii.thumburl || ii.url, small = /\/\d+px-/.test(big) ? big.replace(/\/\d+px-/, "/500px-") : big;
-      return { id: pg.pageid, title: (pg.title || "").replace(/^File:/, ""), big, small, page: ii.descriptionurl || "https://commons.wikimedia.org/wiki/" + encodeURIComponent(pg.title || ""), by: by.slice(0, 120), lic, licUrl: (m.LicenseUrl && m.LicenseUrl.value) || "" }; }).filter(Boolean);
+    const j = await r.json(); return Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  };
+  async function commonsSearch(q, ws) {
+    const pages = await freeApi({ generator: "search", gsrsearch: q + " filetype:bitmap", gsrnamespace: "6", gsrlimit: "40" });
+    return pages.map((pg) => freeJudge(pg, ws).ok).filter(Boolean);
   }
   const freeCache = new Map();
   async function freeFind(p, cityOverride) {
     const city = cityOverride || cityName(p.cityId) || "", land = p.placeName || splitSpot(p.spot).landmark || p.spot || "";
     // v117: when the shot is of an animal (or another subject that isn't the place), the free photo must show it, not the rocks:
     // the subject at that place, then the subject in that city, then the subject on its own, and only then the place.
-    const subj = (p.photoSubj || "").trim(), inc = (a, b) => a.toLowerCase().includes(b.toLowerCase());
+    const subj = (p.photoSubj || "").trim(), inc = (a, b) => a.toLowerCase().includes(b.toLowerCase()), ws = freeWords(p);
     const tries = [...new Set((subj ? [p.photoQ, land && !inc(land, subj) ? subj + " " + land : "", city ? subj + " " + city : "", subj] : [p.photoQ, land && city && !land.includes(city) ? land + " " + city : "", land]).map((x) => (x || "").trim()).filter(Boolean))];
-    const ck = tries.join("|"); if (freeCache.has(ck)) return freeCache.get(ck);
+    const ck = tries.join("|") + "#" + JSON.stringify(ws); if (freeCache.has(ck)) return freeCache.get(ck);
     const job = (async () => { const seen = new Set(), out = [];
-    for (const q of tries) { const r = await commonsSearch(q); for (const x of r) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); } if (out.length >= 12) break; }
+    for (const q of tries) { const r = await commonsSearch(q, ws); for (const x of r) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); } if (out.length >= 12) break; }
+    // every photo frame in the app is wider than tall, so a wide photo goes first when one is near the top (a tall one would be cropped)
+    const k = out.slice(0, 5).findIndex((x) => x.w >= x.h); if (k > 0) out.unshift(out.splice(k, 1)[0]);
     return out.slice(0, 30); })();
     freeCache.set(ck, job); job.catch(() => freeCache.delete(ck)); return job;
   }
@@ -1208,10 +1260,35 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       (async () => { try { const p = state.photos.find((x) => x.id === id); if (!p || hasPhoto(p) || (p.freeTried && Date.now() - p.freeTried < 30 * 864e5) || !navigator.onLine) return;
         const list = await freeFind(p); let done = false;
         for (const x of list.slice(0, 3)) { try { const r = await fetch(x.big); if (!r.ok) continue; const blob = await r.blob(); const q = state.photos.find((y) => y.id === id); if (!q || hasPhoto(q)) return;
-          await attachPhoto(q, new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" }), false, true, { quiet: true, credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } }); done = true; break; } catch {} }
+          await attachPhoto(q, new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" }), false, true, { quiet: true, credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } }); done = true; try { await state.db.collection("photos").doc(id).update({ freeV: FREE_V }); } catch {} break; } catch {} }
         if (!done) await updatePhoto(id, { freeTried: Date.now() });
       } catch {} finally { freeRun--; freeBusy.delete(id); freePump(); } })();
     }
+  }
+  // v120: free photos already saved on spots are checked once with the new rules. A painting, drawing or AI image is swapped
+  // for a real photo of the same spot, or for the camera placeholder when there is none. Your own photos are never touched.
+  let freeSweepOn = false;
+  async function freeSweep() {
+    if (freeSweepOn || !navigator.onLine || !state.db) return; freeSweepOn = true;
+    const title = (p) => { try { return "File:" + decodeURIComponent(String(p.credit.page).split("/wiki/")[1] || "").replace(/^File:/, "").replace(/_/g, " "); } catch { return ""; } };
+    const mark = (id, patch) => withRetry(() => state.db.collection("photos").doc(id).update({ freeV: FREE_V, ...patch }));
+    try {
+      const old = state.photos.filter((p) => hasPhoto(p) && p.credit && p.credit.src === "Wikimedia Commons" && p.freeV !== FREE_V && title(p).length > 5);
+      for (let i = 0; i < old.length; i += 40) {
+        const part = old.slice(i, i + 40), pages = await freeApi({ titles: part.map(title).join("|") }), byT = new Map(pages.map((pg) => [pg.title, pg]));
+        for (const p of part) { const pg = byT.get(title(p)); if (!pg) continue;
+          if (pg.missing === undefined && freeJudge(pg, null).ok) { await mark(p.id, {}); continue; }
+          // not a real photo (or gone from Commons): the best real one instead, else the placeholder
+          let done = false;
+          try { for (const x of (await freeFind({ ...p, fullId: null, thumbId: null })).slice(0, 3)) { const r = await fetch(x.big); if (!r.ok) continue; const blob = await r.blob();
+            await attachPhoto(p, new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" }), true, true, { quiet: true, credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } }); done = true; break; } } catch {}
+          if (done) { await mark(p.id, {}); continue; }
+          const ids = [p.fullId, p.thumbId];
+          await mark(p.id, { fullId: null, thumbId: null, noPhoto: true, ref: false, credit: null, freeTried: Date.now() });
+          for (const a of ids) if (a) { try { await state.assets.delete(a); } catch {} }
+        }
+      }
+    } catch {} finally { freeSweepOn = false; }
   }
   async function openFreePhotos(p) {
     const st = { list: null, err: "", pick: null };
@@ -1225,7 +1302,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
         $("frBig").onclick = () => openZoomList(st.list, st.list.indexOf(x));
         $("frUse").onclick = async () => { const b = $("frUse"); b.disabled = true; b.textContent = "Adding…";
           try { const r = await fetch(x.big); if (!r.ok) throw new Error("http"); const blob = await r.blob(); const file = new File([blob], x.title.slice(0, 150) || "free-photo.jpg", { type: blob.type || "image/jpeg" });
-            closeSheet(); await attachPhoto(p, file, hasPhoto(p), true, { credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } });
+            closeSheet(); await attachPhoto(p, file, hasPhoto(p), true, { credit: { by: x.by, lic: x.lic, licUrl: x.licUrl, page: x.page, src: "Wikimedia Commons" } }); try { await state.db.collection("photos").doc(p.id).update({ freeV: FREE_V }); } catch {}
           } catch { b.disabled = false; b.textContent = "Use This Photo"; alertBox("Couldn't Add the Photo", "Check your connection and try again."); } };
         return; }
       let body;
@@ -1834,7 +1911,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   const wantKey = (w) => normName(String(w || "").trim());
   const sugKey = (c, w) => "shot.sug." + normName(c.name) + "|" + normName(c.country || "") + (wantKey(w) ? "~" + wantKey(w) : "");
   // v117: a subject list saved by an older way of searching isn't reopened, so the better subject search shows (plain lists are kept)
-  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (!wantKey(v.want) || (v.pv || 1) === SUBJECT_PV) ? v : null;
+  // v120: a free photo picked by older, weaker checks is looked up again (it could be a painting or the wrong subject)
+  const freshFt = (v) => { if (v) for (const r of v.list) if (r && r._fv !== FREE_V) { delete r._ft; delete r._fv; } return v; };
+  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (!wantKey(v.want) || (v.pv || 1) === SUBJECT_PV) ? freshFt(v) : null;
     try { const v = ok(JSON.parse(localStorage.getItem(sugKey(c, w)) || "null")); if (v) return v;
       const old = ok(JSON.parse(localStorage.getItem(sugKey(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
   function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
@@ -1966,7 +2045,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       // The finished list is the real answer: spots already showing keep their photo, light and ticks
       const pickedNames = new Set([...s.picked].map((i) => s.list[i] && normName(s.list[i].spot_name)).filter(Boolean));
       const seen = new Set(base.map((r) => normName(r.spot_name)));
-      s.list = base.concat(got.filter((r) => !seen.has(normName(r.spot_name))).map((r) => { const e = early.get(normName(r.spot_name)); return e ? Object.assign(r, { _ft: e._ft, light: e.light, editLight: e.editLight }) : r; }));
+      s.list = base.concat(got.filter((r) => !seen.has(normName(r.spot_name))).map((r) => { const e = early.get(normName(r.spot_name)); return e ? Object.assign(r, { _ft: e._ft, _fv: e._fv, light: e.light, editLight: e.editLight }) : r; }));
       s.picked = new Set(s.list.map((r, i) => pickedNames.has(normName(r.spot_name)) ? i : -1).filter((i) => i >= 0));
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code; if (early.size) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
@@ -2063,7 +2142,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     g.querySelectorAll("img.sugthumb[hidden]").forEach((im) => { const r = s.list[+im.dataset.ft]; if (!r || r._ft === "") return;
       // one look-up per spot, even when the list redraws while spots are still arriving
       if (!ftLook.has(r)) ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
-      ftLook.get(r).then((l) => { r._ft = l[0] ? l[0].small : ""; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
+      ftLook.get(r).then((l) => { r._ft = l[0] ? l[0].small : ""; r._fv = FREE_V; if (im.isConnected) { im.src = l[0] ? l[0].small : NOPHOTO; im.hidden = false; } }).catch(() => { if (im.isConnected) { im.src = NOPHOTO; im.hidden = false; } }); });
     g.querySelectorAll(".sugtick").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const i = +x.closest(".sugrow").dataset.i; if (spotHad(c.id, s.list[i])) return; if (s.picked.has(i)) s.picked.delete(i); else s.picked.add(i); renderSugSheet(c); });
     g.querySelectorAll(".sugrow").forEach((b) => { const open = () => { const r = s.list[+b.dataset.i]; if (!r) return; s.listTop = g.scrollTop; s.open = normName(r.spot_name); renderSugSheet(c); }; b.onclick = open; b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); open(); } }; });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
@@ -2099,7 +2178,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     // The big free photo, with its credit; tap it to see it full screen and swipe through the others
     const im = $("sdImg");
     if (!ft && r._ft !== "") ftLook.set(r, freeFind({ photoQ: r.photoQ, photoSubj: r.photoSubj, placeName: r.place_name, spot: r.spot_name }, c.name));
-    (ftLook.get(r) || Promise.resolve([])).then((l) => { if (!im.isConnected) return; const x = l[0]; if (r._ft == null) r._ft = x ? x.small : "";
+    (ftLook.get(r) || Promise.resolve([])).then((l) => { if (!im.isConnected) return; const x = l[0]; if (r._ft == null) { r._ft = x ? x.small : ""; r._fv = FREE_V; }
       if (!x) { im.parentNode.hidden = true; return; } im.src = x.big; { const cr = $("sdCred"); cr.innerHTML = `<a href="${esc(x.page)}" target="_blank" rel="noopener">Photo: ${esc(x.by)} · ${esc(x.lic)} ›</a>`; cr.hidden = false; im.onclick = () => openZoomList(l, 0); im.style.cursor = "zoom-in"; } })
       .catch(() => { if (im.isConnected) im.parentNode.hidden = true; });
   }
@@ -3963,7 +4042,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     db.collection("photos").onSnapshot((snap) => {
       state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       for (const p of state.photos) if (p.prio) { const patch = { prio: null }; if (p.prio === "must" && !p.star) patch.star = true; p.prio = null; if (patch.star) p.star = true; updatePhoto(p.id, patch); }
-      state.photosLoaded = true;
+      state.photosLoaded = true; if (!state.freeSwept) { state.freeSwept = true; setTimeout(freeSweep, 5000); }
       if (!snap.metadata.fromCache) { clearTimeout(slow); if ($("banner").textContent.startsWith("Still trying")) showBanner(""); }
       render();
     }, (e) => showBanner("Lost connection to your photos (" + e.code + "). Reload the page."));
