@@ -701,8 +701,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .sugthumb { cursor: zoom-in; } img[src^="data:image/svg"] { outline: 1px solid var(--line); outline-offset: -1px; } /* the camera placeholder keeps its tile shape on any background */ #frBig { cursor: zoom-in; }
 .tempty .sugok { display: block; margin: 8px auto 0; min-height: 44px; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); cursor: pointer; }
 /* v134 Apple HIG sweep: every tap target is at least 44 x 44 pt, even when the button looks smaller (Apple: "at least 44x44 pt"). An invisible ::before grows the tap area. */
-:is(.gx, .navlink, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick) { position: relative; }
-:is(.gx, .navlink, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+:is(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick) { position: relative; }
+:is(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 pt */
 .pghead { min-height: 44px; }
 </style>
@@ -756,7 +756,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">134</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">135</span></div></div>
   </div>
 </div>
 
