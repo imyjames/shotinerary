@@ -467,13 +467,13 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tslot.lifting .tstop { transform: scale(1.02); box-shadow: 0 6px 20px rgba(0,0,0,.5); transition: transform .2s, box-shadow .2s; }
 /* v126 (Jamie: the list jumped when you held a spot): like Reminders and Apple Maps, nothing moves when you pick a spot up.
    Travel rows, notes and the shot circles just go faint in place, and update when you let go. */
-#tripOut.dragmode .tslot .ttravel, #tripOut.dragmode .tday > .note, #tripOut.dragmode .sec, #tripOut.dragmode .daymap, #tripOut.dragmode .tstop > .tick, #tripOut.dragmode .tstop > .tminus { opacity: .25; pointer-events: none; transition: opacity .2s; }
+#tripOut.dragmode .tslot .ttravel, #tripOut.dragmode .legstay .ttravel, #tripOut.dragmode .tday > .note, #tripOut.dragmode .sec, #tripOut.dragmode .daymap, #tripOut.dragmode .tstop > .tick, #tripOut.dragmode .tstop > .tminus { opacity: .25; pointer-events: none; transition: opacity .2s; }
 /* While dragging, the shot circles step aside (Jamie): just photo, time and name */
 .dragghost .tstop > .tick, .dragghost .tstop > .tminus { visibility: hidden; }
 .dragghost .ttravel { visibility: hidden; }
 .dragghost .tstop { background: var(--panel-2); }
 .dragghost { position: fixed; z-index: 90; pointer-events: none; transform: scale(1.03); box-shadow: 0 14px 34px rgba(0,0,0,.7); border-radius: 12px; }
-.dropph { border-radius: 12px; background: rgba(255,255,255,.05); }
+.dropph { border-radius: 12px; background: rgba(255,255,255,.05); } .legstay { overflow: hidden; flex: none; } .legstay + .dropph { margin-top: -8px; } /* the held stop's travel row stays put (v139); together they fill exactly the stop's old space */
 /* Like Reminders: nothing on the Shot plan is selectable text, and iPhone's own drag (which lifts selected text and
    offers it as a "copy" with a green +) can never start here. Only the typing boxes keep normal text behaviour. */
 #trip, #trip * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
@@ -756,7 +756,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">138</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">139</span></div></div>
   </div>
 </div>
 
@@ -3629,9 +3629,12 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       const begin = (e) => {
         // v126 (Jamie): like Reminders, the stop you hold lifts and nothing else moves (travel rows and circles just go faint)
         clearSel(); out.querySelectorAll(".tstop.open").forEach((x) => x.classList.remove("open")); window.__tripOpen = null; out.classList.add("dragmode");
-        const r = sl.getBoundingClientRect(), dy = Math.min(e.clientY - r.top, r.height - 4);
-        const ghost = sl.cloneNode(true); ghost.classList.add("dragghost"); ghost.style.width = r.width + "px"; ghost.style.left = r.left + "px"; ghost.style.top = r.top + "px"; document.body.appendChild(ghost);
-        const ph = document.createElement("div"); ph.className = "dropph"; ph.style.height = r.height + "px"; sl.after(ph); sl.classList.add("dragging");
+        const r = sl.getBoundingClientRect(), c0 = (sl.querySelector(".tsw") || sl.querySelector(".tstop") || sl).getBoundingClientRect(), dy = Math.min(e.clientY - c0.top, c0.height - 4);
+        const ghost = sl.cloneNode(true); ghost.classList.add("dragghost"); ghost.querySelectorAll(".ttravel").forEach((x) => x.remove()); ghost.style.width = r.width + "px"; ghost.style.left = r.left + "px"; ghost.style.top = c0.top + "px"; document.body.appendChild(ghost);
+        // v139 (Jamie: the travel row above the stop you hold disappeared): that row stays where it is, faded like the others; only the card lifts
+        const lg = sl.querySelector(".ttravel"), card = sl.querySelector(".tsw") || sl.querySelector(".tstop"), cr = card ? card.getBoundingClientRect() : r;
+        const stay = document.createElement("div"); stay.className = "legstay"; if (lg) { stay.appendChild(lg.cloneNode(true)); stay.style.height = (cr.top - r.top) + "px"; }
+        const ph = document.createElement("div"); ph.className = "dropph"; ph.style.height = (lg ? r.bottom - cr.top : r.height) + "px"; if (lg) sl.after(stay); (lg ? stay : sl).after(ph); sl.classList.add("dragging");
         try { navigator.vibrate && navigator.vibrate(10); } catch {}
         let lastY = e.clientY, lastX = e.clientX || 0, raf = 0;
         // Moving to another day: the day buttons float at the top while dragging. Hold the stop over one and that day opens.
@@ -3653,6 +3656,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
           const mid = lastY;
           const anchors = [...out.querySelectorAll(".tslot:not(.dragging), .tfree")].filter((x) => x.offsetParent);
           let after = null; for (const a of anchors) { const ar = a.getBoundingClientRect(); if (ar.top + ar.height / 2 < mid) after = a; }
+          if (after && (after.nextElementSibling === stay || (after.nextElementSibling === sl && sl.nextElementSibling === stay))) after = stay; // back in its own place: under its travel row
           if (after && after.nextElementSibling !== ph) after.after(ph);
           else if (!after && anchors[0]) { const first = anchors[0]; if (first.classList.contains("tfree")) { if (first.nextElementSibling !== ph) first.after(ph); } else if (first.previousElementSibling !== ph) first.before(ph); } // nothing goes before the day's free time starts
           // scroll the page when dragging near the top or bottom
@@ -3667,7 +3671,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
           window.__tripDragEnd = Date.now();
           document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end); document.removeEventListener("touchmove", blockScroll); document.removeEventListener("touchmove", move); document.removeEventListener("touchend", end); document.removeEventListener("touchcancel", end);
           const onBar = useBar && lastY <= bar.getBoundingClientRect().bottom;
-          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); barGap.remove(); ghost.remove();
+          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); barGap.remove(); ghost.remove(); stay.remove();
           // Let go over the day buttons (or the stop's old day is now hidden): it goes to the start of the day showing
           if (onBar || !ph.offsetParent) { const f = [...out.querySelectorAll(".tday:not([hidden]) .tfree")][0]; if (f) f.after(ph); } sl.classList.remove("dragging"); out.classList.remove("dragmode");
           const prev = (() => { let x = ph.previousElementSibling; while (x && !(x.classList.contains("tslot") || x.classList.contains("tfree"))) x = x.previousElementSibling; return x; })();
