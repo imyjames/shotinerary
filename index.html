@@ -342,7 +342,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 #tripAdd > label .tpick { flex: none; gap: 6px; }
 #tripAdd > label .tpick select { flex: none; min-width: 58px; font-size: 16px; padding: 8px 10px; text-align: center; }
 #tripAdd > .btn { margin-top: 14px; width: 100%; justify-content: center; }
-.twin .tw .twd { display: block; font-weight: 600; }
+.twin .tw .twd { display: block; font-weight: 600; } .twpast { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; font-size: 13px; color: var(--muted); } .twpast button { background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; min-height: 44px; padding: 0; cursor: pointer; }
 .twin .tw .twt { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .twin { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
 .twin .x { background: none; border: 0; color: var(--bad); font-size: 15px; cursor: pointer; padding: 4px 6px; }
@@ -751,7 +751,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">131</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">132</span></div></div>
   </div>
 </div>
 
@@ -3406,7 +3406,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
       const end = Math.max(it.end, it.start + Math.min(45, TRIP_SHOOT + 5 * (ps.length - 1)) * MIN);
       fixed.push({ kind: "res", t: it.start, end, it: { ...it, end, st: { ...it.st, photos: ps } }, name: it.st.name, ll: it.st.ll, day: it.date });
     }
-    const wins = (trip.windows || []).map((w) => ({ ...w, a: planMoment(w.date + "T" + w.from, tz), b: planMoment(w.date + "T" + w.to, tz) })).filter((w) => w.a !== null && w.b !== null);
+    // v132 (Jamie: it showed days that had passed): like Calendar, the plan starts today; past free times aren't planned
+    const todayYmd = ymdIn(tz);
+    const wins = (trip.windows || []).filter((w) => w.date >= todayYmd).map((w) => ({ ...w, a: planMoment(w.date + "T" + w.from, tz), b: planMoment(w.date + "T" + w.to, tz) })).filter((w) => w.a !== null && w.b !== null);
     for (const w of wins) if (w.b <= w.a) w.b += 24 * 60 * MIN;
     wins.sort((x, y) => x.a - y.a);
     const left = new Set(stops.keys()); const plan = [];
@@ -3542,7 +3544,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
         }
       }
     }
-    const extra = fixed.filter((f) => !f.used && (f.kind === "pin" || f.t > Date.now() - 6 * 3600e3));
+    const extra = fixed.filter((f) => !f.used && (f.kind === "pin" ? !f.day || f.day >= todayYmd : f.t > Date.now() - 6 * 3600e3));
     const covers = (it) => wins.some((w) => { const s = sunFor(w.date); const ds = planMoment(w.date + "T00:00", tz); return itemRanges(it, s, ds, ds + 30 * 60 * MIN).some((r) => Math.min(r.b, w.b) - Math.max(r.a, w.a) >= TRIP_SHOOT * MIN); });
     const schedAt = new Map(); // place name -> the first stop/pin on the plan there
     for (const d of plan) for (const it of d.items || []) { const nm = it.type === "stop" ? it.st && it.st.name : it.fx && (it.fx.name || (it.fx.p && (placeLabel(it.fx.p) || it.fx.p.spot))); if (nm && !schedAt.has(nm)) schedAt.set(nm, it); }
@@ -3561,7 +3563,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     tripCity = cityId; $("trip").hidden = false; $("trip").scrollTop = 0;
     if (location.hash !== "#trip") { try { location.hash = "trip"; tripPushed = true; } catch {} }
     const c = state.cities.find((x) => x.id === cityId) || {};
-    if (!$("tripDate").value) $("tripDate").value = ymdIn(cityTz(c, cityCentre(cityId)));
+    { const td = ymdIn(cityTz(c, cityCentre(cityId))); $("tripDate").min = td; if (!$("tripDate").value || $("tripDate").value < td) $("tripDate").value = td; } // v132: new free times start from today
     renderTrip();
   }
   $("tripEditAll").onclick = () => { window.__tripEditMode = !window.__tripEditMode; renderTrip(); };
@@ -3773,7 +3775,9 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     $("tripTitle").textContent = `Shot plan · ${c.name}`;
     $("tripBack").textContent = `‹ ${c.name}`;
     const wins = ((c.trip || {}).windows || []);
-    $("tripWins").innerHTML = wins.length ? wins.map((w) => `<div class="twin${tripEdit === w.id ? " editing" : ""}"><button class="tw" type="button" data-edit="${esc(w.id)}"><span class="twd">${esc(tripDay(w.date))}</span><span class="twt">${esc(fmt12(w.from))} – ${esc(fmt12(w.to))}<small>${tripEdit === w.id ? "Changing…" : "Edit"}</small></span></button><button class="x" type="button" data-id="${esc(w.id)}" aria-label="Remove this time">Remove</button></div>`).join("") : `<div class="note">Add each time you can go out shooting, like Saturday 5:30 to 10 AM. Times are local to ${esc(c.name)}.</div>`;
+    const todayYmd = ymdIn(cityTz(c, cityCentre(c.id))), upcoming = wins.filter((w) => w.date >= todayYmd), past = wins.filter((w) => w.date < todayYmd);
+    $("tripWins").innerHTML = (upcoming.length ? upcoming.map((w) => `<div class="twin${tripEdit === w.id ? " editing" : ""}"><button class="tw" type="button" data-edit="${esc(w.id)}"><span class="twd">${esc(tripDay(w.date))}</span><span class="twt">${esc(fmt12(w.from))} – ${esc(fmt12(w.to))}<small>${tripEdit === w.id ? "Changing…" : "Edit"}</small></span></button><button class="x" type="button" data-id="${esc(w.id)}" aria-label="Remove this time">Remove</button></div>`).join("") : past.length ? `<div class="note">Your earlier free times have passed. Add when you're next free to go out shooting.</div>` : `<div class="note">Add each time you can go out shooting, like Saturday 5:30 to 10 AM. Times are local to ${esc(c.name)}.</div>`) + (past.length ? `<div class="twpast"><span>${past.length === 1 ? "1 past free time" : past.length + " past free times"}</span><button type="button" id="twClear">Clear</button></div>` : "");
+    if ($("twClear")) $("twClear").onclick = () => { if (past.some((w) => w.id === tripEdit)) tripFormReset(); saveTrip(c, { windows: upcoming }); };
     $("tripWins").querySelectorAll(".x").forEach((b) => b.onclick = () => { if (tripEdit === b.dataset.id) tripFormReset(); saveTrip(c, { windows: wins.filter((w) => w.id !== b.dataset.id) }); });
     $("tripWins").querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => {
       const w = wins.find((x) => x.id === b.dataset.edit); if (!w) return;
@@ -3783,7 +3787,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const R = buildTrip(c), f = tripFmt(R.tz), T = (x) => f.format(new Date(x));
     $("tripPack").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.pack === R.mode)); b.onclick = () => { if (b.dataset.pack !== R.mode) saveTrip(c, { mode: b.dataset.pack }); }; });
     let h = "";
-    if (!wins.length && !R.extra.length) { $("tripOut").innerHTML = `<div class="tempty"><b>No free times yet</b><p>Add the times you can go out shooting, and your spots are planned around the best light.</p><button type="button" class="btn primary" id="tEmptyAdd">Add Free Time</button></div>`; $("tEmptyAdd").onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); }; return; }
+    if (!upcoming.length && !R.extra.length) {
+      // nothing to plan: clear what an earlier plan (or another city) left on screen
+      $("dayBar").innerHTML = ""; $("tripEditAll").hidden = true; window.__tripEditMode = false;
+      $("freeSum").textContent = "Add when you're free"; $("freeSec").hidden = false; $("freeRow").setAttribute("aria-expanded", "true");
+      $("tripOut").innerHTML = `<div class="tempty"><b>${wins.length ? "No Upcoming Free Times" : "No Free Times Yet"}</b><p>${wins.length ? "Your earlier free times have passed. Add when you're next free to go out shooting." : "Add the times you can go out shooting, and your spots are planned around the best light."}</p><button type="button" class="btn primary" id="tEmptyAdd">Add Free Time</button></div>`; $("tEmptyAdd").onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); }; return; }
     { const np = ((c.trip || {}).pins || []).length; if (np) h += `<div class="pinreset"><span>${np === 1 ? "1 stop has a time you chose." : `${np} stops have times you chose.`}</span><button type="button" id="pinReset">Let the app choose all</button></div>`; }
     const days = new Map();
     for (const d of R.plan) { if (!days.has(d.w.date)) days.set(d.w.date, []); days.get(d.w.date).push(d); }
@@ -3859,7 +3867,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
     $("tripOut").innerHTML = h; { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
     // Free times: one row (like a Settings row); the editor opens under it. Open by itself until there's a free time.
-    { const ds = [...new Set(wins.map((w) => w.date))].sort(); const short = (d) => { const x = new Date(d + "T12:00:00Z"); return x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) + " " + x.getUTCDate(); };
+    { const ds = [...new Set(upcoming.map((w) => w.date))].sort(); const short = (d) => { const x = new Date(d + "T12:00:00Z"); return x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) + " " + x.getUTCDate(); };
       $("freeSum").textContent = ds.length ? `${ds.length} day${ds.length > 1 ? "s" : ""} · ${short(ds[0])}${ds.length > 1 ? " – " + short(ds[ds.length - 1]) : ""}` : "Add when you're free";
       const open = !wins.length || !!tripEdit || !!window.__freeOpen; $("freeSec").hidden = !open; $("freeRow").setAttribute("aria-expanded", String(open)); }
     // Day switcher (like Calendar): one day at a time, or All
