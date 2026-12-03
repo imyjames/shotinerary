@@ -484,8 +484,11 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tripadd select { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 4px; min-width: 0; }
 .ttravel { color: var(--muted); font-size: 13px; padding-left: 12px; }
 .ttravel a { color: var(--accent); text-decoration: none; font-weight: 600; }
-.ttravel .legbtn { background: none; border: 0; color: var(--muted); padding: 6px 4px; min-height: 32px; font: 13px var(--font-body); cursor: pointer; }
-.ttravel .legbtn .chev { color: var(--muted); }
+.legrow { padding: 4px 0 4px 12px; } .legcap { font-size: 13px; color: var(--muted); padding: 2px 0 2px 2px; }
+.legms { display: flex; align-items: center; gap: 6px; }
+.legm { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 48px; padding: 4px 2px; border-radius: 10px; border: 0; background: rgba(118,118,128,.2); color: var(--muted); font: 13px/1.2 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.legm svg { flex: none; } .legm.on { background: rgba(10,132,255,.22); color: var(--accent); font-weight: 600; }
+.ttravel .legmaps { margin-left: auto; display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px 0 6px; font-weight: 400; font-size: 15px; white-space: nowrap; }
 .tmisssec { margin-top: 22px; } .tmisssec .tmissadd { margin: 8px 0 12px; } .tstop .offl { color: var(--muted); } .tmisssec + .note { margin-top: 16px; }
 .tempty { text-align: center; padding: 72px 24px 0; }
 .tempty b { display: block; font: 700 22px var(--font-display); color: var(--fg); }
@@ -747,7 +750,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">124</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">125</span></div></div>
   </div>
 </div>
 
@@ -3266,7 +3269,15 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
   // Free travel estimates (no live traffic). Streets aren't straight, so distance is stretched by 1.3.
   //   Walk: 4.5 km/h. Public transport: walk to the station and wait (12 min), then about 25 km/h.
   //   Taxi: wait (6 min), then about 28 km/h in town. Short hops are walked whatever you choose.
-  const GO_MODES = { walk: { walkTo: 4, gm: "walking" }, transit: { walkTo: 1.5, gm: "transit" }, taxi: { walkTo: 0.8, gm: "driving" }, auto: { walkTo: 1.5, gm: "driving" } };
+  const GO_MODES = { walk: { walkTo: 4, gm: "walking" }, bike: { walkTo: 0.4, gm: "bicycling" }, transit: { walkTo: 1.5, gm: "transit" }, taxi: { walkTo: 0.8, gm: "driving" }, auto: { walkTo: 1.5, gm: "driving" } };
+  const LEG_WORD = { walk: "Walk", bike: "Bike", transit: "Train or bus", taxi: "Drive or taxi" };
+  const legTime = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? " " + (m % 60) : ""}`;
+  // Simple one-colour icons in Google Maps' style (Material Icons, Apache 2.0), blue when chosen (Jamie)
+  const LEG_ICON = {
+    walk: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>',
+    bike: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z"/></svg>',
+    transit: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>',
+    taxi: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>' };
   function travel(a, b, go, exact) {
     if (!a || !b) return { min: 0, how: "" };
     go = GO_MODES[go] ? go : "transit";
@@ -3275,6 +3286,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     if (go === "walk" ? (exact || km <= GO_MODES.walk.walkTo) : (!exact && km <= GO_MODES[go].walkTo)) { const m = r5(km / 4.5 * 60); return { min: m, how: `Walk about ${m} min`, gm: "walking" }; }
     // Driving: town streets for the first 5 km (about 25 km/h), then expressway speed (about 60 km/h). Checked against Google: Marina Bay to NTU about 40 min.
     const tiered = (slow, fast) => (Math.min(km, 5) / slow + Math.max(0, km - 5) / fast) * 60;
+    // Bike (v125, Jamie): about 14 km/h in town, plus 3 min to get going and lock up
+    if (go === "bike") { const m = r5(3 + km / 14 * 60); return { min: m, how: `Bike about ${m} min`, gm: "bicycling" }; }
     if (go === "taxi" || go === "auto") { const m = r5(4 + tiered(25, 60)); return { min: m, how: `Drive or taxi, about ${m} min`, gm: "driving" }; }
     const m = r5(12 + tiered(20, 40)); return { min: m, how: `Train or bus, about ${m} min`, gm: "transit" };
   }
@@ -3778,8 +3791,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     const legHtml = (it) => {
       const to = itemName(it), from = prevName; prevName = to;
       if (!it.tr || !it.tr.how) return "";
-      const icon = it.tr.gm === "walking" ? "🚶" : it.tr.gm === "driving" ? "🚕" : "🚆";
-      return `<div class="ttravel"><button type="button" class="legbtn" data-leg="${esc(it.tr.key)}" data-from="${esc(from || "")}" data-to="${esc(to)}" data-a="${it.tr.a ? it.tr.a.lat + "," + it.tr.a.lng : ""}" data-b="${it.tr.b ? it.tr.b.lat + "," + it.tr.b.lng : ""}" data-dir="${esc(gmDir(from, to, c.name, it.tr.gm))}" aria-label="${from ? "" : "Getting there: "}${esc(it.tr.how)}${from ? "" : " from the middle of town"}. Tap for directions or to change how you get there">${icon} ${it.tr.min ? `${it.tr.min} min` : esc(it.tr.how)}${from ? "" : " to get there"} <span class="chev">›</span></button></div>`;
+      // v125 (Jamie: the little icons were hard to read): all three ways to go side by side, each with its time, the one in use in blue (Apple Maps / Google Maps)
+      const cur = it.tr.gm === "walking" ? "walk" : it.tr.gm === "bicycling" ? "bike" : it.tr.gm === "driving" ? "taxi" : "transit";
+      const pill = (m) => { const tr = it.tr.a && it.tr.b ? travel(it.tr.a, it.tr.b, m, true) : { min: 0 }; const on = m === cur;
+        return `<button type="button" class="legm${on ? " on" : ""}" data-m="${m}" aria-pressed="${on}" aria-label="${LEG_WORD[m]}${tr.min ? `, about ${tr.min} min` : ""}">${LEG_ICON[m]}${tr.min ? `<span>${legTime(tr.min)}</span>` : ""}</button>`; };
+      return `<div class="ttravel legrow" data-leg="${esc(it.tr.key)}" data-cur="${cur}">${from ? "" : `<div class="legcap">Getting there, from the middle of town</div>`}<div class="legms" role="group" aria-label="How to get there">${["walk", "bike", "transit", "taxi"].map(pill).join("")}<a class="legmaps" href="${esc(gmDir(from, to, c.name, it.tr.gm))}" target="_blank" rel="noopener" aria-label="Directions in Google Maps">Maps ›</a></div></div>`;
     };
     const GRIP = `<span class="grip" role="button" aria-label="Drag to move" title="Drag to move">≡</span>`;
     const WX = wxGet(cityCentre(c.id)), cc = cityCentre(c.id);
@@ -3940,15 +3956,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
         card.classList.toggle("open"); const k = cardKey(card); card.classList.contains("open") ? openSet.add(k) : openSet.delete(k);
       }, true);
     });
-    // Tap a travel line: walk, public transport, or drive/taxi for just this leg
-    $("tripOut").querySelectorAll(".legbtn").forEach((b) => b.onclick = () => {
-      const ll = (v) => { const [lat, lng] = (v || "").split(",").map(Number); return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null; };
-      const A = ll(b.dataset.a), B = ll(b.dataset.b), k = b.dataset.leg, cur = ((c.trip || {}).legs || {})[k] || "";
-      const opt = (mode, label) => { const tr = A && B ? travel(A, B, mode, true) : { min: 0 }; return { label: `${cur === mode ? "✓ " : ""}${label}${tr.min ? `, about ${tr.min} min` : ""}`, run: () => saveTrip(c, { legs: { ...((c.trip || {}).legs || {}), [k]: mode } }) }; };
-      const acts = [opt("walk", "🚶 Walk"), opt("transit", "🚆 Public transport"), opt("taxi", "🚕 Drive or taxi")];
-      if (cur) acts.push({ label: "Let the app choose", run: () => { const L = { ...((c.trip || {}).legs || {}) }; delete L[k]; saveTrip(c, { legs: L }); } });
-      if (b.dataset.dir) acts.unshift({ label: "Directions in Google Maps", run: () => window.open(b.dataset.dir, "_blank", "noopener") });
-      actionSheet(b.dataset.from ? `${b.dataset.from} to ${b.dataset.to}` : `Getting to ${b.dataset.to}`, acts);
+    // Tap walk, train or bus, or car for just this leg (v125). Tapping the blue one again goes back to the app's own choice.
+    $("tripOut").querySelectorAll(".legm").forEach((b) => b.onclick = () => {
+      const row = b.closest(".legrow"), k = row.dataset.leg, m = b.dataset.m, legs = { ...((c.trip || {}).legs || {}) };
+      if (legs[k] === m) delete legs[k]; else if (row.dataset.cur === m && !legs[k]) return; else legs[k] = m;
+      saveTrip(c, { legs });
     });
     $("tripOut").querySelectorAll("[data-shot]").forEach((b) => b.onclick = async (e) => { e.stopPropagation(); const card = b.closest(".tstop"); card.classList.add("ticking"); const at = new Date().toISOString(); await new Promise((r) => setTimeout(r, 350)); const ids = b.dataset.shot.split(",").filter(Boolean); for (const id of ids) await updatePhoto(id, { shot: at }); toast("Marked as shot ✓", { label: "Undo", run: () => { for (const id of ids) updatePhoto(id, { shot: null }); } }); });
     $("tripOut").querySelectorAll("[data-editplan]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [pid, plid] = b.dataset.editplan.split("|"); openLightboxById(pid); setTimeout(() => { const btn = document.querySelector(`#lb .plan[data-id="${CSS.escape(plid)}"] [data-act="edit"]`); if (btn) { btn.click(); setTimeout(() => { const fm = document.querySelector("#lb .planform"); if (fm) fm.scrollIntoView({ block: "center" }); }, 100); } }, 350); });
