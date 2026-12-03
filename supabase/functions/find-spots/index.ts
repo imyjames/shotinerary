@@ -23,6 +23,11 @@ const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick p
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
 const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 365);        // a city's saved search is shared for this long, then searched fresh
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
+// Trusted sources (Jamie, 3 Dec 2026): National Geographic is one trusted source among the photo guides and blogs,
+// strongest for nature, wildlife and remote places. Facts only; never its words, photos, name or links in the app.
+// Added here on the server so every web search gets it without changing the app.
+const SOURCES = "Trusted sources: as well as photography guides and photographers' blogs, also check National Geographic's travel and photography articles (nationalgeographic.com). They are strongest for nature, wildlife, landscapes and remote places, so weigh them most there, and less for city architecture. Treat them as one source among several; they don't change the photographer's taste or the rules above. Take only facts from them (the place, where to stand, the best time or season), never copy their wording, and don't name or link them in your answer.";
+const withSources = (prompt: string) => prompt + "\n" + SOURCES;
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
 const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
@@ -145,7 +150,7 @@ async function runStep(id: string) {
   const t0 = Date.now(); let events = 0;
   console.log("step start", id, "step", row.steps + 1);
   const prior: Block[] = row.blocks || [];
-  const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.prompt }] }];
+  const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.web ? withSources(row.prompt) : row.prompt }] }];
   // Kept work is the AI's reply so far; a "_continue" mark means it was cut while writing and was asked to carry on.
   let seg: Block[] = [];
   for (const b of prior) {
@@ -295,7 +300,10 @@ async function runStep(id: string) {
   const all = prior.concat(done);
   const answer = parseAnswer(all);
   if (!answer) { await save({ status: "error", error: stop === "max_tokens" ? "too_long" : "invalid_json", searches, cost }); return; }
-  await save({ status: "done", result: answer, blocks: [], searches, cost });
+  // For checking the trusted sources: how many web results came from National Geographic.
+  const urls = all.filter((b) => b && b.type === "web_search_tool_result" && Array.isArray(b.content)).flatMap((b) => b.content.map((r: Block) => String(r.url || "")));
+  const natgeo = urls.filter((u) => /nationalgeographic\.com/i.test(u)).length;
+  await save({ status: "done", result: answer, blocks: [], searches, cost, note: diary(`done: ${urls.length} web results, ${natgeo} from National Geographic`) });
 }
 
 Deno.serve(async (req) => {
