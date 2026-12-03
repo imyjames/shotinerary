@@ -279,8 +279,8 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .iconbtn[aria-pressed="true"] { color: #ffd60a; }
 .iconbtn.deltop { color: var(--bad); }
 .lbhead { display: flex; flex-direction: column; gap: 2px; }
-.lbhead input.titlein { background: transparent; border: 0; border-bottom: 1px solid transparent; color: var(--fg); font: 600 20px var(--font-display); padding: 4px 0; width: 100%; border-radius: 0; }
-.lbhead input.titlein:focus { outline: none; border-bottom-color: var(--accent); }
+.lbhead .titlein { resize: none; overflow: hidden; display: block; line-height: 1.25; box-sizing: border-box; } .lbhead .titlein { background: transparent; border: 0; border-bottom: 1px solid transparent; color: var(--fg); font: 600 20px var(--font-display); padding: 4px 0; width: 100%; border-radius: 0; }
+.lbhead .titlein:focus { outline: none; border-bottom-color: var(--accent); }
 .titlein::placeholder { color: var(--muted); font-weight: 500; }
 .lbsub { color: var(--muted); font-size: 13px; }
 .plan { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -701,8 +701,8 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .sugthumb { cursor: zoom-in; } img[src^="data:image/svg"] { outline: 1px solid var(--line); outline-offset: -1px; } /* the camera placeholder keeps its tile shape on any background */ #frBig { cursor: zoom-in; }
 .tempty .sugok { display: block; margin: 8px auto 0; min-height: 44px; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); cursor: pointer; }
 /* v134 Apple HIG sweep: every tap target is at least 44 x 44 pt, even when the button looks smaller (Apple: "at least 44x44 pt"). An invisible ::before grows the tap area. */
-:is(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick) { position: relative; }
-:is(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+:where(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick) { position: relative; }
+:where(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 pt */
 .pghead { min-height: 44px; }
 </style>
@@ -756,7 +756,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">137</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">138</span></div></div>
   </div>
 </div>
 
@@ -776,7 +776,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   </div>
   <div class="panel" id="lbPanel">
     <div class="lbhead">
-      <input id="lbSpot" class="titlein" type="text" data-spots placeholder="Add a spot name" aria-label="Spot name" autocomplete="off">
+      <textarea id="lbSpot" class="titlein" rows="1" data-spots placeholder="Add a spot name" aria-label="Spot name" autocomplete="off" enterkeyhint="done"></textarea>
       <div class="lbsub" id="lbSub"></div>
       <div class="lbcredit" id="lbCredit" hidden></div>
       <div id="lbDir"></div>
@@ -2366,7 +2366,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     sugFor = inp; box.innerHTML = m.map((x) => `<button type="button" role="option" data-v="${esc(x)}">${esc(x.endsWith(", ") ? x + "…" : x)}</button>`).join("");
     const rc = inp.getBoundingClientRect(), W = Math.min(Math.max(rc.width, 320), innerWidth - 32); box.style.width = W + "px"; box.style.left = Math.max(16, Math.min(rc.left, innerWidth - 16 - W)) + "px"; box.style.top = (rc.bottom + 4) + "px"; box.hidden = false;
   };
-  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("input[data-spots]")) sugShow(e.target); });
+  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("[data-spots]")) sugShow(e.target); });
   document.addEventListener("focusout", (e) => { if (e.target === sugFor) setTimeout(() => { if (document.activeElement !== sugFor) sugHide(); }, 150); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sugFor) sugHide(); }, true);
   const sugMove = () => { if (!sugFor) return; if (!sugFor.offsetParent) { sugHide(); return; } const rc = sugFor.getBoundingClientRect(), W = $("spotSug").offsetWidth; $("spotSug").style.left = Math.max(16, Math.min(rc.left, innerWidth - 16 - W)) + "px"; $("spotSug").style.top = (rc.bottom + 4) + "px"; };
@@ -2407,7 +2407,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (!p) { closeLightbox(); return; }
     const img = $("lbImg");
     if (img.dataset.id !== p.id || img.dataset.full !== String(p.fullId || "")) { img.src = blobUrl(p.fullId); img.dataset.id = p.id; img.dataset.full = String(p.fullId || ""); img.alt = p.spot || "Reference photo"; }
-    if (full || document.activeElement !== $("lbSpot")) $("lbSpot").value = p.spot || "";
+    if (full || document.activeElement !== $("lbSpot")) $("lbSpot").value = p.spot || ""; requestAnimationFrame(fitTitle);
     $("lbShot").textContent = p.shot ? "✓ Shot" : "○ Shot it"; $("lbClose").textContent = "‹ " + (cityName(p.cityId) || "Back"); $("lbShot").classList.toggle("on", !!p.shot); $("lbShot").setAttribute("aria-pressed", String(!!p.shot)); $("lbShot").setAttribute("aria-label", p.shot ? "Shot. Tap if you need to reshoot" : "Mark as shot");
     $("lbStar").hidden = true;
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
@@ -2914,7 +2914,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     Z.x = cx - (cx - Z.x) * (s / Z.s); Z.y = cy - (cy - Z.y) * (s / Z.s); Z.s = s; zClamp(); zApply();
   }
   function zFit() { Z.fit = Math.min(innerWidth / Z.w, innerHeight / Z.h); Z.s = Z.fit; Z.x = 0; Z.y = 0; zClamp(); zApply(); }
-  function zMode(list) { Z.list = list || null; $("zoomHint").textContent = list && list.length > 1 ? "Swipe for more · pinch to zoom" : "Pinch or double-tap to zoom"; $("zoom").classList.toggle("zlist", !!list); $("zoomReplace").hidden = !!list; $("zoomDel").hidden = !!list; $("zoomClose").textContent = list ? "Done" : "Close"; }
+  function zMode(list) { Z.list = list || null; $("zoomHint").textContent = list && list.length > 1 ? "Swipe for more · tap to close" : "Tap to close · double-tap to zoom"; $("zoom").classList.toggle("zlist", !!list); $("zoomReplace").hidden = !!list; $("zoomDel").hidden = !!list; $("zoomClose").textContent = list ? "Done" : "Close"; }
   const zCredHtml = (k) => k ? `<a href="${esc(k.page)}" target="_blank" rel="noopener">Photo: ${esc(k.by)} · ${esc(k.lic)} ›</a>` : "";
   function zShow(src, w, h, key) { const img = $("zoomImg"); const ready = () => { Z.w = img.naturalWidth || w || 4; Z.h = img.naturalHeight || h || 3; img.style.width = Z.w + "px"; img.style.height = Z.h + "px"; zFit(); };
     if (img.dataset.id !== key) { img.dataset.id = key; img.onload = ready; img.src = src; if (img.complete && img.naturalWidth) ready(); } else ready(); }
@@ -2933,7 +2933,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (img.dataset.id !== p.id) { img.dataset.id = p.id; img.onload = ready; img.src = src.currentSrc || src.src; if (img.complete && img.naturalWidth) ready(); } else ready();
     $("zoomClose").focus();
   }
-  function closeZoom() { $("zoom").hidden = true; Z.ptrs.clear(); Z.pinch = null; if (Z.list) { zMode(null); $("zoomImg").dataset.id = ""; } }
+  function closeZoom() { clearTimeout(Z.tapT); $("zoom").hidden = true; Z.ptrs.clear(); Z.pinch = null; if (Z.list) { zMode(null); $("zoomImg").dataset.id = ""; } }
   // Swipe left/right for the next photo, down to close; pinch to zoom (like Photos).
   const SW = { ptrs: new Map(), swiped: 0 };
   const stageEl = $("lbImg").parentElement;
@@ -3000,9 +3000,11 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       return; }
     const now = Date.now();
     if (Z.tap && now - Z.tap.t < 350 && Math.hypot(e.clientX - Z.tap.x, e.clientY - Z.tap.y) < 40) {
-      Z.tap = null;
+      Z.tap = null; clearTimeout(Z.tapT);
       if (Z.s > Z.fit * 1.05) zFit(); else zTo(Z.fit * 3, e.clientX, e.clientY);
-    } else Z.tap = { t: now, x: e.clientX, y: e.clientY };
+    } else { Z.tap = { t: now, x: e.clientX, y: e.clientY }; clearTimeout(Z.tapT);
+      // v138 (Jamie: "I should be able to tap on photo to shrink back"): one tap on the full-size photo closes it; a double tap still zooms
+      Z.tapT = setTimeout(() => { if (Z.tap && Z.tap.t === now && !$("zoom").hidden && Z.s <= Z.fit * 1.05) closeZoom(); }, 320); }
   };
   zEl.addEventListener("pointerup", zUp); zEl.addEventListener("pointercancel", zUp);
   zEl.addEventListener("wheel", (e) => { e.preventDefault(); zTo(Z.s * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY); }, { passive: false });
@@ -3027,7 +3029,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   function resetDelete() { $("lbDelWrap").innerHTML = `<button class="btn danger" id="lbDel">Delete photo</button>`; $("lbDel").onclick = () => askLbDelete(); }
   function closeLightbox() { planEdit = null; closeZoom(); $("lb").hidden = true; $("lbImg").removeAttribute("src"); $("lbImg").dataset.id = ""; if (state.pendingRender) renderGallery(); }
   function step(d) { const n = state.lbIndex + d; if (n < 0 || n >= state.lbList.length) return; state.lbIndex = n; refreshLightbox(true); }
-  function saveLbSpot() { const p = lbPhoto(); if (!p) return; const v = $("lbSpot").value.trim().slice(0, 160); if (v !== (p.spot || "")) setSpot(p, v); }
+  function saveLbSpot() { const p = lbPhoto(); if (!p) return; const v = $("lbSpot").value.replace(/\s*\n\s*/g, " ").trim().slice(0, 160); if (v !== (p.spot || "")) setSpot(p, v); }
   function saveLbNotes() { const p = lbPhoto(); if (!p) return; const v = $("lbNotes").value.slice(0, 4000); if (v !== (p.notes || "")) updatePhoto(p.id, { notes: v }); }
 
   const saveLbText = () => { saveLbSpot(); saveLbNotes(); };
@@ -4000,6 +4002,9 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     el.querySelectorAll(".uprow").forEach((b) => b.onclick = () => openLightboxById(b.dataset.id));
     return el;
   }
+  // v138 (Jamie: the title was cut off): like Photos, a long spot name wraps onto more lines instead of running off the screen
+  function fitTitle() { const t = $("lbSpot"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+  $("lbSpot").addEventListener("input", fitTitle); addEventListener("resize", fitTitle);
   $("lbSpot").addEventListener("change", saveLbSpot);
   $("lbSpot").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveLbSpot(); $("lbSpot").blur(); } });
   $("lbNewCity").onsubmit = async (e) => {
