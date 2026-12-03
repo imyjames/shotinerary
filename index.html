@@ -7,7 +7,7 @@
   --bg: #000000;
   --panel: #1c1c1e;
   --panel-2: #2c2c2e;
-  --sheet: rgba(44,44,46,.97);
+  --sheet: rgba(30,30,32,.85); --sheet-blur: blur(30px) saturate(180%);
   --line: #38383a;
   --fg: #ffffff;
   --muted: #98989f;
@@ -122,7 +122,7 @@ body.selecting { padding-bottom: 120px; }
 .sheetbg { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
 .sheetbox { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; transform: translateY(0); }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheetbox { transition: transform .22s ease-out; } .sheet:not(.open) .sheetbox { transform: translateY(100%); } }
-.sheetgroup { background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: auto; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
+.sheetgroup { background: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); border-radius: 14px; overflow: auto; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
 .sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
@@ -157,7 +157,7 @@ body.selecting { padding-bottom: 120px; }
 .lbaddph { display: block; width: 100%; margin: 4px 0 10px; font-size: 17px; padding: 13px; }
 .shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 16px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 14px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
-.sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--sheet); } .sugbar .btn { flex: 1; }
+.sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: rgba(30,30,32,.95); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); } .sugbar .btn { flex: 1; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
 .sheetbtn { background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: 400 18px var(--font-body); padding: 15px 16px; cursor: pointer; text-align: center; }
 input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: search boxes look like every other box */
@@ -178,7 +178,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 #fsList, #acList { display: flex; flex-direction: column; } /* one city per row, never side by side */
 #fsList .sheetbtn, #acList .sheetbtn { width: 100%; }
 .sheetbtn.danger { color: var(--bad); }
-.sheetbtn.cancel { background: var(--panel); border-radius: 14px; font-weight: 600; border: 0; }
+.sheetbtn.cancel { background: rgba(28,28,30,.88); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); border-radius: 14px; font-weight: 600; border: 0; }
 .sheetbtn:active { background: var(--line); }
 /* Swipe a city row left for Edit / Delete, like Mail */
 .swrow { position: relative; overflow: hidden; border-radius: 10px; }
@@ -774,7 +774,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">144</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">145</span></div></div>
   </div>
 </div>
 
