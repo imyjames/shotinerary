@@ -423,7 +423,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop:not(.open) > .wxl { display: none; }
 .tday h3 small.wxday { display: block; margin-top: 2px; }
 .tday .daymap { display: block; font-size: 15px; color: var(--muted); margin: -2px 0 8px; text-decoration: none; } .tday a.daymap, .tday .daymap a { color: var(--accent, #0a84ff); text-decoration: none; } .tday .daymap a { display: inline-block; padding: 6px 0; }
-#tripOut.dragmode .daymap { display: none; } 
+
 .tstop .tedit .te2, .tstop.open .tedit .te1 { display: none; } .tstop.open .tedit .te2 { display: inline; font-weight: 600; }
 .tstop:not(.open) .tedit { top: 50%; transform: translateY(-50%); }
 .tstop { padding-left: 58px !important; }
@@ -464,15 +464,15 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop.open .tt { cursor: pointer; }
 .tslot.dragging { display: none; }
 .tslot.lifting .tstop { transform: scale(1.02); box-shadow: 0 6px 20px rgba(0,0,0,.5); transition: transform .2s, box-shadow .2s; }
-#tripOut.dragmode .tslot .tip, #tripOut.dragmode .tslot .tcam, #tripOut.dragmode .tslot .acts, #tripOut.dragmode .tslot .tl, #tripOut.dragmode .tslot .retime, #tripOut.dragmode .tslot .ttravel, #tripOut.dragmode .tday > .note, #tripOut.dragmode .sec { display: none; }
-#tripOut.dragmode .tslot .tstop { padding: 8px 12px; row-gap: 2px; }
+/* v126 (Jamie: the list jumped when you held a spot): like Reminders and Apple Maps, nothing moves when you pick a spot up.
+   Travel rows, notes and the shot circles just go faint in place, and update when you let go. */
+#tripOut.dragmode .tslot .ttravel, #tripOut.dragmode .tday > .note, #tripOut.dragmode .sec, #tripOut.dragmode .daymap, #tripOut.dragmode .tstop > .tick, #tripOut.dragmode .tstop > .tminus { opacity: .25; pointer-events: none; transition: opacity .2s; }
 /* While dragging, the shot circles step aside (Jamie): just photo, time and name */
-#tripOut.dragmode .tstop > .tick, #tripOut.dragmode .tstop > .tminus, .dragghost .tstop > .tick, .dragghost .tstop > .tminus { display: none !important; }
-#tripOut.dragmode .tslot .tstop, .dragghost .tstop { padding-left: 12px !important; }
-.dragghost .tip, .dragghost .tcam, .dragghost .acts, .dragghost .tl, .dragghost .ttravel, .dragghost .retime { display: none; }
-.dragghost .tstop { padding: 8px 12px; row-gap: 2px; background: var(--panel-2); }
+.dragghost .tstop > .tick, .dragghost .tstop > .tminus { visibility: hidden; }
+.dragghost .ttravel { visibility: hidden; }
+.dragghost .tstop { background: var(--panel-2); }
 .dragghost { position: fixed; z-index: 90; pointer-events: none; transform: scale(1.03); box-shadow: 0 14px 34px rgba(0,0,0,.7); border-radius: 12px; }
-.dropph { border-radius: 12px; background: rgba(255,255,255,.05); max-height: 120px; }
+.dropph { border-radius: 12px; background: rgba(255,255,255,.05); }
 /* Like Reminders: nothing on the Shot plan is selectable text, and iPhone's own drag (which lifts selected text and
    offers it as a "copy" with a green +) can never start here. Only the typing boxes keep normal text behaviour. */
 #trip, #trip * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
@@ -750,7 +750,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">125</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">126</span></div></div>
   </div>
 </div>
 
@@ -3614,17 +3614,17 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
     out.querySelectorAll(".tslot").forEach((sl) => {
       const grip = sl.querySelector(".grip"); if (!grip) return;
       const begin = (e) => {
-        // Like Reminders: while dragging, every stop shrinks to its time and name so the whole day fits on screen
-        // Every stop shows as its compact row (time, name and its photo) while dragging, so the photos stay as a reference
+        // v126 (Jamie): like Reminders, the stop you hold lifts and nothing else moves (travel rows and circles just go faint)
         clearSel(); out.querySelectorAll(".tstop.open").forEach((x) => x.classList.remove("open")); window.__tripOpen = null; out.classList.add("dragmode");
-        { const r0 = sl.getBoundingClientRect(); scroller.scrollTop += r0.top - (e.clientY - 18); }
         const r = sl.getBoundingClientRect(), dy = Math.min(e.clientY - r.top, r.height - 4);
         const ghost = sl.cloneNode(true); ghost.classList.add("dragghost"); ghost.style.width = r.width + "px"; ghost.style.left = r.left + "px"; ghost.style.top = r.top + "px"; document.body.appendChild(ghost);
         const ph = document.createElement("div"); ph.className = "dropph"; ph.style.height = r.height + "px"; sl.after(ph); sl.classList.add("dragging");
         try { navigator.vibrate && navigator.vibrate(10); } catch {}
         let lastY = e.clientY, lastX = e.clientX || 0, raf = 0;
         // Moving to another day: the day buttons float at the top while dragging. Hold the stop over one and that day opens.
-        const bar = $("dayBar"), useBar = bar.querySelectorAll("button").length > 1; if (useBar) bar.classList.add("dropbar");
+        const bar = $("dayBar"), useBar = bar.querySelectorAll("button").length > 1;
+        // the day buttons float at the top: a spacer keeps their place so the list doesn't move up (v126)
+        const barGap = document.createElement("div"); if (useBar) { barGap.style.height = bar.getBoundingClientRect().height + "px"; bar.before(barGap); } if (useBar) bar.classList.add("dropbar");
         let hovB = null, hovT = 0;
         const barHover = () => {
           if (!useBar) return false; const br = bar.getBoundingClientRect(); if (lastY > br.bottom) { if (hovB) { hovB.classList.remove("hover"); hovB = null; clearTimeout(hovT); } return false; }
@@ -3654,7 +3654,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
           window.__tripDragEnd = Date.now();
           document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end); document.removeEventListener("touchmove", blockScroll); document.removeEventListener("touchmove", move); document.removeEventListener("touchend", end); document.removeEventListener("touchcancel", end);
           const onBar = useBar && lastY <= bar.getBoundingClientRect().bottom;
-          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); ghost.remove();
+          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); barGap.remove(); ghost.remove();
           // Let go over the day buttons (or the stop's old day is now hidden): it goes to the start of the day showing
           if (onBar || !ph.offsetParent) { const f = [...out.querySelectorAll(".tday:not([hidden]) .tfree")][0]; if (f) f.after(ph); } sl.classList.remove("dragging"); out.classList.remove("dragmode");
           const prev = (() => { let x = ph.previousElementSibling; while (x && !(x.classList.contains("tslot") || x.classList.contains("tfree"))) x = x.previousElementSibling; return x; })();
