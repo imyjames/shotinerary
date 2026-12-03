@@ -706,6 +706,13 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 :where(.gx, .navlink, .linkbtn, .frcred a, .lbcredit a, .selpill, .pstar, .iconbtn, .btn.sm, .sw-edit, #sunToday, #bkNow, #lightSeg button, .suglt, .legm, .sugtick)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 pt */
 .pghead { min-height: 44px; }
+.tstop.open > .seerow, .tstop:not(.open) > .tacts3, .tstop:not(.open) > .tinfo { display: none; }
+.tacts3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.tacts3 .tbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; min-height: 56px; padding: 8px 4px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--accent); font: 500 13px var(--font-body); text-decoration: none; cursor: pointer; line-height: 1.1; } .tacts3 .tbtn svg { width: 22px; height: 22px; }
+.tacts3 .tbtn:active { background: #3a3a3c; }
+.tinfo { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tinfo .tip { margin: 0; }
+.tstop .acts.acts2 { gap: 20px; justify-content: flex-start; } .tstop .acts.acts2 .btn { background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 400; font-size: 15px; }
 </style>
 
 <div class="wrap">
@@ -757,7 +764,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">141</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">142</span></div></div>
   </div>
 </div>
 
@@ -3803,6 +3810,25 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   // safety net: whenever a finger lifts and no drag is running, nothing from a drag may stay on screen
   for (const ev of ["touchend", "touchcancel", "pointerup"]) document.addEventListener(ev, () => setTimeout(() => { if (!window.__dragLive && document.querySelector(".dropph, .legstay, .dragghost")) dragSweep(); }, 120), true);
   function dragSweep() { document.querySelectorAll(".dropph, .legstay, .dragghost").forEach((x) => x.remove()); const o = $("tripOut"); if (o) { o.classList.remove("dragmode"); o.querySelectorAll(".tslot.dragging").forEach((x) => x.classList.remove("dragging")); } }
+  // v142 (Jamie: the open stop looked messy, "Apple would never do that"): like an Apple Maps place card.
+  // Name, photos, then one row of three equal buttons (Directions, See photos, Change time), then the details in one grey box, then Skip and More.
+  const TILE_ICON = {"car": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z\"/></svg>", "photo": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z\"/></svg>", "clock": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z\"/></svg>"};
+  function tidyStops(out) {
+    for (const card of out.querySelectorAll(".tstop")) {
+      const acts = card.querySelector(":scope > .acts"); if (!acts) continue;
+      const row = document.createElement("div"); row.className = "tacts3";
+      const maps = acts.querySelector("a.btn"), see = card.querySelector(":scope > .seerow a"), chg = acts.querySelector("button.btn:not(.ghost)");
+      if (maps) { maps.className = "tbtn"; maps.innerHTML = TILE_ICON.car + "<span>Directions</span>"; row.appendChild(maps); }
+      if (see) { const a = see.cloneNode(true); a.className = "tbtn"; a.innerHTML = TILE_ICON.photo + "<span>Photos</span>"; a.setAttribute("aria-label", "See photos"); row.appendChild(a); }
+      if (chg) { chg.className = "tbtn"; chg.innerHTML = TILE_ICON.clock + `<span>${chg.dataset.editplan ? "Edit plan" : "Time"}</span>`; chg.setAttribute("aria-label", chg.dataset.editplan ? "Edit plan" : "Change day or time"); row.appendChild(chg); }
+      acts.classList.add("acts2");
+      const info = document.createElement("div"); info.className = "tinfo";
+      for (const x of [...card.children]) if (x.matches(".wxl, .tl, .tip, .tcam, .also, .clashl, .note")) info.appendChild(x);
+      const th = card.querySelector(":scope > .thumbs"); const seer = card.querySelector(":scope > .seerow");
+      if (th) (seer || card.querySelector(":scope > .more") || card.querySelector(":scope > .tn")).after(th);
+      acts.before(row); if (info.children.length) acts.before(info);
+    }
+  }
   function renderTrip() {
     const c = state.cities.find((x) => x.id === tripCity); if (!c) { if (tripCity) closeTrip(); return; }
     $("tripTitle").textContent = `Shot plan · ${c.name}`;
@@ -3900,7 +3926,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (R.skipped.length) h += `<div class="sec"><h4>Skipped (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put back</button></div>`).join("")}</div>`;
     if (WX) h += `<div class="note">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : ""}</div>`;
     h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
-    $("tripOut").innerHTML = h; { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
+    $("tripOut").innerHTML = h; tidyStops($("tripOut")); { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
     // Free times: one row (like a Settings row); the editor opens under it. Open by itself until there's a free time.
     { const ds = [...new Set(upcoming.map((w) => w.date))].sort(); const short = (d) => { const x = new Date(d + "T12:00:00Z"); return x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) + " " + x.getUTCDate(); };
       $("freeSum").textContent = ds.length ? `${ds.length} day${ds.length > 1 ? "s" : ""} · ${short(ds[0])}${ds.length > 1 ? " – " + short(ds[ds.length - 1]) : ""}` : "Add when you're free";
