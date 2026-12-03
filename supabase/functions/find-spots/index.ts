@@ -23,10 +23,10 @@ const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick p
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
 const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 365);        // a city's saved search is shared for this long, then searched fresh
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
-// Trusted sources (Jamie, 3 Dec 2026): National Geographic is one trusted source among the photo guides and blogs,
-// strongest for nature, wildlife and remote places. Facts only; never its words, photos, name or links in the app.
+// Extra source (Jamie, 3 Dec 2026): National Geographic is only an addition, to find more spots or confirm locations;
+// the search otherwise stays exactly as before. Facts only; never its words, photos, name or links in the app.
 // Added here on the server so every web search gets it without changing the app.
-const SOURCES = "Trusted sources: as well as photography guides and photographers' blogs, also check National Geographic's travel and photography articles (nationalgeographic.com). They are strongest for nature, wildlife, landscapes and remote places, so weigh them most there, and less for city architecture. Treat them as one source among several; they don't change the photographer's taste or the rules above. Take only facts from them (the place, where to stand, the best time or season), never copy their wording, and don't name or link them in your answer.";
+const SOURCES = "Also check National Geographic's travel and photography articles (nationalgeographic.com) as an extra source, on top of everything above: use them to find more spots and to confirm where spots are. Keep using the photography guides and photographers' blogs exactly as before; this doesn't change how you weigh them, the photographer's taste or the rules above. Take only facts from National Geographic (the place, where to stand, the best time or season), never copy their wording, and don't name or link them in your answer.";
 const withSources = (prompt: string) => prompt + "\n" + SOURCES;
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY"))!, { auth: { persistSession: false } });
