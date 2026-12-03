@@ -757,7 +757,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">140</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">141</span></div></div>
   </div>
 </div>
 
@@ -3644,6 +3644,8 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     out.querySelectorAll(".tslot").forEach((sl) => {
       const grip = sl.querySelector(".grip"); if (!grip) return;
       const begin = (e) => {
+        // v141 (Jamie: a drag left an empty box behind): never start a second drag while one is running, and sweep any leftovers first
+        if (window.__dragLive) return; dragSweep(); window.__dragLive = true;
         // v126 (Jamie): like Reminders, the stop you hold lifts and nothing else moves (travel rows and circles just go faint)
         clearSel(); out.querySelectorAll(".tstop.open").forEach((x) => x.classList.remove("open")); window.__tripOpen = null; out.classList.add("dragmode");
         const r = sl.getBoundingClientRect(), c0 = (sl.querySelector(".tsw") || sl.querySelector(".tstop") || sl).getBoundingClientRect(), dy = Math.min(e.clientY - c0.top, c0.height - 4);
@@ -3688,12 +3690,12 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
           window.__tripDragEnd = Date.now();
           document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end); document.removeEventListener("touchmove", blockScroll); document.removeEventListener("touchmove", move); document.removeEventListener("touchend", end); document.removeEventListener("touchcancel", end);
           const onBar = useBar && lastY <= bar.getBoundingClientRect().bottom;
-          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); barGap.remove(); ghost.remove(); stay.remove();
+          clearInterval(auto); clearTimeout(hovT); if (hovB) hovB.classList.remove("hover"); bar.classList.remove("dropbar"); barGap.remove(); ghost.remove(); stay.remove(); window.__dragLive = false;
           // Let go over the day buttons (or the stop's old day is now hidden): it goes to the start of the day showing
           if (onBar || !ph.offsetParent) { const f = [...out.querySelectorAll(".tday:not([hidden]) .tfree")][0]; if (f) f.after(ph); } sl.classList.remove("dragging"); out.classList.remove("dragmode");
           const prev = (() => { let x = ph.previousElementSibling; while (x && !(x.classList.contains("tslot") || x.classList.contains("tfree"))) x = x.previousElementSibling; return x; })();
           const day = ph.closest(".tday"); const unchanged = ph.previousElementSibling === sl || ph.nextElementSibling === sl;
-          ph.remove();
+          ph.remove(); dragSweep();
           if (!prev || !day || unchanged) return;
           tripCommit(c, R, sl, prev, day);
         };
@@ -3798,6 +3800,9 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     return { i: "⛅", s: "Some cloud", sh: "some cloud" };
   }
   const wxDetail = (w) => [w.lo !== null ? `Clouds: low ${w.lo}%, middle ${w.mid ?? 0}%, high ${w.hi ?? 0}%` : `Clouds ${w.c}%`, w.pp !== null ? `rain ${w.pp}%` : "", w.vis !== null ? `visibility ${w.vis >= 10000 ? Math.round(w.vis / 1000) : (w.vis / 1000).toFixed(1)} km` : "", w.temp !== null ? `${w.temp}°C` : ""].filter(Boolean).join(" · ");
+  // safety net: whenever a finger lifts and no drag is running, nothing from a drag may stay on screen
+  for (const ev of ["touchend", "touchcancel", "pointerup"]) document.addEventListener(ev, () => setTimeout(() => { if (!window.__dragLive && document.querySelector(".dropph, .legstay, .dragghost")) dragSweep(); }, 120), true);
+  function dragSweep() { document.querySelectorAll(".dropph, .legstay, .dragghost").forEach((x) => x.remove()); const o = $("tripOut"); if (o) { o.classList.remove("dragmode"); o.querySelectorAll(".tslot.dragging").forEach((x) => x.classList.remove("dragging")); } }
   function renderTrip() {
     const c = state.cities.find((x) => x.id === tripCity); if (!c) { if (tripCity) closeTrip(); return; }
     $("tripTitle").textContent = `Shot plan · ${c.name}`;
