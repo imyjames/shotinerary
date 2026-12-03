@@ -98,6 +98,7 @@ button { font: 500 14px var(--font-body); cursor: pointer; }
 .card .selc { display: none; }
 .card.selmode { cursor: pointer; }
 .card.selmode .star { display: none; }
+.addtile { background: var(--panel); border: 0; border-radius: var(--radius); color: var(--muted); display: flex; align-items: center; justify-content: center; min-height: 120px; cursor: pointer; } .addtile svg { width: 34px; height: 34px; } .addtile:active { background: var(--panel-2); }
 .card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .card.selmode .selc { display: flex; position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35); color: transparent; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .card.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
@@ -558,7 +559,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .group h3 .pstar { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; padding: 4px 8px; cursor: pointer; flex-shrink: 0; }
 .group h3 .pstar.on { color: #ffd60a; }
 .group h3 .pstar + .edit { margin-left: 0; }
-.group h3 .n, .group h3 .prio, .group h3 .edit { white-space: nowrap; flex-shrink: 0; }
+.group h3 .n, .group h3 .prio, .group h3 .edit { white-space: nowrap; flex-shrink: 0; } .group h3 .gt { flex: 1 1 auto; min-width: 0; } .group h3 .gt .n { margin-left: 4px; }
 .group h3 .prio.prio-must { background: var(--accent); color: var(--accent-ink); }
 .group h3 .prio.prio-maybe { background: transparent; border: 1px dashed var(--line); }
 .group.confirm h3 { color: var(--accent); }
@@ -756,7 +757,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">139</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">140</span></div></div>
   </div>
 </div>
 
@@ -1352,7 +1353,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       if (quiet ? onLb() : !$("lb").hidden) { openLightboxById(p.id); if (zoomed) { $("zoomImg").dataset.id = ""; openZoom(); } }
     } catch (e) { if (quiet) throw e; toast("Couldn't add the photo. " + errText(e)); if (b) { b.disabled = false; b.textContent = "＋ Add a photo"; } }
   }
-  async function saveOne(file, cityId, q) {
+  async function saveOne(file, cityId, q, spotFor) {
     const city = state.cities.find((c) => c.id === cityId);
     q.set("", `Saving to ${esc(city ? city.name : "city")}… <small>${esc(file.name || "Pasted photo")}</small>`);
     let fullId = null, thumbId = null;
@@ -1379,6 +1380,11 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       const id = newId();
       const doc = { cityId, spot: "", star: false, fullId, thumbId, w, h, bytes: up1.sizeBytes + up2.sizeBytes, sha, dhash: hash, name: (file.name || "").slice(0, 200), createdAt: new Date().toISOString() };
       if (isShot(file)) doc.ref = true; // a screenshot = a private Reference (never shared)
+      if (spotFor) { // v140: added with the spot's + square, so it joins that spot and its location
+        doc.spot = spotFor.slice(0, 160); const k = doc.spot.trim().toLowerCase();
+        const twin = state.photos.find((x) => x.cityId === cityId && hasLoc(x) && (x.spot || "").trim().toLowerCase() === k);
+        if (twin) { for (const f of ["cam", "placeUrl", "subj", "placeName"]) if (twin[f]) doc[f] = twin[f]; if (Number.isFinite(twin.facing)) doc.facing = twin.facing; doc.locSource = "spot"; }
+      }
       await withRetry(() => state.db.collection("photos").doc(id).set(doc));
       if (near) {
         q.set("warn", `Saved, but it looks like a photo you already have in ${esc(city ? city.name : "this city")}. <small>Keep both, or remove this new one.</small>`, [
@@ -1388,7 +1394,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         ]);
       } else {
         refreshUsage();
-        q.set("ok", `Saved to ${esc(city ? city.name : "city")}. <small>Name its spot below whenever you like.</small>`);
+        q.set("ok", spotFor ? `Added to ${esc(spotFor.split(",")[0])}.` : `Saved to ${esc(city ? city.name : "city")}. <small>Name its spot below whenever you like.</small>`);
         q.done(2500);
       }
     } catch (e) {
@@ -2324,6 +2330,17 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const btn = document.createElement("button"); btn.className = "btn ghost sm edit"; btn.type = "button"; btn.textContent = "Edit"; btn.setAttribute("aria-label", `Edit ${g.title}`);
     btn.onclick = () => { editing.place = editing.place === key ? null : key; renderGallery(); };
     h.appendChild(btn);
+    // v140 (Jamie): a grey + square after the spot's photos, like the add tile in a Shared Album in Photos: add your own photos to this spot
+    { const grid = sec.querySelector(".grid"); if (grid && !state.sel) { const t = document.createElement("button"); t.type = "button"; t.className = "addtile"; t.setAttribute("aria-label", `Add photos to ${g.title}`); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>`;
+      const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.multiple = true; fi.hidden = true;
+      t.onclick = () => fi.click();
+      fi.onchange = () => { const files = [...fi.files].filter(Boolean); fi.value = ""; if (!files.length) return;
+        const only = g.items.length === 1 ? g.items[0] : null;
+        // a spot with only a free photo (or none): your own photo takes its place (Jamie: own photo replaces the free one)
+        if (only && (!hasPhoto(only) || only.credit)) { attachPhoto(only, files.shift(), true, false, { quiet: false }); }
+        const sp = (g.items.find((x) => x.spot) || {}).spot || g.title;
+        for (const f of files) { const item = makeQItem(f); qChain = qChain.then(() => saveOne(f, g.items[0].cityId, item, sp)).catch(() => {}); } };
+      grid.appendChild(t); grid.appendChild(fi); } }
     if (editing.place !== key && editing.place !== "del:" + key) return;
     const box = document.createElement("div"); box.className = "tools";
     if (editing.place === "del:" + key) {
@@ -2348,7 +2365,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   }
   function groupEl(title, items, withName, cls, make) {
     const s = document.createElement("section"); s.className = "group" + (cls ? " " + cls : "");
-    s.innerHTML = `<h3>${esc(title)} <span class="n">${items.length} ${items.length === 1 ? "photo" : "photos"}</span></h3>`;
+    s.innerHTML = `<h3><span class="gt">${esc(title)} <span class="n">${items.length} ${items.length === 1 ? "photo" : "photos"}</span></span></h3>`; // v140: the spot name uses the whole width (it wrapped one word per line)
     const grid = document.createElement("div"); grid.className = "grid";
     items.forEach((p) => grid.appendChild(make ? make(p) : card(p, withName)));
     s.appendChild(grid);
