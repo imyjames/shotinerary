@@ -21,6 +21,10 @@ const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US do
 const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
 const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick photo questions (Find this spot) per 24 hours, across everyone
+// Owner devices (Jamie, 4 Dec 2026: "I need access, but I do not want others abusing it"): Jamie's own phone and Mac hold a private
+// owner code (set once from a private link). They skip the daily limits; the monthly dollar cap still applies to everyone.
+// Only the code's fingerprint (SHA-256) is kept here, so the code itself never appears in this public repository.
+const OWNER_SHA256 = Deno.env.get("OWNER_SHA256") || "2be2e0a03ac11e9ba590db03f5a23ccd2c62a944ec632494f587865c12e2d71e";
 const PHONE_ASK_DAILY = Number(Deno.env.get("PHONE_ASK_DAILY") || 30); // quick photo questions per 24 hours from one phone
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
 const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 365);        // a city's saved search is shared for this long, then searched fresh
@@ -317,11 +321,14 @@ Deno.serve(async (req) => {
   // Spending guards, so nobody can run up the bill: a daily count per kind of request, and one monthly dollar cap for everything.
   // Each phone sends a random id the app made for itself (no name, no account), so the server can also count per phone.
   const device = typeof body.device === "string" && /^[a-z0-9-]{8,64}$/i.test(body.device) ? body.device : null;
+  const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const owner = typeof body.owner === "string" && body.owner.length >= 20 && body.owner.length <= 100 && await sha(body.owner) === OWNER_SHA256;
   const overLimits = async (kind: string, limit: number, phoneLimit: number) => {
+    if (owner) limit = phoneLimit = Infinity;
     const day = new Date(Date.now() - 864e5).toISOString();
-    const { count } = await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", day);
+    const { count } = owner ? { count: 0 } : await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", day);
     if ((count || 0) >= limit) return "daily_limit";
-    if (device) {
+    if (device && !owner) {
       const { count: mine } = await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).eq("device", device).gte("created_at", day);
       if ((mine || 0) >= phoneLimit) return "phone_limit";
     }

@@ -150,11 +150,16 @@
   // The publishable key is public by design; the server checks spending limits itself and holds the AI key.
   const SERVER = { url: "https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots", key: "sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx", on: true };
   const serverOn = () => { const o = lsg("shot.server"); return o === "on" || (SERVER.on && o !== "off"); };
+  // Owner code (Jamie's own devices only, 4 Dec 2026): a private link ending #owner=… turns off the daily search limits on this device.
+  // Nothing shows in the app for anyone else. On iPhone the Home Screen app keeps its own storage, so there the link is pasted
+  // into Settings > Open a Shared City… > Paste a shared link (see the app), which calls this.
+  window.shotSetOwner = (link) => { const m = String(link || "").match(/#owner=([A-Za-z0-9]{20,100})\b/); if (!m) return false; try { localStorage.setItem("shot.owner", m[1]); } catch {} return true; };
+  if (/^#owner=/.test(location.hash)) { window.shotSetOwner(location.hash); history.replaceState(null, "", location.pathname + location.search); try { sessionStorage.setItem("shot.ownerToast", "1"); } catch {} }  // kept for the tab: the very first visit reloads once while the app installs itself
   // A random id this phone makes for itself (no name, no account), so the server can limit searches per phone (4 Dec 2026).
   const deviceId = () => { let d = lsg("shot.device"); if (!d || !/^[a-z0-9-]{8,64}$/i.test(d)) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)); try { localStorage.setItem("shot.device", d); } catch {} } return d; };
   if (serverOn()) window.shotServer = async (body, signal) => {
     let r;
-    try { r = await fetch(SERVER.url, { method: "POST", signal, headers: { "content-type": "application/json", apikey: SERVER.key }, body: JSON.stringify({ ...body, device: deviceId() }) }); }
+    try { r = await fetch(SERVER.url, { method: "POST", signal, headers: { "content-type": "application/json", apikey: SERVER.key }, body: JSON.stringify({ ...body, device: deviceId(), ...(lsg("shot.owner") ? { owner: lsg("shot.owner") } : {}) }) }); }
     catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
     let j = null; try { j = await r.json(); } catch {}
     if (!j) throw { code: r.status >= 500 ? "busy" : "network" };
