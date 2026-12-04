@@ -164,7 +164,7 @@
     async json(prompt, opts = {}) {
       const images = [];
       for (const im of [].concat(opts.images || []).slice(0, 2)) images.push(await b64(await shrink(im)));
-      const j = await window.shotServer({ action: "ask", prompt, images }, opts.signal);
+      const j = await window.shotServer({ action: "ask", prompt, images, ...(opts.effort ? { effort: opts.effort } : {}) }, opts.signal);
       if (j.error) throw { code: j.error === "bad_request" || j.error === "server_error" ? "api_error" : j.error, };
       if (!j.result) throw { code: "invalid_json" };
       return j.result;

@@ -122,7 +122,8 @@ body.selecting { padding-bottom: 120px; }
 .sheetbg { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
 .sheetbox { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; transform: translateY(0); }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheetbox { transition: transform .22s ease-out; } .sheet:not(.open) .sheetbox { transform: translateY(100%); } }
-.sheetgroup { background: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); border-radius: 14px; overflow: auto; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
+.sheetglass { background: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; } /* v146: the frosted glass sits on a wrapper; iPhone Safari won't scroll a box that has the blur itself */
+.sheetgroup { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
 .sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
@@ -163,7 +164,7 @@ body.selecting { padding-bottom: 120px; }
 input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: search boxes look like every other box */
 /* Find photo spots results: a full screen, like Apple's pickers (Jamie, 30 Nov) */
 .sheet.full .sheetbox { top: 0; max-width: none; padding: 0; gap: 0; }
-.sheet.full .sheetgroup { max-height: none; flex: 1; border-radius: 0; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sheet.full .sheetglass { flex: 1; border-radius: 0; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; } .sheet.full .sheetgroup { max-height: none; flex: 1; }
 .sheet.full #sheetCancel { display: none; }
 .fullhead { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; background: #1c1c1e; border-bottom: 1px solid var(--line); }
 .fullhead b { font: 600 17px var(--font-body); text-align: center; } .fullhead .navlink { justify-self: start; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0; cursor: pointer; }
@@ -576,7 +577,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 /* v99 (Jamie, real iPhone): with the keyboard up, the title and boxes stay put; only the city suggestions scroll */
 /* Like the Weather app's city search: while suggestions show, the City box moves to the top and the list fills the space above the keyboard */
 .sheet.typing .sheetbox { height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 8px); box-sizing: border-box; }
-.sheet.typing .sheetgroup { flex: 1 1 auto; max-height: none; overflow: hidden; }
+.sheet.typing .sheetglass { flex: 1 1 auto; } .sheet.typing .sheetgroup { flex: 1 1 auto; max-height: none; overflow: hidden; }
 .sheet.typing .sheettitle, .sheet.typing .fsgorow, .sheet.typing .fldlab:not(:has(#fsIn, #acIn)) { display: none; }
 #fsList > *, #acList > * { flex-shrink: 0; }
 .sheet.typing #fsList, .sheet.typing #acList { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -774,7 +775,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">145</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">146</span></div></div>
   </div>
 </div>
 
@@ -911,7 +912,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <div id="tripOut"></div>
   </div>
 </div>
-<div class="sheet" id="sheet" hidden><div class="sheetbg" id="sheetBg"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Options"><div class="sheetgroup" id="sheetGroup"></div><button class="sheetbtn cancel" id="sheetCancel" type="button">Cancel</button></div></div>
+<div class="sheet" id="sheet" hidden><div class="sheetbg" id="sheetBg"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Options"><div class="sheetglass"><div class="sheetgroup" id="sheetGroup"></div></div><button class="sheetbtn cancel" id="sheetCancel" type="button">Cancel</button></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="cities.js"></script>
@@ -1817,7 +1818,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     el.onkeydown = (e) => { if ((e.key === "Enter" || (state.sel && e.key === " ")) && e.target === el) { e.preventDefault(); tap(); } };
     if (p.whenSuggest && !withName) {
       const ws = p.whenSuggest, box = document.createElement("div"); box.className = "sugg";
-      box.innerHTML = `${whenHtml(ws, p) || `<div class="wtip">Claude's light suggestion: ${esc(lightNames(ws.light))}</div>`}<div class="row2"><button class="btn primary sm" data-w="yes" type="button">✓ Use</button><button class="btn sm" data-w="no" type="button">✗ Skip</button></div>`;
+      box.innerHTML = `${whenHtml(ws, p) || `<div class="wtip">Suggested light: ${esc(lightNames(ws.light))}</div>`}<div class="row2"><button class="btn primary sm" data-w="yes" type="button">✓ Use</button><button class="btn sm" data-w="no" type="button">✗ Skip</button></div>`;
       box.addEventListener("click", (e) => e.stopPropagation());
       box.querySelector('[data-w="yes"]').onclick = () => applyWhen(p, ws);
       box.querySelector('[data-w="no"]').onclick = () => updatePhoto(p.id, { whenSuggest: null, whenTried: { at: new Date().toISOString(), rejected: true } });
@@ -2224,7 +2225,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Wildlife, landscape, night" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
       ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest more</button>`}
-      <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Found by AI, so check each one with See photos.</div>
+      <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Check each one with See photos before you go.</div>
       <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
     if (g.dataset.detail) { g.dataset.detail = ""; g.scrollTop = s.listTop || 0; }
@@ -2258,7 +2259,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
       <div class="sdlab">Best light</div><span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${lt.includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${lt.includes(k)}">${l}</button>`).join("")}</span>
       ${rows.length ? `<div class="setgrp sdgrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>` : ""}
-      <div class="sugnote note">Found by AI, so check it with See photos. When you add it, all of this is saved on the spot.</div></div>
+      <div class="sugnote note">Check it with See photos before you go. When you add it, all of this is saved on the spot.</div></div>
       <div class="sugbar"><button type="button" class="btn ${on || had ? "" : "primary"}" id="sdPick"${had ? " disabled" : ""}>${had ? "In Your List" : on ? "✓ Selected" : "Select This Spot"}</button></div>`;
     g.scrollTop = keepTop;
     $("sugBack").onclick = () => { s.open = null; renderSugSheet(c); };
@@ -2472,7 +2473,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (full) { $("locInput").value = ""; $("faceInput").value = ""; setNote("locNote", ""); setNote("faceNote", ""); $("faceDir").value = ""; }
     const h = facingOf(p);
     if (hasLoc(p)) {
-      const src = { claude: "suggested by Claude, you confirmed", suggested: "suggested by AI (Suggest spots), check it", pasted: "from your link", spot: "copied from the same spot" }[p.locSource] || "";
+      const src = { claude: "found by the app, you confirmed", suggested: "suggested (Find spots), check it", pasted: "from your link", spot: "copied from the same spot" }[p.locSource] || "";
       const pl = placeLabel(p), cityName = (state.cities.find((c) => c.id === p.cityId) || {}).name || "";
       // Like Maps/Photos: one big Directions button under the title; the rest of the location tucked behind Change (Jamie v80)
       const dirs = p.placeUrl
@@ -2480,7 +2481,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         : pl ? `<a class="btn primary bigdir" id="dirPlace" href="${gmDirPlace(pl, cityName)}" target="_blank" rel="noopener">Directions</a>`
         : `<a class="btn primary bigdir" id="dirSpot" href="${gmDirections(p.cam)}" target="_blank" rel="noopener">Directions</a>`;
       $("lbDir").innerHTML = dirs;
-      const how = p.placeUrl ? "From your Google Maps link" : src === "suggested by Claude, you confirmed" ? "Found by Claude · you confirmed it" : p.locSource === "suggested" ? "Suggested by AI · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
+      const how = p.placeUrl ? "From your Google Maps link" : src === "found by the app, you confirmed" ? "Found by the app · you confirmed it" : p.locSource === "suggested" ? "Suggested · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
       $("locView").innerHTML = `<div class="setgrp locgrp"><div class="setrow"><span>${esc(pl || "Where to stand")}<small>${esc(how)}</small></span><button type="button" class="navlink" id="locChange">${locOpen === p.id ? "Done" : "Change"}</button></div>${p.spot || pl ? `<a class="setrow reflink" href="${gmImages(p.photoQ || pl || p.spot, p.photoQ ? "" : cityName)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a>` : ""}</div>`;
       $("locHow").textContent = p.placeUrl ? "" : "Not the right place? Paste your own Google Maps link. It always wins.";
       $("locExtra").innerHTML = `<div class="links" style="margin-top:8px">${p.placeUrl ? "" : `<a id="openPlaceMaps" href="${pl ? gmPlace(pl, cityName) : gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove location</button></div>`;
@@ -2516,7 +2517,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   function renderWhen(p, full) {
     if (full || document.activeElement !== $("lbWhen")) { $("lbWhen").value = p.when || ""; growTa($("lbWhen")); }
     const w = $("whenSug"), ws = p.whenSuggest, busy = whenAsks[p.id];
-    if (busy === "looking") { w.innerHTML = `<div class="whensug">Claude is thinking about when to go…</div>`; return; }
+    if (busy === "looking") { w.innerHTML = `<div class="whensug">Working out when to go…</div>`; return; }
     if (ws) {
       w.innerHTML = `<div class="whensug">${whenHtml(ws, p) || `<div class="wtip">Best light: ${esc(lightNames(ws.light))}</div>`}<div class="row2"><button class="btn primary sm" id="whenUse" type="button">✓ Use</button><button class="btn sm" id="whenSkip" type="button">✗ Skip</button></div></div>`;
       $("whenUse").onclick = () => applyWhen(p, ws);
@@ -2524,7 +2525,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       return;
     }
     const canAsk = hasPhoto(p) && state.sample && !state.sampleOff && (p.spot || "").trim() && !(p.when || "").trim();
-    w.innerHTML = (busy && busy !== "looking" ? `<div class="note bad">${esc(busy)}</div>` : "") + (canAsk ? `<button class="btn sm" id="whenAsk" type="button">Suggest when to go with Claude</button>` : "");
+    w.innerHTML = (busy && busy !== "looking" ? `<div class="note bad">${esc(busy)}</div>` : "") + (canAsk ? `<button class="btn sm" id="whenAsk" type="button">Suggest when to go</button>` : "");
     const a = $("whenAsk"); if (a) a.onclick = async () => {
       whenAsks[p.id] = "looking"; renderWhen(p);
       try { const r = await askWhen(p); delete whenAsks[p.id]; if (r.when || r.light.length) await updatePhoto(p.id, { whenSuggest: { ...r, at: new Date().toISOString() } }); else whenAsks[p.id] = "No suggestion for this one."; }
@@ -2657,8 +2658,8 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     let f = finds[p.id];
     if (!f && toConfirm(p)) f = finds[p.id] = { status: "done", result: p.suggest };
     if (!f || f.status === "idle") {
-      w.innerHTML = `<button class="btn" id="findBtn" type="button">Find this spot with Claude</button>
-        <div class="note" style="margin-top:6px">Claude looks at the photo and suggests where it was taken from. You check it in Street View and decide. ${window.shotServer ? "" : window.SHOT_LOCAL ? "Uses your AI credit, about 5 to 10 cents a photo." : "Uses your Claude plan."}</div>`;
+      w.innerHTML = `<button class="btn" id="findBtn" type="button">Find this spot</button>
+        <div class="note" style="margin-top:6px">The app looks at the photo and suggests where it was taken from. You check it in Street View and decide. ${window.shotServer ? "" : window.SHOT_LOCAL ? "Uses your AI credit, about 5 to 10 cents a photo." : "Uses your Claude plan."}</div>`;
       $("findBtn").onclick = () => runFind(p.id);
       return;
     }
@@ -2892,7 +2893,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       } catch (e) {
         const code = e && e.code;
         if (code === "cancelled") break;
-        if (SAMPLE_OFF.includes(code)) { state.sampleOff = offReason(code); auto.msg = `Stopped: Claude isn't available here (${state.sampleOff}).`; break; }
+        if (SAMPLE_OFF.includes(code)) { state.sampleOff = offReason(code); auto.msg = `Stopped: this isn't available here (${state.sampleOff}).`; break; }
         if (["rate_limited", "session_expired", "no_key", "bad_key", "no_credit", "busy", "network", "api_error"].includes(code)) { auto.msg = "Stopped: " + sampleErrorText(code, e) + " The rest will wait until you tap again."; break; }
         await updatePhoto(id, { whenTried: { at: new Date().toISOString(), error: code || "error" } });
       }
@@ -2912,13 +2913,13 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       // This app (Home Screen / browser) has no Claude built in, so there's no button that would do nothing.
       el.innerHTML = `<div><b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Name the spot under each photo, or open a photo and paste its Google Maps link.${window.SHOT_LOCAL && !window.shotServer ? " Or add your AI key in Settings at the bottom of this page, and the app can find them for you." : ""}</div>`;
     } else if (todo) {
-      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}<b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Claude can look at each one and suggest where it is. You just confirm.</div><button class="btn primary" id="autoGo" type="button">Find places for all ${todo}</button>`;
+      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}<b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. The app can look at each one and suggest where it is. You just confirm.</div><button class="btn primary" id="autoGo" type="button">Find places for all ${todo}</button>`;
       el.querySelector("#autoGo").onclick = runAuto;
     } else if (wPend.length) {
       el.innerHTML = `<div><b>${wPend.length} when-to-go tip${wPend.length === 1 ? "" : "s"}</b> to check on the photos below. Tap ✓ Use or ✗ Skip on each, or use them all.</div><button class="btn primary" id="whenUseAll" type="button">✓ Use all ${wPend.length}</button>`;
       el.querySelector("#whenUseAll").onclick = async () => { for (const p of wPend) await applyWhen(p, p.whenSuggest); toast(`Saved ${wPend.length} tip${wPend.length === 1 ? "" : "s"}. Open a photo to see or change them.`); };
     } else if (wTodo && state.sample && !state.sampleOff) {
-      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}Claude can suggest the best light and when to go (crowds, quiet times, which way it faces) for <b>${wTodo} photo${wTodo === 1 ? "" : "s"}</b>. You check them after.</div><button class="btn primary" id="whenGo" type="button">Suggest when to go for all ${wTodo}</button>`;
+      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}The app can suggest the best light and when to go (crowds, quiet times, which way it faces) for <b>${wTodo} photo${wTodo === 1 ? "" : "s"}</b>. You check them after.</div><button class="btn primary" id="whenGo" type="button">Suggest when to go for all ${wTodo}</button>`;
       el.querySelector("#whenGo").onclick = runWhenAll;
     } else return null;
     return el;
@@ -3663,12 +3664,12 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   const anRow = (k, v) => `<div class="setrow setinfo anrow"><span>${esc(k)}</span><span class="setval">${esc(v)}</span></div>`;
   function renderAnalyze() {
     const b = $("anBody");
-    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see how it was taken: the camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">Your own photos show the exact camera settings saved in the file. Everything else is estimated by AI and marked as an estimate.</p>`; $("anPick").onclick = () => $("anFile").click(); return; }
+    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see how it was taken: the camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">Your own photos show the exact camera settings saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>`; $("anPick").onclick = () => $("anFile").click(); return; }
     const ex = exifRows(AN.exif), r = AN.res || {};
     const est = r && AN.res ? [["Time of day", r.time_of_day], ["Light", r.light], ["Camera angle", r.angle], ["Camera height", r.height], ["Lens", r.lens], ["Focal length", r.focal_length], ["Aperture", r.aperture], ["Shutter speed", r.shutter], ["ISO", r.iso], ["Filters and gear", r.gear]].filter((x) => x[1]) : [];
     b.innerHTML = `<div class="anpic"><img id="anImg" alt="" src="${AN.img}"></div>
-      <h4 class="seth">From the photo</h4>${ex.length ? `<div class="setgrp">${ex.map(([k, v]) => anRow(k, v)).join("")}</div><p class="setfoot">Exact, from the camera details saved in the file.</p>` : `<p class="setfoot annone">This file doesn't carry camera details. Screenshots and photos shared from other apps usually don't, so everything below is estimated.</p>`}
-      <h4 class="seth">Estimated by AI</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
+      <h4 class="seth">From your camera</h4>${ex.length ? `<div class="setgrp">${ex.map(([k, v]) => anRow(k, v)).join("")}</div><p class="setfoot">Exact, from the camera details saved in the file.</p>` : `<p class="setfoot annone">This file doesn't carry camera details. Screenshots and photos shared from other apps usually don't, so everything below is estimated.</p>`}
+      <h4 class="seth">Our best estimates</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
       <button type="button" class="btn anpick" id="anAgain">Analyze Another Photo</button>`;
     if ($("anRetry")) $("anRetry").onclick = () => runAnalyze();
     $("anAgain").onclick = () => $("anFile").click();
@@ -3676,19 +3677,27 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   }
   async function runAnalyze() {
     if (!AN.blob) return;
-    if (!state.sample || state.sampleOff) { AN.busy = false; AN.err = "Analyzing needs the AI, which isn't available right now. Check you're online and try again."; renderAnalyze(); return; }
+    if (!state.sample || state.sampleOff) { AN.busy = false; AN.err = "Analyzing isn't available right now. Check you're online and try again."; renderAnalyze(); return; }
     AN.busy = true; AN.err = ""; AN.res = null; renderAnalyze();
     const facts = exifRows(AN.exif).map(([k, v]) => `${k}: ${v}`).join("; ");
     const prompt = `You are an expert landscape, travel and architecture photographer helping another photographer understand how this photo was made, so they can take a similar shot.
 ${facts ? `These camera details are EXACT, read from the photo file: ${facts}. Don't contradict them; use them.` : "The photo file has no camera details, so estimate everything from what you can see."}
 Look carefully at the light (direction, softness, colour, shadows, sky), perspective and compression, depth of field, motion blur, noise and any filter effects.
+${AN.exif && AN.exif.focal ? "" : `To judge the focal length, work it out from the picture before answering (think it through, don't just pick a common lens). People often underestimate how wide a shot is, so check the wide-angle clues FIRST:
+- Angle of view: roughly how many degrees of the scene fit across the frame? About 120 degrees or more = 12-14 mm; about 100 degrees = 16 mm; about 90 degrees = 18-20 mm; about 84 degrees = 24 mm; about 63 degrees = 35 mm; about 47 degrees = 50 mm (full-frame equivalent, across the diagonal).
+- Stretching near the edges and corners (round things become ovals, people at the edge look wide), and lines that bend or bow.
+- Verticals that lean strongly inward or outward when the camera tilts, tall buildings that seem to fall backwards.
+- A big, close foreground that still has a wide background behind it; near things look huge, far things look tiny and far away.
+- How much sky AND ground fit in at once, and whether a whole large building or tree fits from close up.
+- A phone's ultra-wide (0.5x) camera is about 13 mm; its main camera is about 24-26 mm.
+Only after this, give the focal length as a range (e.g. "About 14-18 mm (full-frame), ultra-wide"), and say the main clue in a few words in "lens".`}
 Answer with ONLY this JSON (short plain-English phrases a beginner understands, no jargon without a few words of explanation; leave a field "" if you truly can't tell):
 {"summary":"one sentence on what the photo is and what makes it work",
 "time_of_day":"e.g. About 20 minutes after sunset (blue hour)",
 "light":"direction and quality, e.g. Soft side light from the left, low sun",
 "angle":"where the camera points and from where, e.g. Low, looking up at the tower from across the river",
 "height":"e.g. Eye level, about 1.6 m",
-"lens":"type, e.g. Wide-angle zoom",
+"lens":"type and the main clue, e.g. Ultra-wide zoom: strong stretching in the corners",
 "focal_length":"${AN.exif && AN.exif.focal ? "use the exact value above" : "e.g. About 24 mm (full-frame)"}",
 "aperture":"${AN.exif && AN.exif.f ? "use the exact value above" : "e.g. About f/8"}",
 "shutter":"${AN.exif && AN.exif.exposure ? "use the exact value above" : "e.g. About 10 s (on a tripod)"}",
@@ -3696,7 +3705,7 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
 "gear":"filters, tripod, flash or none, e.g. Tripod; maybe a 6-stop ND filter for the smooth water",
 "tips":["3 short, practical steps to recreate it"]}`;
     try {
-      const r = await state.sample.json(prompt, { images: [AN.blob], signal: (AN.ctl = new AbortController()).signal });
+      const r = await state.sample.json(prompt, { images: [AN.blob], effort: "high", signal: (AN.ctl = new AbortController()).signal });
       AN.res = r && typeof r === "object" ? r : null; if (!AN.res) throw { code: "invalid_json" };
       if (AN.exif) { const x = AN.exif, sh = exifRows(x); for (const [k, v] of sh) { if (k === "Focal length") AN.res.focal_length = v; if (k === "Aperture") AN.res.aperture = v; if (k === "Shutter speed") AN.res.shutter = v; if (k === "ISO") AN.res.iso = v; } }
     } catch (e) { const code = (e && e.code) || "api_error"; if (code === "cancelled") return; AN.err = code === "daily_limit" || code === "monthly_cap" ? "The app has reached its limit for now. Try again tomorrow." : "Couldn't analyze this photo. " + sampleErrorText(code, e); }
