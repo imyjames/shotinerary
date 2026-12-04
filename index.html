@@ -394,6 +394,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .freerow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--fg); font: 16px var(--font-body); cursor: pointer; margin: 4px 0 10px; min-height: 48px; }
 .freerow .fl { font-weight: 600; } .freerow .fv { flex: 1; color: var(--muted); font-size: 14px; text-align: right; } .freerow .chev { color: var(--muted); transition: transform .2s; }
 .freerow[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.sunrowbtn { margin: 0 0 8px; } .sunrowbtn .fv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; } .sunrowbtn .ssi svg { width: 18px; height: 18px; vertical-align: -3px; margin: 0 3px 0 8px; } .sunrowbtn .ssi:first-child svg { margin-left: 0; } .sunrowbtn { gap: 8px; } @media (max-width: 359px) { .sunrowbtn .mer { display: none; } }
 .freesec[hidden] { display: none !important; }
 .freedone { width: 100%; margin-top: 4px; }
 .daybar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -789,7 +790,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">158</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">159</span></div></div>
   </div>
 </div>
 
@@ -865,9 +866,11 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     </div>
 
     <div class="sec" aria-labelledby="hSun">
-      <h4 id="hSun">Light times</h4>
+      <button type="button" class="freerow sunrowbtn" id="sunRow" aria-expanded="false" aria-controls="sunBody"><span class="fl" id="hSun">Light times</span><span class="fv" id="sunSum"></span><span class="chev" aria-hidden="true">›</span></button>
+      <div id="sunBody" hidden>
       <div class="sunrow"><input id="sunDate" type="date" aria-label="Date to plan for"><button class="btn sm" id="sunToday" type="button">Today</button></div>
       <div id="sunView"></div>
+      </div>
     </div>
 
     <div class="sec">
@@ -2584,10 +2587,10 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   function renderSun(p, full) {
     const tl = timesLoc(p), ll = tl && tl.ll, v = $("sunView");
     $("sunDate").disabled = !ll; $("sunToday").disabled = !ll;
-    if (!ll) { v.innerHTML = `<div class="note">Add a location to see sunrise, sunset, golden hour and blue hour for this spot.</div>`; return; }
+    if (!ll) { $("sunSum").textContent = "Needs a location"; v.innerHTML = `<div class="note">Add a location to see sunrise, sunset, golden hour and blue hour for this spot.</div>`; return; }
     const roughNote = tl.rough ? " This photo has no exact pin, so times are for the city in general (they differ by only a minute or so across a city)." : "";
     const tz = placeTz(p, ll);
-    if (full || sunFor !== p.id || !$("sunDate").value) { if (sunFor !== p.id) $("sunDate").value = ymdIn(tz); sunFor = p.id; }
+    if (full || sunFor !== p.id || !$("sunDate").value) { if (sunFor !== p.id) { $("sunDate").value = ymdIn(tz); sunOpen(false); } sunFor = p.id; }
     const [y, m, d] = ($("sunDate").value || ymdIn(tz)).split("-").map(Number);
     const t = Date.UTC(y, m - 1, d, 12) - (ll.lng / 15) * 3600e3;
     const s = Sun.times(t, ll.lat, ll.lng);
@@ -2595,6 +2598,8 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const f = (x) => x ? fmt.format(x) : "—", span = (a, b) => a && b ? `${f(a)} – ${f(b)}` : "—";
     const h = facingOf(p), side = (x) => x && h !== null ? `<dt>Sun is</dt><dd style="font-family:var(--font-body)">${esc(sunSide(Sun.azimuth(x, ll.lat, ll.lng), h))}</dd>` : "";
     const cname = (state.cities.find((c) => c.id === p.cityId) || {}).name || "the city";
+    const mer = (x) => esc(x).replace(/(\s?[AP]M)$/i, '<span class="mer">$1</span>');
+    $("sunSum").innerHTML = s.rise[0] ? `<span class="ssi" aria-label="Sunrise">${SUNRISE_SVG}</span>${mer(f(s.rise[0]))}<span class="ssi" aria-label="Sunset">${SUNSET_SVG}</span>${mer(f(s.rise[1]))}` : "";
     v.innerHTML = s.rise[0] ? `<dl class="suntbl">
         <div class="hd">Morning</div>
         <dt>Blue hour</dt><dd>${span(s.blue[0], s.deep[0])}</dd>
@@ -2612,6 +2617,9 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       <div class="note" style="margin-top:6px">${tz ? `Local time in ${esc(cname)}.` : `Shown in your phone's time: the time zone for ${esc(cname)} isn't known yet (Find places fills it in).`} Moon times are within a few minutes.${roughNote}</div>`
       : `<div class="note">The sun doesn't rise or set here on this day.</div>`;
   }
+  // v159 (Jamie): the full table folds into one row, like Apple's summary-then-detail rows; tap to open
+  function sunOpen(on) { $("sunRow").setAttribute("aria-expanded", String(on)); $("sunBody").hidden = !on; }
+  $("sunRow").onclick = () => sunOpen($("sunRow").getAttribute("aria-expanded") !== "true");
   $("sunDate").addEventListener("change", () => { const p = lbPhoto(); if (p) renderSun(p); });
   $("sunToday").onclick = () => { const p = lbPhoto(); if (!p) return; const tl = timesLoc(p); $("sunDate").value = ymdIn(placeTz(p, tl && tl.ll)); renderSun(p); };
   $("locForm").onsubmit = (e) => {
