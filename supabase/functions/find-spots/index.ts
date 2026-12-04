@@ -328,7 +328,20 @@ async function runStep(id: string) {
     await save({ status: "error", error: "refused", searches, cost }); return;
   }
   const all = prior.concat(done);
-  const answer = parseAnswer(all);
+  let answer = parseAnswer(all);
+  // A reply that was cut and carried on can come back joined badly (Tampa, 4 Dec 2026: invalid_json after a cut while
+  // writing). Before giving up, try the newest writing on its own (it may have started the answer again), then keep every
+  // whole spot that was written.
+  if (!answer || !Array.isArray(answer.spots)) {
+    const last = all.map((b, i) => b.type === "_continue" ? i : -1).filter((i) => i >= 0).pop() ?? -1;
+    const after = parseAnswer(all.slice(last + 1));
+    if (after && Array.isArray(after.spots) && after.spots.length) answer = after;
+    else {
+      const a = partialSpots(textOf(all)), b2 = partialSpots(textOf(all.slice(last + 1)));
+      const spots = a.length >= b2.length ? a : b2;
+      if (spots.length) { answer = { spots }; console.log("salvaged spots", id, spots.length); }
+    }
+  }
   if (!answer) { await save({ status: "error", error: stop === "max_tokens" ? "too_long" : "invalid_json", searches, cost }); return; }
   // For checking the trusted sources: how many web results came from National Geographic.
   const urls = all.filter((b) => b && b.type === "web_search_tool_result" && Array.isArray(b.content)).flatMap((b) => b.content.map((r: Block) => String(r.url || "")));
