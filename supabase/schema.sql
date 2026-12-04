@@ -36,3 +36,6 @@ notify pgrst, 'reload schema';
 alter table public.searches add column if not exists place text;  -- the city's identity (name|country|state), so other names for the same city share a saved search
 create index if not exists searches_place on public.searches (place text_pattern_ops);
 notify pgrst, 'reload schema';
+alter table public.searches add column if not exists device text;  -- a random id each phone makes for itself (no name or account), for the 10-a-day-per-phone limit (4 Dec 2026)
+create index if not exists searches_device on public.searches (device, created_at);
+notify pgrst, 'reload schema';

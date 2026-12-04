@@ -150,9 +150,11 @@
   // The publishable key is public by design; the server checks spending limits itself and holds the AI key.
   const SERVER = { url: "https://zhkxpxhgsdvkjwrjzifb.supabase.co/functions/v1/find-spots", key: "sb_publishable_MUTPxRBiQQ72FNmnwEs8QQ_SUlQdGdx", on: true };
   const serverOn = () => { const o = lsg("shot.server"); return o === "on" || (SERVER.on && o !== "off"); };
+  // A random id this phone makes for itself (no name, no account), so the server can limit searches per phone (4 Dec 2026).
+  const deviceId = () => { let d = lsg("shot.device"); if (!d || !/^[a-z0-9-]{8,64}$/i.test(d)) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)); try { localStorage.setItem("shot.device", d); } catch {} } return d; };
   if (serverOn()) window.shotServer = async (body, signal) => {
     let r;
-    try { r = await fetch(SERVER.url, { method: "POST", signal, headers: { "content-type": "application/json", apikey: SERVER.key }, body: JSON.stringify(body) }); }
+    try { r = await fetch(SERVER.url, { method: "POST", signal, headers: { "content-type": "application/json", apikey: SERVER.key }, body: JSON.stringify({ ...body, device: deviceId() }) }); }
     catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
     let j = null; try { j = await r.json(); } catch {}
     if (!j) throw { code: r.status >= 500 ? "busy" : "network" };
