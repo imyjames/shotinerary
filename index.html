@@ -790,7 +790,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">160</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">161</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -1987,8 +1987,10 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (!window.SHOT_LOCAL || navigator.standalone || !/iPhone|iPad/.test(navigator.userAgent) || off) { b.hidden = true; return; }
     b.innerHTML = `<button type="button" class="gx" id="getX" aria-label="Close">✕</button><img src="icon-180.png" alt=""><span>Shotinerary<small>Free photo spot finder</small></span><button type="button" class="btn primary" id="getGo">Get</button>`; b.hidden = false;
     $("getX").onclick = () => { try { sessionStorage.setItem("shot.getOff", "1"); } catch {} b.hidden = true; };
+    // iOS 26 Safari moved Share into the ••• menu (its version shows as Version/26 or newer; the iOS number in it is frozen)
+    const newSafari = Number((navigator.userAgent.match(/Version\/(\d+)/) || [])[1] || 0) >= 26;
     $("getGo").onclick = async () => { const sv = window.__sharedVia; let copied = false; if (sv) { try { await navigator.clipboard.writeText(sv.link); copied = true; } catch {} }
-      openSheetHtml(`<div class="sheettitle">Add Shotinerary to your Home Screen<br>Free, no sign-up. It works like an app, even offline.</div><ol class="getsteps"><li>Tap the Share button <span class="ico">⬆︎</span> at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li>${sv ? `<li>Open Shotinerary from your Home Screen and tap <b>Open a Shared City…</b>${copied ? `<br><small>${esc(sv.from ? sv.from + "'s" : "The")} link for ${esc(sv.name)} is already copied.</small>` : ""}</li>` : ""}</ol>`); };
+      openSheetHtml(`<div class="sheettitle">Add Shotinerary to your Home Screen<br>Free, no sign-up. It works like an app, even offline.</div><ol class="getsteps">${newSafari ? `<li>Tap <b>•••</b> at the bottom right of Safari, then tap <b>Share</b> <span class="ico">⬆︎</span>.</li><li>Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.</li><li>Leave <b>Open as Web App</b> on, and tap <b>Add</b>.</li>` : `<li>Tap the Share button <span class="ico">⬆︎</span> at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li>`}${sv ? `<li>Open Shotinerary from your Home Screen and tap <b>Open a Shared City…</b>${copied ? `<br><small>${esc(sv.from ? sv.from + "'s" : "The")} link for ${esc(sv.name)} is already copied.</small>` : ""}</li>` : ""}</ol>`); };
   }
   function askImport(d) {
     // iPhone: a link from Messages opens in Safari, which keeps its own empty list, not the Home Screen app's.
