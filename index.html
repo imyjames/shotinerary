@@ -227,7 +227,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 @media (min-width: 900px) { .lb { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; } .lb .panel { max-height: none; height: 100%; border-top: 0; border-left: 1px solid var(--line); padding: 56px 4px 16px 16px; } }
 .lb .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sec { display: flex; flex-direction: column; gap: 8px; }
-.facegrp { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.facegrp { display: none; } /* v152 (Jamie): Facing lives inside the plan box, not on the page */
 .sec h4 { margin: 0; font: 600 13px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .row2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .row2 input[type="text"] { flex: 1 1 200px; }
@@ -778,7 +778,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">151</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">152</span></div></div>
   </div>
 </div>
 
@@ -2027,7 +2027,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   }
   function spotHad(cityId, r) { const k = placeKeys({ spot: r.spot_name, placeName: r.place_name }); return knownPlaces(cityId, "").some((g) => g.items.some((x) => k.some((kk) => placeKeys(x).includes(kk)))); }
   // v117 (Jamie: better subject results, every subject): a subject search digs into that subject the way a specialist would.
-  const SUBJECT_PV = 3; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
+  const SUBJECT_PV = 4; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
   function subjectHints(want, city) {
     const w = want.toLowerCase(), has = (re) => re.test(w);
     const out = [`Dig into "${want}" properly, the way a specialist ${want} photographer would research ${city}: search the web for it specifically (for example "${want} photography ${city}", "best places for ${want} photos near ${city}", and local guides, clubs, rangers or tour notes for it), not general city guides. Use several different searches.`];
@@ -2589,7 +2589,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         <dt>Moonrise</dt><dd>${md.rise ? esc(md.rise) : "None this day"}</dd>
         <dt>Moonset</dt><dd>${md.set ? esc(md.set) : "None this day"}</dd>`; })()}
       </dl>
-      <div class="note" style="margin-top:6px">${tz ? `Local time in ${esc(cname)}.` : `Shown in your phone's time: the time zone for ${esc(cname)} isn't known yet (Find places fills it in).`} Worked out from the spot's location${h !== null ? " and the way the camera faces" : ""}. Moon times are within a few minutes; use PhotoPills for exact alignments.${roughNote}</div>`
+      <div class="note" style="margin-top:6px">${tz ? `Local time in ${esc(cname)}.` : `Shown in your phone's time: the time zone for ${esc(cname)} isn't known yet (Find places fills it in).`} Moon times are within a few minutes.${roughNote}</div>`
       : `<div class="note">The sun doesn't rise or set here on this day.</div>`;
   }
   $("sunDate").addEventListener("change", () => { const p = lbPhoto(); if (p) renderSun(p); });
@@ -2736,7 +2736,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const bl = Array.isArray(j && j.best_light) ? j.best_light.map((x) => String(x).toLowerCase().trim()) : [];
     return { light: LIGHTS.map(([k]) => k).filter((k) => bl.includes(k)), when: j && typeof j.when_to_go === "string" ? j.when_to_go.trim().slice(0, 400) : "", tz: validTz(j && j.timezone) };
   }
-  const WHEN_RULES = "Also help them decide WHEN to go. best_light: the light that suits this shot, chosen from sunrise, day, sunset, night, moon, anytime (judge from the photo itself, e.g. lit-up buildings mean night, warm side light means sunset; anytime for interiors like lobbies). when_to_go: one or two short, practical sentences, e.g. when crowds are lightest (be there before 7am), quiet times (a campus after classes, a business district at weekends), closures or opening hours worth checking, and which time of day lights this view best given which way it faces. If you're not sure of exact hours, say to check them rather than guessing. timezone: the IANA time zone of the place, e.g. Asia/Singapore.";
+  const WHEN_RULES = "Never recommend or name other apps, websites or software (no PhotoPills or similar). Mention blue hour in when_to_go only when it is genuinely the best time for that shot, e.g. Stay 20 minutes after sunset for blue hour; not on every spot. Also help them decide WHEN to go. best_light: the light that suits this shot, chosen from sunrise, day, sunset, night, moon, anytime (judge from the photo itself, e.g. lit-up buildings mean night, warm side light means sunset; anytime for interiors like lobbies). when_to_go: one or two short, practical sentences, e.g. when crowds are lightest (be there before 7am), quiet times (a campus after classes, a business district at weekends), closures or opening hours worth checking, and which time of day lights this view best given which way it faces. If you're not sure of exact hours, say to check them rather than guessing. timezone: the IANA time zone of the place, e.g. Asia/Singapore.";
   const lightNames = (ks) => LIGHTS.filter(([k]) => (ks || []).includes(k)).map(([, l]) => l).join(", ");
   function whenHtml(r, p) {
     const showLight = r.light && r.light.length && !(p && lightsOf(p).length);
@@ -3180,8 +3180,10 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const plans = (p.plans || []).slice().sort((a, b) => (a.at || "9").localeCompare(b.at || "9"));
     const ll = (timesLoc(p) || {}).ll, tz = placeTz(p, ll), cname = cityName(p.cityId) || "";
     const editing = planEdit && planEdit.pid === p.id ? planEdit : null;
+    const fh0 = facingOf(p), faceSel = fh0 === null || fh0 === undefined ? -1 : ((Math.round(fh0 / 22.5) % 16) + 16) % 16;
     const form = (pl) => `<form class="planform plan" id="planForm">
         <label>Shooting from<input id="planFrom" type="text" enterkeyhint="next" value="${esc(pl.from ? (pl.from.url || pl.from.name || "") : "")}" placeholder="Paste a Google Maps link, or type a place" autocomplete="off"></label>
+        <label>Facing (optional)<select id="planFace" aria-label="Which way the camera points"><option value="">Not set</option>${COMPASS.map((d, i) => `<option value="${i * 22.5}"${faceSel === i ? " selected" : ""}>${d}</option>`).join("")}</select></label>
         <label>Aiming at (optional)<input id="planAim" type="text" enterkeyhint="next" value="${esc(pl.aim || "")}" placeholder="Marina Bay Sands with the moon" autocomplete="off"></label>
         <label>Date<input id="planDate" type="date" value="${esc((pl.at || "").slice(0, 10))}"></label>
         <div class="two"><label>Arrive by<span class="tpick">${tpHtml("planTime", (pl.at || "").slice(11, 16), true)}</span></label><label>Shot time (optional)<span class="tpick">${tpHtml("planShot", pl.shot || "", true)}</span></label></div>
@@ -3219,10 +3221,11 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       const date = $("planDate").value, time = tpGet("planTime");
       const shot = tpGet("planShot") || null;
       const pl = { id: (editing && editing.id) || newId(), from, aim: $("planAim").value.trim().slice(0, 200) || null, at: date ? date + (time ? "T" + time : shot ? "T" + shot : "") : null, shot, notes: $("planNotes").value.trim().slice(0, 2000) || null };
-      if (!pl.from && !pl.at && !pl.aim && !pl.notes) { planEdit = null; renderPlans(p, true); return; }
+      const fv = $("planFace").value, faceNow = fv === "" ? -1 : Math.round(Number(fv) / 22.5), facePatch = faceNow === faceSel ? {} : { subj: null, facing: fv === "" ? null : Number(fv) }; // v152: Facing is set here, in the plan box
+      if (!pl.from && !pl.at && !pl.aim && !pl.notes) { planEdit = null; if (Object.keys(facePatch).length) await updatePhoto((lbPhoto() || p).id, facePatch); renderPlans(lbPhoto() || p, true); return; }
       const cur = lbPhoto() || p; const list = (cur.plans || []).filter((x) => x.id !== pl.id); list.push(pl);
       planEdit = null; document.activeElement && document.activeElement.blur();
-      await updatePhoto(cur.id, { plans: list });
+      await updatePhoto(cur.id, { plans: list, ...facePatch });
       renderPlans(lbPhoto() || cur, true);
       toast("Plan saved.");
     };
@@ -3356,7 +3359,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (kind === "night" || kind === "moon") return [...(s.deep[1] ? [[+s.deep[1], dayEnd]] : []), ...(s.deep[0] ? [[dayStart, +s.deep[0]]] : [])];
     return s.blue[0] && s.blue[1] ? [[+s.blue[0], +s.blue[1]]] : [[dayStart, dayEnd]]; // anytime: while there's some light
   }
-  const LIGHT_WORD = { sunrise: "sunrise light", sunset: "sunset light", day: "daylight", night: "night", moon: "night (check moon times in PhotoPills)", anytime: "any light" };
+  const LIGHT_WORD = { sunrise: "sunrise light", sunset: "sunset light", day: "daylight", night: "night", moon: "night (check the moon times)", anytime: "any light" };
   // ---- Time hints in a "when to go" tip ("be there by 7am", "around 7:30–9am", "after dark", "weekday morning") ----
   // Returns { a, b } in minutes after local midnight (b may pass midnight), a short label, and a weekday/weekend note.
   function tipHint(text) {
@@ -3601,7 +3604,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     for (const it of extra || []) { const nm = it.name || (it.p && (placeLabel(it.p) || it.p.spot)); if (nm && !schedAt.has(nm)) schedAt.set(nm, { fx: it }); }
     const alsoHere = (name, p, need) => { const it = schedAt.get(name); if (!it) return false; const host = it.st || it.fx; (host.also = host.also || []).push({ p, need }); return true; };
     const missed = [...left].flatMap((k) => { const st = stops.get(k); return st.items.filter((x) => !alsoHere(st.name, x.p, x.hint && x.hint.label ? x.hint.label : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "))).map((x) => { const ok = covers(x); const need = x.hint && x.hint.label ? x.hint.label + " (from the tip)" : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "); return { st: { name: st.name, photos: [x.p], star: isStar(x.p) }, why: ok ? "No room left in your free times." : `No room left in your free times. Best at ${need}.` }; }); })
-      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: plan the time in PhotoPills, then add it as My plan on the photo and it shows up here." })))
+      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: add the time you want as My plan on the photo and it shows up here." })))
       .concat(dropped.filter((p) => !alsoHere(placeLabel(p) || p.spot || "Spot", p, "")).map((p) => ({ dropped: true, st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Left out to make room for your ★ Must-haves." })))
       .reduce((acc, m) => { const k = m.st.name; const ex = acc.find((x) => x.k === k); if (ex) { ex.st.photos.push(...m.st.photos); ex.st.star = ex.st.star || m.st.star; if (!ex.whys.includes(m.why)) { ex.whys.push(m.why); ex.why = ex.whys.join(" "); } } else acc.push({ ...m, k, whys: [m.why], st: { ...m.st, photos: [...m.st.photos] } }); return acc; }, [])
       .sort((a, b) => { const rk = (m) => (m.st.star ? 0 : 1) + ({ must: 0, if: 2, maybe: 4 })[groupPrio(m.st.photos)]; return rk(a) - rk(b); });
