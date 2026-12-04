@@ -141,6 +141,30 @@ function costOf(u: Block) {
     + (u.output_tokens || 0) * 20e-6 + ((u.server_tool_use || {}).web_search_requests || 0) * 0.01;
 }
 
+// Quick first spots (Jamie, 4 Dec 2026: "user will get frustrated"): a new city's deep search reads the web for about
+// 2 minutes and writes every spot at the very end. So alongside it, a fast look without the web lists the few best spots
+// (about 20 to 30 s) and the phone shows them while it waits. It's only a preview: the deep search runs exactly as before
+// and knows nothing of it, and its finished list is the result, in its own order (Jamie: "I love what the results have
+// been giving, I don't want to lose that"). If the quick look fails or is slow, nothing changes.
+const QUICK_MS = Number(Deno.env.get("QUICK_MS") || 40_000);
+const QUICK_ASK = "Don't search the web this time: this is a quick first look while the full search runs. From what you already know, give only the 5 to 8 best spots from the list you'd give: the standout shots photographers rate highest here that suit this photographer's taste and everything asked above, and only ones you're completely sure of (the place and where to stand). Best first. The full search will give the complete list.";
+async function quickSpots(id: string, prompt: string, effort: string) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), QUICK_MS); const t0 = Date.now();
+  try {
+    const text = prompt.split("\n").filter((l) => !/^Use web search first:/.test(l)).join("\n") + "\n" + QUICK_ASK;
+    const msg: Block = await ai.beta.messages.create({ model: MODEL, max_tokens: 8000, thinking: { type: "adaptive" }, output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: [{ role: "user", content: [{ type: "text", text }] }] } as Block, { signal: ctl.signal });
+    const answer = parseAnswer(msg.content || []);
+    const quick = (answer && Array.isArray(answer.spots) ? answer.spots : []).filter((x: Block) => x && x.spot_name).slice(0, 8);
+    const cost = costOf(msg.usage || {});
+    console.log("quick spots", id, quick.length, Date.now() - t0, "ms", effort);
+    // Saved without touching the deep search's own fields (its cost is added when it finishes); shown only if it hasn't started writing
+    await db.from("searches").update({ quick: { spots: quick, cost } }).eq("id", id);
+    if (quick.length) await db.from("searches").update({ partial: quick }).eq("id", id).eq("status", "running").is("partial", null);
+  } catch (e) { console.log("quick spots skipped", id, Date.now() - t0, "ms", String((e as Block)?.message || e).slice(0, 200)); }
+  clearTimeout(timer);
+}
+
 async function runStep(id: string) {
   const { data: row } = await db.from("searches").select("*").eq("id", id).single();
   if (!row || row.status !== "running") return;
@@ -177,7 +201,7 @@ async function runStep(id: string) {
   let container: string | null = row.container || null;
   // Spots finished so far (this step's writing joins on to what earlier steps wrote), saved as soon as a new one is complete.
   const priorText = textOf(prior);
-  let shown = (row.partial || []).length, lastShow = 0, waiting = false;
+  let shown = 0, lastShow = 0, waiting = false;  // counted from 0: what's on show may be the quick first spots, not this search's own
   const showSpots = () => {
     if (Date.now() - lastShow < 1500) { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; showSpots(); }, 1600); } return; }
     const now = textOf(live.filter((b) => b && b.type === "text"));
@@ -309,7 +333,8 @@ async function runStep(id: string) {
   // For checking the trusted sources: how many web results came from National Geographic.
   const urls = all.filter((b) => b && b.type === "web_search_tool_result" && Array.isArray(b.content)).flatMap((b) => b.content.map((r: Block) => String(r.url || "")));
   const natgeo = urls.filter((u) => /nationalgeographic\.com/i.test(u)).length;
-  await save({ status: "done", result: answer, blocks: [], searches, cost, note: diary(`done: ${urls.length} web results, ${natgeo} from National Geographic`) });
+  const { data: q } = await db.from("searches").select("quick").eq("id", id).single();  // the quick first spots' cost, if they ran
+  await save({ status: "done", result: answer, blocks: [], searches, cost: cost + Number(q?.quick?.cost || 0), note: diary(`done: ${urls.length} web results, ${natgeo} from National Geographic`) });
 }
 
 Deno.serve(async (req) => {
@@ -409,7 +434,9 @@ Deno.serve(async (req) => {
       pv: Number(body.pv) || 1, device,
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
+    // A new city (not "Suggest more"): quick first spots, then the deep search
     later(runStep(row.id));
+    if (!more && body.web !== false) later(quickSpots(row.id, prompt, "low"));
     return reply({ id: row.id });
   }
 

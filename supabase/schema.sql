@@ -39,3 +39,5 @@ notify pgrst, 'reload schema';
 alter table public.searches add column if not exists device text;  -- a random id each phone makes for itself (no name or account), for the 10-a-day-per-phone limit (4 Dec 2026)
 create index if not exists searches_device on public.searches (device, created_at);
 notify pgrst, 'reload schema';
+alter table public.searches add column if not exists quick jsonb;  -- quick first spots, shown while the deep search runs and kept at the top (4 Dec 2026)
+notify pgrst, 'reload schema';
