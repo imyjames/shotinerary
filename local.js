@@ -235,7 +235,7 @@
   };
   // ---------- Share a city with a friend (a one-off copy: no accounts, no server, no live sync) ----------
   const NO_PHOTO = { fullId: null, thumbId: null, noPhoto: true, w: 4, h: 3, credit: null };
-  const PRIVATE = ["bytes", "sha", "dhash", "suggest", "whenSuggest", "shot"]; // file details that mean nothing on another phone, and your own ticks (they start fresh)
+  const PRIVATE = ["bytes", "sha", "dhash", "suggest", "whenSuggest", "shot", "exif", "findTried"]; // file details that mean nothing on another phone, and your own ticks (they start fresh)
   // The note that goes with the file, so a friend without the app knows what to do
   window.shotShareText = (name) => { const link = location.origin + location.pathname.replace(/index\.html$/, ""); return `Here are my ${name} photo spots in Shotinerary, with photos.\n1. Save the attached file: tap it, tap the Share button, then Save to Files.\n2. Open ${link} in Safari (free, no sign-up). At the bottom, tap Settings, then "Open a Shared City…", then "Choose a file…", and pick the file (it's usually in Downloads).`; };
   window.shotShareCity = async (cityId, opts = {}) => {

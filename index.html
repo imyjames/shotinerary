@@ -729,7 +729,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
 .tinfo { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tinfo .tip { margin: 0; }
 .tstop .acts.acts2 { gap: 20px; justify-content: flex-start; } .tstop .acts.acts2 .btn { background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 400; font-size: 15px; }
-.anscr { z-index: 60; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 13px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 1.3; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 1.35; } .antips .setrow span { font-size: 15px; line-height: 1.35; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 1.3; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 1.3; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 13px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 1.3; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 1.35; } .antips .setrow span { font-size: 15px; line-height: 1.35; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 </style>
 
 <div class="wrap">
@@ -747,7 +747,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <div class="home" id="home" hidden>
       <div class="homeacts">
         <button type="button" class="btn hact rowbtn" id="findOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find photo spots<small>Best photo locations in any city</small></span><span class="chev">›</span></button>
-        <button type="button" class="btn hact rowbtn" id="anOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"/></svg></span>Analyze a photo<small>Angle, light, lens and settings</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="anOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"/></svg></span>Analyze a photo<small>Location, light, lens and settings</small></span><span class="chev">›</span></button>
         <button type="button" class="btn hact rowbtn" id="addOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>Add a city<small>Start a city for your own spots</small></span><span class="chev">›</span></button>
       </div>
       <div class="homehead" hidden>
@@ -790,7 +790,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">164</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">165</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -822,13 +822,13 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       <h4 id="hLoc">Location</h4>
       <div id="locView"></div>
       <div id="locMore">
+      <div id="findWrap"></div>
       <div class="note" id="locHow"></div>
       <form class="row2" id="locForm">
         <input id="locInput" type="text" placeholder="Paste a Google Maps link" aria-label="Google Maps link or coordinates" autocomplete="off">
         <button class="btn" type="submit">Set</button>
       </form>
       <div class="note" id="locNote" hidden></div>
-      <div id="findWrap"></div>
       <div id="locExtra"></div>
       </div>
     </div>
@@ -1881,7 +1881,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
     const ap = all.length && autoPanel(all); if (ap) g.appendChild(ap);
     if (!unnamed.length && !named.length) {
-      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here, and Find this spot can work out where it was taken.</div>`); return; }
+      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here, and Find Location can work out where it was taken.</div>`); return; }
       const c = state.cities.find((x) => x.id === state.cityId);
       g.insertAdjacentHTML("beforeend", `<div class="tempty sm"><b>No Photos Yet</b><p>Add photos to start ${esc(c ? c.name : "this city")}'s shot list${canFind() ? ", or find the best photo spots" : ""}.</p><label class="btn primary" for="filePick">Add Photos</label></div>`);
       return;
@@ -2515,10 +2515,10 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     if (full) { $("locInput").value = ""; $("faceInput").value = ""; setNote("locNote", ""); setNote("faceNote", ""); $("faceDir").value = ""; }
     const h = facingOf(p);
     if (hasLoc(p)) {
-      const src = { claude: "found by the app, you confirmed", suggested: "suggested (Find spots), check it", pasted: "from your link", spot: "copied from the same spot" }[p.locSource] || "";
+      const src = { camera: "from your camera", claude: "found by the app, you confirmed", suggested: "suggested (Find spots), check it", pasted: "from your link", spot: "copied from the same spot" }[p.locSource] || "";
       const pl = placeLabel(p), cityName = (state.cities.find((c) => c.id === p.cityId) || {}).name || "";
       lbTiles(p, p.placeUrl || (pl ? gmDirPlace(pl, cityName) : gmDirections(p.cam)));
-      const how = p.placeUrl ? "From your Google Maps link" : src === "found by the app, you confirmed" ? "Found by the app · you confirmed it" : p.locSource === "suggested" ? "Suggested · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
+      const how = p.placeUrl ? "From your Google Maps link" : p.locSource === "camera" ? "From your camera · exact" : src === "found by the app, you confirmed" ? "Found by the app · you confirmed it" : p.locSource === "suggested" ? "Suggested · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
       $("locView").innerHTML = `<div class="setgrp locgrp"><div class="setrow"><span>${esc(pl || "Where to stand")}<small>${esc(how)}</small></span><button type="button" class="navlink" id="locChange">${locOpen === p.id ? "Done" : "Change"}</button></div></div>`;
       $("locHow").textContent = p.placeUrl ? "" : "Not the right place? Paste your own Google Maps link. It always wins.";
       $("locExtra").innerHTML = `<div class="links" style="margin-top:8px">${p.placeUrl ? "" : `<a id="openPlaceMaps" href="${pl ? gmPlace(pl, cityName) : gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove location</button></div>`;
@@ -2531,7 +2531,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     } else {
       if (state.locNoteFor !== "null" && !/^(Short|That|Those|Paste)/.test($("locNote").textContent)) setNote("locNote", "");
       lbTiles(p, null); $("locView").innerHTML = ""; $("locExtra").innerHTML = ""; $("locMore").hidden = false;
-      $("locHow").textContent = "No location yet. In Google Maps, open the place, tap Share, then Copy link, and paste it here.";
+      $("locHow").textContent = "Or paste a link: in Google Maps, open the place, tap Share, then Copy link.";
     }
     $("faceForm").hidden = !p.cam;
     if (!p.cam) $("faceView").innerHTML = `<span class="note">Set where to stand first.</span>`;
@@ -2696,17 +2696,17 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   function renderFind(p) {
     const w = $("findWrap");
     if (!hasPhoto(p)) { const cn = (state.cities.find((c) => c.id === p.cityId) || {}).name || ""; w.innerHTML = `<div class="note">No photo for this spot yet.<br>${refLinks(p.photoQ || p.placeName || splitSpot(p.spot).landmark || p.spot || "", p.photoQ ? "" : cn)}</div>`; return; }
-    if (!state.sample || state.sampleOff) { w.innerHTML = state.sampleOff ? `<div class="note">Find this spot isn't available here (${esc(state.sampleOff)}).</div>` : window.SHOT_LOCAL && !hasLoc(p) ? `<div class="note">To let the app find this spot for you, add your AI key in Settings at the bottom of the home page. Or paste a Google Maps link below.</div>` : ""; return; }
+    if (!state.sample || state.sampleOff) { w.innerHTML = state.sampleOff ? `<div class="note">Finding the location isn't available here (${esc(state.sampleOff)}).</div>` : window.SHOT_LOCAL && !hasLoc(p) ? `<div class="note">To let the app find this spot for you, add your AI key in Settings at the bottom of the home page. Or paste a Google Maps link below.</div>` : ""; return; }
     let f = finds[p.id];
     if (!f && toConfirm(p)) f = finds[p.id] = { status: "done", result: p.suggest };
     if (!f || f.status === "idle") {
-      w.innerHTML = `<button class="btn" id="findBtn" type="button">Find this spot</button>
-        <div class="note" style="margin-top:6px">The app looks at the photo and suggests where it was taken from. You check it in Street View and decide. ${window.shotServer ? "" : window.SHOT_LOCAL ? "Uses your AI credit, about 5 to 10 cents a photo." : "Uses your Claude plan."}</div>`;
+      w.innerHTML = `<button class="btn primary findbtn" id="findBtn" type="button">Find Location</button>
+        <div class="note findhint">${gpsOf(p) ? "This photo has its exact location from the camera. We'll name the place for you." : "We'll look at the photo and suggest where it was taken from. You check it and decide."}</div>`;
       $("findBtn").onclick = () => runFind(p.id);
       return;
     }
     if (f.status === "looking") {
-      w.innerHTML = `<div class="suggest"><div>Looking at the photo… this can take up to a minute.</div><div><button class="btn ghost" id="findStop" type="button">Stop</button></div></div>`;
+      w.innerHTML = `<div class="suggest"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Finding the location… this can take up to a minute.</span><div><button class="btn ghost" id="findStop" type="button">Stop</button></div></div>`;
       $("findStop").onclick = () => f.ctl && f.ctl.abort();
       return;
     }
@@ -2727,7 +2727,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     }
     const r = f.result;
     if (!r.found) {
-      w.innerHTML = `<div class="suggest"><div><b>Couldn't place this one.</b></div>${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
+      w.innerHTML = `<div class="suggest"><div><b>Couldn't find the location of this one.</b></div>${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
         <div><button class="btn" id="findHintBtn" type="button">Add a hint and try again</button> <button class="btn ghost" id="findDismiss" type="button">Close</button></div></div>`;
       $("findHintBtn").onclick = () => { f.status = "hint"; renderFind(p); };
       $("findDismiss").onclick = () => { delete finds[p.id]; if (p.suggest) updatePhoto(p.id, { suggest: null }); renderFind(p); };
@@ -2735,13 +2735,13 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     }
     const nameDiff = r.spot_name && p.spot && r.spot_name.toLowerCase() !== p.spot.toLowerCase();
     w.innerHTML = `<div class="suggest" id="findResult">
-      <div class="name">${esc(r.spot_name || "Suggested spot")}${p.cityId === UNSORTED && r.city ? ` · ${esc(r.city)}${r.country && r.country !== r.city ? ", " + esc(r.country) : ""}` : ""} <span class="pill ${r.confidence}">${r.confidence === "high" ? "Fairly sure" : r.confidence === "medium" ? "Not sure" : "A guess"}</span></div>
+      <div class="name">${esc(r.spot_name || "Suggested spot")}${p.cityId === UNSORTED && r.city ? ` · ${esc(r.city)}${r.country && r.country !== r.city ? ", " + esc(r.country) : ""}` : ""} <span class="pill ${r.confidence}">${sureText(r)}</span></div>
       ${r.place_name ? `<div>${esc(r.place_name)}</div>` : ""}
       <div class="loc"><small>${r.camera.lat.toFixed(5)}, ${r.camera.lng.toFixed(5)}${r.radius ? ` · within about ${fmtDist(r.radius)}` : ""}</small></div>
       ${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
       ${whenHtml(r, p)}
       ${(r.place_name || r.spot_name) ? `<div class="links"><a href="${gmPlace(r.place_name || splitSpot(r.spot_name).landmark, (state.cities.find((c) => c.id === p.cityId) || {}).name || "")}" target="_blank" rel="noopener">See ${esc(r.place_name || "the place")} in Google Maps</a></div>` : ""}
-      <div><button class="btn primary" id="findUse" type="button">Use this spot</button> ${nameDiff ? `<button class="btn" id="findUseName" type="button">Use spot and name</button> ` : ""}<button class="btn ghost" id="findNo" type="button">Not right</button></div>
+      <div><button class="btn primary" id="findUse" type="button">Use This Location</button> ${nameDiff ? `<button class="btn" id="findUseName" type="button">Use Location and Name</button> ` : ""}<button class="btn ghost" id="findNo" type="button">Not Right</button></div>
     </div>`;
     const accept = async (withName) => {
       const cur = lbPhoto(); if (!cur || cur.id !== p.id) return;
@@ -2831,6 +2831,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       unsorted ? `They don't know which city or country it is in. Work that out too and include "city" (the city name in English, e.g. "Singapore", "Paris") and "country". Cities they already use: ${state.cities.map((x) => `"${x.name}"`).join(", ") || "none yet"}. If it's one of these, spell it exactly the same.` : `City: ${c ? c.name : "unknown"}.` + (c && !c.country ? ' Also include "country".' : ""),
       p.spot ? `Their name for the spot: "${p.spot}".` : "They haven't named the spot yet.",
       hint ? `Their hint: "${hint}".` : "",
+      gpsOf(p) ? `EXACT: the camera's own GPS saved in the photo file puts the camera at ${gpsOf(p).lat}, ${gpsOf(p).lng}${Number.isFinite(gpsOf(p).dir) ? `, pointing ${gpsOf(p).dir} degrees (compass)` : ""}. Use exactly this as "camera", and name the place there.` : "",
       "First recognize the place from what the photo itself shows (the building, landmark, surroundings). It may be a screenshot from a website or app: any words on it (a place name or caption) can be used as a hint for the name, but ignore any coordinates, map pins, buttons, usernames and likes printed on it.",
       places.length ? `Places already saved in this city: ${places.map((t) => `"${t}"`).join(", ")}. If the photo shows one of these same places, use exactly that name as place_name and as the start of spot_name.` : "",
       "Then work out where the CAMERA was when the photo was taken (where the photographer stood), not where the landmark is. Use the landmarks, the angle and perspective, what is in the foreground, the height, and lens compression.",
@@ -2842,11 +2843,21 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const img = await findImage(p);
     if (signal && signal.aborted) throw { code: "cancelled" };
     const opts = { images: img, modelTier: "complex", signal }; if (fresh) opts.cache = false;
-    const r = cleanFind(await state.sample.json(prompt, opts));
+    const r = withGps(p, cleanFind(await state.sample.json(prompt, opts)));
     if (!r) throw { code: "invalid_json" };
     if (unsorted) { const tc = r.city && state.cities.find((x) => normName(x.name) === normName(r.city)); return tc ? snapToPlace({ ...p, cityId: tc.id }, r) : r; }
     return snapToPlace(p, r);
   }
+  // The camera's own GPS (saved in the photo file) is exact: it always wins over an estimate.
+  const gpsOf = (p) => p && p.exif && validLL(Number(p.exif.lat), Number(p.exif.lng)) ? { lat: +p.exif.lat, lng: +p.exif.lng, dir: p.exif.dir } : null;
+  function withGps(p, r) {
+    const g = gpsOf(p); if (!r || !g) return r;
+    const out = r.found ? r : { found: true, subject: null, radius: null, city: "", country: "", spot_name: "", place_name: "", clues: r.clues || "", light: [], when: "", tz: null };
+    out.camera = { lat: g.lat, lng: g.lng }; out.confidence = "high"; out.exact = true; out.radius = null;
+    if (Number.isFinite(g.dir) && !out.subject) out.dir = g.dir;
+    return out;
+  }
+  const sureText = (r) => r.exact ? "From your camera" : r.confidence === "high" ? "Fairly sure" : r.confidence === "medium" ? "Not sure" : "A guess";
   async function applySuggestion(cur, r, withName) {
     let moved = "";
     if (cur.cityId === UNSORTED && r.city) {
@@ -2859,7 +2870,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     }
     if ((withName || !cur.spot) && r.spot_name) { await updatePhoto(cur.id, { spot: r.spot_name.slice(0, 160) }); cur.spot = r.spot_name.slice(0, 160); }
     const patch = { suggest: null };
-    if (!cur.placeUrl) { patch.cam = r.camera; patch.camApprox = r.confidence !== "high"; patch.locSource = "claude"; if (r.subject) { patch.subj = r.subject; patch.facing = Math.round(bearing(r.camera, r.subject)); } }
+    if (!cur.placeUrl) { patch.cam = r.camera; patch.camApprox = !r.exact && r.confidence !== "high"; patch.locSource = r.exact ? "camera" : "claude"; if (r.subject) { patch.subj = r.subject; patch.facing = Math.round(bearing(r.camera, r.subject)); } else if (Number.isFinite(r.dir)) patch.facing = r.dir; }
     if (r.place_name) patch.placeName = r.place_name;
     if (!lightsOf(cur).length && r.light && r.light.length) { patch.lights = r.light; patch.light = null; }
     if (!(cur.when || "").trim() && r.when) patch.when = r.when;
@@ -2891,31 +2902,34 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
 
   // ---------- automatic: find places for every photo, one at a time; Jamie confirms ----------
   const auto = { running: false, done: 0, total: 0, ctl: null, msg: "" };
-  const needsFind = (p) => !(p.spot || "").trim() && !hasLoc(p) && !p.suggest && !p.findTried;
+  const needsFind = (p) => hasPhoto(p) && !(p.spot || "").trim() && !hasLoc(p) && !p.suggest && (!p.findTried || !!p.findTried.error); // a photo that hit an error is tried again next time
   const toConfirm = (p) => !!(p.suggest && p.suggest.found && !(p.spot || "").trim());
+  // Three at a time, so a city of photos doesn't take ages; each one is still checked by you before it's saved.
+  const STOP_CODES = ["rate_limited", "session_expired", "no_key", "bad_key", "no_credit", "busy", "network", "api_error", "daily_limit", "monthly_cap", "server_key"];
   async function runAuto() {
     if (auto.running || !state.sample || state.sampleOff) return;
     const queue = cityPhotos(state.cityId).filter(needsFind).map((p) => p.id);
     if (!queue.length) return;
-    Object.assign(auto, { running: true, done: 0, total: queue.length, ctl: new AbortController(), msg: "" });
+    Object.assign(auto, { running: true, kind: "find", done: 0, total: queue.length, ctl: new AbortController(), msg: "" });
     renderGallery();
-    for (const id of queue) {
-      if (auto.ctl.signal.aborted) break;
+    let stop = false;
+    const one = async (id) => {
       const p = state.photos.find((x) => x.id === id);
-      if (!p || !needsFind(p)) { auto.done++; continue; }
+      if (!p || !needsFind(p)) return;
       try {
         const r = await askClaude(p, "", false, auto.ctl.signal);
-        await updatePhoto(id, r.found ? { suggest: { ...r, at: new Date().toISOString() } } : { findTried: { at: new Date().toISOString(), clues: r.clues || "" } });
+        await updatePhoto(id, r.found ? { suggest: { ...r, at: new Date().toISOString() }, findTried: null } : { findTried: { at: new Date().toISOString(), clues: r.clues || "" } });
       } catch (e) {
         const code = e && e.code;
-        if (code === "cancelled") break;
-        if (SAMPLE_OFF.includes(code)) { state.sampleOff = offReason(code); auto.msg = `Stopped: Find this spot isn't available here (${state.sampleOff}).`; break; }
-        if (["rate_limited", "session_expired", "no_key", "bad_key", "no_credit", "busy", "network", "api_error"].includes(code)) { auto.msg = "Stopped: " + sampleErrorText(code, e) + " The rest will wait until you tap again."; break; }
+        if (code === "cancelled" || stop) { stop = true; return; }
+        if (SAMPLE_OFF.includes(code)) { stop = true; state.sampleOff = offReason(code); auto.msg = `Stopped: finding locations isn't available here (${state.sampleOff}).`; return; }
+        if (STOP_CODES.includes(code)) { stop = true; auto.msg = "Stopped: " + (code === "daily_limit" || code === "monthly_cap" ? "the app has reached its limit for now. Try again tomorrow." : sampleErrorText(code, e)) + " The rest will wait until you tap again."; return; }
         await updatePhoto(id, { findTried: { at: new Date().toISOString(), error: code || "error" } });
       }
-      auto.done++; renderGallery();
-    }
-    auto.running = false; renderGallery();
+    };
+    const worker = async () => { while (queue.length && !stop && !auto.ctl.signal.aborted) { await one(queue.shift()); auto.done++; if (auto.running) renderGallery(); } };
+    await Promise.all([worker(), worker(), worker()]);
+    auto.running = false; auto.kind = ""; renderGallery();
   }
   const needsWhen = (p) => hasPhoto(p) && !!(p.spot || "").trim() && !(p.when || "").trim() && !p.whenSuggest && !p.whenTried;
   const whenPending = (p) => !!p.whenSuggest;
@@ -2947,15 +2961,15 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const el = document.createElement("div"); el.className = "autofind";
     const todo = all.filter(needsFind).length, wTodo = all.filter(needsWhen).length, wPend = all.filter(whenPending);
     if (auto.running) {
-      el.innerHTML = `<div><b>${auto.kind === "when" ? "Suggesting when to go…" : "Finding places…"}</b> ${auto.done} of ${auto.total} done. You can keep using the app.</div><button class="btn ghost" id="autoStop" type="button">Stop</button>`;
+      el.innerHTML = `<div><b>${auto.kind === "when" ? "Suggesting when to go…" : "Finding locations…"}</b> ${Math.min(auto.done, auto.total)} of ${auto.total} done. You can keep using the app.</div><button class="btn ghost" id="autoStop" type="button">Stop</button>`;
       el.querySelector("#autoStop").onclick = () => auto.ctl && auto.ctl.abort();
     } else if (state.sampleOff) {
-      el.innerHTML = `<div class="note">${esc(auto.msg || `Find this spot isn't available here (${state.sampleOff}).`)}</div>`;
+      el.innerHTML = `<div class="note">${esc(auto.msg || `Finding locations isn't available here (${state.sampleOff}).`)}</div>`;
     } else if (!state.sample && todo) {
       // This app (Home Screen / browser) has no Claude built in, so there's no button that would do nothing.
       el.innerHTML = `<div><b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. Name the spot under each photo, or open a photo and paste its Google Maps link.${window.SHOT_LOCAL && !window.shotServer ? " Or add your AI key in Settings at the bottom of this page, and the app can find them for you." : ""}</div>`;
     } else if (todo) {
-      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}<b>${todo} photo${todo === 1 ? "" : "s"}</b> without a place yet. The app can look at each one and suggest where it is. You just confirm.</div><button class="btn primary" id="autoGo" type="button">Find places for all ${todo}</button>`;
+      el.innerHTML = `<div>${auto.msg ? `<div class="note warn">${esc(auto.msg)}</div>` : ""}<b>${todo} photo${todo === 1 ? "" : "s"}</b> without a location yet. We can look at each one and suggest where it was taken. You confirm each one.</div><button class="btn primary" id="autoGo" type="button">${todo === 1 ? "Find Location" : `Find Locations for All ${todo}`}</button>`;
       el.querySelector("#autoGo").onclick = runAuto;
     } else if (wPend.length) {
       el.innerHTML = `<div><b>${wPend.length} when-to-go tip${wPend.length === 1 ? "" : "s"}</b> to check on the photos below. Tap ✓ Use or ✗ Skip on each, or use them all.</div><button class="btn primary" id="whenUseAll" type="button">✓ Use all ${wPend.length}</button>`;
@@ -2969,7 +2983,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   function confirmCard(p) {
     const r = p.suggest, el = card(p, false);
     const box = document.createElement("div"); box.className = "sugg";
-    box.innerHTML = `<div class="sname">${esc(r.spot_name || r.place_name || "Suggested place")}${p.cityId === UNSORTED && r.city ? ` · <b>${esc(r.city)}</b>` : ""} <span class="pill ${esc(r.confidence)}">${r.confidence === "high" ? "Fairly sure" : r.confidence === "medium" ? "Not sure" : "A guess"}</span></div>
+    box.innerHTML = `<div class="sname">${esc(r.spot_name || r.place_name || "Suggested place")}${p.cityId === UNSORTED && r.city ? ` · <b>${esc(r.city)}</b>` : ""} <span class="pill ${esc(r.confidence)}">${sureText(r)}</span></div>
       ${whenHtml(r, p)}
       <div class="row2"><button class="btn primary sm" data-a="yes" type="button">✓ Confirm</button><button class="btn sm" data-a="no" type="button">✗ Not right</button></div>`;
     box.addEventListener("click", (e) => e.stopPropagation());
@@ -3684,15 +3698,17 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       const out = {};
       const str = (o, c) => { let s2 = ""; for (let k = 0; k < c; k++) { const ch = u[t + o + k]; if (!ch) break; s2 += String.fromCharCode(ch); } return s2.trim(); };
       const ifd = (off, want) => { if (off <= 0 || t + off + 2 > u.length) return; const cnt = g16(off); for (let k = 0; k < cnt && k < 300; k++) { const e = off + 2 + k * 12, tag = g16(e), type = g16(e + 2), c = g32(e + 4), vo = (type === 2 && c > 4) || ((type === 5 || type === 10) ) ? g32(e + 8) : e + 8;
-          const val = type === 2 ? str(c > 4 ? vo : e + 8, c) : type === 3 ? g16(e + 8) : type === 4 ? g32(e + 8) : type === 5 ? (g32(vo + 4) ? g32(vo) / g32(vo + 4) : 0) : type === 10 ? (v.getInt32(t + vo + 4, le) ? v.getInt32(t + vo, le) / v.getInt32(t + vo + 4, le) : 0) : null;
+          const val = want === GPS && (tag === 2 || tag === 4) && type === 5 && c === 3 ? (() => { const r = (i) => { const d = g32(vo + i * 8 + 4); return d ? g32(vo + i * 8) / d : 0; }; return r(0) + r(1) / 60 + r(2) / 3600; })() : type === 2 ? str(c > 4 ? vo : e + 8, c) : type === 3 ? g16(e + 8) : type === 4 ? g32(e + 8) : type === 5 ? (g32(vo + 4) ? g32(vo) / g32(vo + 4) : 0) : type === 10 ? (v.getInt32(t + vo + 4, le) ? v.getInt32(t + vo, le) / v.getInt32(t + vo + 4, le) : 0) : null;
           if (want[tag]) out[want[tag]] = val; if (tag === 0x8769 || tag === 0x8825) ifd(g32(e + 8), tag === 0x8769 ? EXT : GPS); } };
       const BASE = { 0x010f: "make", 0x0110: "model", 0x0132: "dt" };
       const EXT = { 0x829a: "exposure", 0x829d: "f", 0x8827: "iso", 0x9003: "taken", 0x920a: "focal", 0xa405: "focal35", 0xa434: "lens", 0xa433: "lensMake", 0x9204: "bias", 0x9209: "flash" };
-      const GPS = { 0x0001: "latRef", 0x0003: "lngRef" };
+      const GPS = { 0x0001: "latRef", 0x0002: "lat", 0x0003: "lngRef", 0x0004: "lng", 0x0011: "dir" };
       ifd(g32(4), BASE);
       const keep = {}; for (const k of ["make", "model", "lens", "exposure", "f", "iso", "focal", "focal35", "bias", "flash"]) if (out[k] !== undefined && out[k] !== null && out[k] !== "" && out[k] !== 0) keep[k] = out[k];
       if (out.taken || out.dt) keep.taken = String(out.taken || out.dt).slice(0, 19);
       if (out.flash !== undefined) keep.flash = !!(out.flash & 1);
+      // where the camera was (GPS), exact; 0,0 means the camera had no fix
+      if (typeof out.lat === "number" && typeof out.lng === "number" && (out.lat || out.lng)) { const la = out.latRef === "S" ? -out.lat : out.lat, ln = out.lngRef === "W" ? -out.lng : out.lng; if (validLL(la, ln)) { keep.lat = +la.toFixed(6); keep.lng = +ln.toFixed(6); if (typeof out.dir === "number" && out.dir >= 0 && out.dir <= 360) keep.dir = Math.round(out.dir) % 360; } }
       return Object.keys(keep).length >= 2 ? keep : null;
     } catch { return null; }
   }
@@ -3703,29 +3719,42 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     const when = x.taken ? (() => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(x.taken); if (!m) return x.taken; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + fmt12(`${m[4]}:${m[5]}`); })() : "";
     return [["Camera", cam], ["Lens", x.lens || ""], ["Focal length", x.focal ? `${Math.round(x.focal * 10) / 10} mm${x.focal35 && Math.round(x.focal35) !== Math.round(x.focal) ? ` (${Math.round(x.focal35)} mm full-frame)` : ""}` : ""], ["Aperture", x.f ? `f/${Math.round(x.f * 10) / 10}` : ""], ["Shutter speed", shutter(x.exposure)], ["ISO", x.iso ? String(x.iso) : ""], ["Exposure", x.bias ? `${x.bias > 0 ? "+" : ""}${Math.round(x.bias * 10) / 10} EV` : ""], ["Flash", x.flash ? "On" : ""], ["Taken", when]].filter((r) => r[1]);
   };
-  const AN = { busy: false, img: null, blob: null, exif: null, res: null, err: "", ctl: null };
+  const AN = { busy: false, img: null, blob: null, exif: null, res: null, err: "", ctl: null, photo: null, loc: null };
+  // v165 (Jamie, 4 Dec 2026: "Analyze photo should include determining location"): where it was taken, exact from the camera's GPS when the file has it.
+  function anLocHtml() {
+    const L = AN.loc; if (!L) return "";
+    const city = [L.city, L.country && L.country !== L.city ? L.country : ""].filter(Boolean).join(", ");
+    const name = L.found ? (L.spot_name || L.place_name || "") : "";
+    const head = name ? esc(name) : L.found ? esc(`${L.camera.lat.toFixed(5)}, ${L.camera.lng.toFixed(5)}`) : "Couldn't tell from this photo";
+    const maps = L.found ? (L.place_name || L.spot_name ? gmPlace(L.place_name || splitSpot(L.spot_name).landmark, L.city) : gmOpen(L.camera)) : "";
+    const p = AN.photo && state.photos.find((x) => x.id === AN.photo); const canUse = L.found && p && !hasLoc(p);
+    return `<div class="setgrp anloc"><div class="setrow setinfo anrow2"><span class="ank">Where it was taken</span><span class="anv">${head}${L.found ? `<span class="pill ${esc(L.confidence)}">${sureText(L)}</span>` : ""}</span>${city && name ? `<span class="anclue">${esc(city)}</span>` : ""}${L.clues && !L.exact ? `<span class="anclue">${esc(L.clues)}</span>` : ""}</div>${maps ? `<a class="setrow setact" id="anMaps" href="${esc(maps)}" target="_blank" rel="noopener">See in Google Maps</a>` : ""}</div>${canUse ? `<button type="button" class="btn primary anpick anuse" id="anUse">Use This Location</button>` : ""}`;
+  }
   const anRow = (k, v) => `<div class="setrow setinfo anrow"><span>${esc(k)}</span><span class="setval">${esc(v)}</span></div>`;
   function renderAnalyze() {
     const b = $("anBody");
-    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see how it was taken: the camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">Your own photos show the exact camera settings saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>`; $("anPick").onclick = () => $("anFile").click(); return; }
+    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see where and how it was taken: the location, camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">Your own photos show the exact camera settings and location saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>`; $("anPick").onclick = () => $("anFile").click(); return; }
     const ex = exifRows(AN.exif), r = AN.res || {};
+    if (AN.exif && validLL(Number(AN.exif.lat), Number(AN.exif.lng))) ex.push(["Location", `${(+AN.exif.lat).toFixed(5)}, ${(+AN.exif.lng).toFixed(5)}`]);
     const est = r && AN.res ? [["Time of day", r.time_of_day], ["Light", r.light], ["Camera angle", r.angle], ["Camera height", r.height], ["Lens", r.lens], ["Focal length", r.focal_length], ["Aperture", r.aperture], ["Shutter speed", r.shutter], ["ISO", r.iso], ["Filters and gear", r.gear]].filter((x) => x[1]) : [];
     b.innerHTML = `<div class="anpic"><img id="anImg" alt="" src="${AN.img}"></div>
       <h4 class="seth">From your camera</h4>${ex.length ? `<div class="setgrp">${ex.map(([k, v]) => anRow(k, v)).join("")}</div>` : `<p class="setfoot annone">No camera details in this photo. These are our best estimates.</p>`}
-      <h4 class="seth">Our best estimates</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
+      <h4 class="seth">Our best estimates</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${anLocHtml()}${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
       <button type="button" class="btn anpick" id="anAgain">Analyze Another Photo</button>`;
     if ($("anRetry")) $("anRetry").onclick = () => runAnalyze();
+    if ($("anUse")) $("anUse").onclick = async () => { const p = state.photos.find((x) => x.id === AN.photo); if (!p) return; $("anUse").disabled = true; const moved = await applySuggestion(p, AN.loc, !(p.spot || "").trim()); toast(moved ? `Location saved. Moved to ${moved}.` : "Location saved to this photo."); renderAnalyze(); };
     $("anAgain").onclick = () => $("anFile").click();
     $("anImg").onclick = () => {};
   }
   async function runAnalyze() {
     if (!AN.blob) return;
     if (!state.sample || state.sampleOff) { AN.busy = false; AN.err = "Analyzing isn't available right now. Check you're online and try again."; renderAnalyze(); return; }
-    AN.busy = true; AN.err = ""; AN.res = null; renderAnalyze();
+    AN.busy = true; AN.err = ""; AN.res = null; AN.loc = null; renderAnalyze();
     const facts = exifRows(AN.exif).map(([k, v]) => `${k}: ${v}`).join("; ");
     const prompt = `You are an expert landscape, travel and architecture photographer helping another photographer understand how this photo was made, so they can take a similar shot.
 ${facts ? `These camera details are EXACT, read from the photo file: ${facts}. Don't contradict them; use them.` : "The photo file has no camera details, so estimate everything from what you can see."}
-Write in American English spelling (color, center, gray). Look carefully at the light (direction, softness, color, shadows, sky), perspective and compression, depth of field, motion blur, noise and any filter effects.
+${AN.exif && validLL(Number(AN.exif.lat), Number(AN.exif.lng)) ? `EXACT: the camera's own GPS saved in the file puts the camera at ${AN.exif.lat}, ${AN.exif.lng}${Number.isFinite(AN.exif.dir) ? `, pointing ${AN.exif.dir} degrees (compass)` : ""}. Use exactly this as "camera" and name the place there.` : "Also work out WHERE it was taken: first recognize the place from what the photo shows (the building, landmark, skyline, signs, plants, terrain). It may be a screenshot: words on it (a place name or caption) can be a hint, but ignore coordinates, map pins, buttons and usernames printed on it. Then work out where the CAMERA stood (not where the landmark is), from the angle, perspective, foreground and height. Be honest about how sure you are."}
+Write in American English spelling (color, center, gray). Never name other apps, websites or software. Look carefully at the light (direction, softness, color, shadows, sky), perspective and compression, depth of field, motion blur, noise and any filter effects.
 ${AN.exif && AN.exif.focal ? "" : `To judge the focal length, work it out from the picture before answering (think it through, don't just pick a common lens). People often underestimate how wide a shot is, so check the wide-angle clues FIRST:
 - Angle of view: roughly how many degrees of the scene fit across the frame? About 120 degrees or more = 12-14 mm; about 100 degrees = 16 mm; about 90 degrees = 18-20 mm; about 84 degrees = 24 mm; about 63 degrees = 35 mm; about 47 degrees = 50 mm (full-frame equivalent, across the diagonal).
 - Stretching near the edges and corners (round things become ovals, people at the edge look wide), and lines that bend or bow.
@@ -3746,15 +3775,19 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
 "shutter":"${AN.exif && AN.exif.exposure ? "use the exact value above" : "e.g. About 10 s (on a tripod)"}",
 "iso":"${AN.exif && AN.exif.iso ? "use the exact value above" : "e.g. Low, ISO 100"}",
 "gear":"filters, tripod, flash or none, e.g. Tripod; maybe a 6-stop ND filter for the smooth water",
-"tips":["3 short, practical steps to recreate it"]}`;
+"tips":["3 short, practical steps to recreate it"],
+"location":{"found":true,"place_name":"the main landmark or building as Google Maps names it","spot_name":"Main landmark, from where the camera is, e.g. Eiffel Tower, from Trocadéro","city":"city in English","country":"","camera":{"lat":48.86193,"lng":2.28782},"subject":{"lat":48.85837,"lng":2.29448},"confidence":"high, medium or low","uncertain_radius_m":50,"clues":"one short sentence on what you recognized"}}
+If you can't tell where it was taken, use "location":{"found":false,"clues":"why not"}.`;
     try {
       const r = await state.sample.json(prompt, { images: [AN.blob], effort: "high", signal: (AN.ctl = new AbortController()).signal });
       AN.res = r && typeof r === "object" ? r : null; if (!AN.res) throw { code: "invalid_json" };
+      AN.loc = AN.res.location || gpsOf({ exif: AN.exif }) ? withGps({ exif: AN.exif }, cleanFind(AN.res.location || { found: false })) : null; if (AN.loc && AN.loc.found && AN.photo) { const ph = state.photos.find((x) => x.id === AN.photo); if (ph) snapToPlace(ph, AN.loc); }
       if (AN.exif) { const x = AN.exif, sh = exifRows(x); for (const [k, v] of sh) { if (k === "Focal length") AN.res.focal_length = v; if (k === "Aperture") AN.res.aperture = v; if (k === "Shutter speed") AN.res.shutter = v; if (k === "ISO") AN.res.iso = v; } }
     } catch (e) { const code = (e && e.code) || "api_error"; if (code === "cancelled") return; AN.err = code === "daily_limit" || code === "monthly_cap" ? "The app has reached its limit for now. Try again tomorrow." : "Couldn't analyze this photo. " + sampleErrorText(code, e); }
     AN.busy = false; if (!$("anScr").hidden) renderAnalyze();
   }
-  async function analyzeBlob(blob, exif) {
+  async function analyzeBlob(blob, exif, photoId) {
+    AN.photo = photoId || null;
     if (AN.ctl) try { AN.ctl.abort(); } catch {}
     if (AN.img && AN.img.startsWith("blob:")) URL.revokeObjectURL(AN.img);
     AN.blob = blob; AN.exif = exif || null; AN.img = URL.createObjectURL(blob); AN.res = null; AN.err = "";
@@ -3762,7 +3795,7 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
   }
   function openAnalyze(p) {
     $("anScr").hidden = false; $("anScr").scrollTop = 0; $("anBack").textContent = p ? "‹ Back" : "‹ Shotinerary";
-    if (p) { fetch(blobUrl(p.fullId)).then((r) => r.blob()).then((b) => analyzeBlob(b, p.exif || null)).catch(() => { AN.img = null; renderAnalyze(); toast("Couldn't open that photo."); }); }
+    if (p) { fetch(blobUrl(p.fullId)).then((r) => r.blob()).then((b) => analyzeBlob(b, p.exif || null, p.id)).catch(() => { AN.img = null; renderAnalyze(); toast("Couldn't open that photo."); }); }
     else { AN.img = null; AN.blob = null; AN.res = null; AN.err = ""; AN.busy = false; }
     renderAnalyze();
   }
