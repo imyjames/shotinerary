@@ -777,7 +777,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">148</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">149</span></div></div>
   </div>
 </div>
 
@@ -3945,7 +3945,7 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
       const info = document.createElement("div"); info.className = "tinfo";
       for (const x of [...card.children]) if (x.matches(".wxl, .tl, .tip, .tcam, .also, .clashl, .clashacts, .note")) info.appendChild(x);
       const th = card.querySelector(":scope > .thumbs"); const seer = card.querySelector(":scope > .seerow");
-      if (th) (seer || card.querySelector(":scope > .more") || card.querySelector(":scope > .tn")).after(th);
+      if (th) (seer || [...card.querySelectorAll(":scope > .more")].pop() || card.querySelector(":scope > .tn")).after(th);
       acts.before(row); if (info.children.length) acts.before(info);
     }
   }
@@ -4001,7 +4001,8 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
     const wxOf = (it) => { const w = wxAt(WX, it.start); return w ? { w, h: wxHint(w, lightKind(it)) } : null; };
     const moreHint = (it) => { const ps = it.type === "stop" ? it.st.photos : it.type === "pin" ? it.fx.photos : [it.fx.p]; const bits = []; if (it.clash) bits.push("⚠️ clashes"); if (ps.length > 1) bits.push(`${ps.length} photos`); { const host = it.type === "stop" ? it.st : it.fx; const n = ((host && host.also) || []).length; if (n) bits.push(`+${n} for another time`); } // v127 (Jamie: the yellow triangle read like a hazard): advice gets a calm grey ⓘ and says what it is; ⚠️ stays only for a real clash
       // v128 (Jamie): closed, it just says "ⓘ Tip"; open the stop to read the tip and any advice
-      { const tip = (it.type === "stop" && (it.st.tip || it.st.hint)) || (it.type === "pin" && it.fx.tip) || (it.type === "plan" && it.fx.pl.notes), adv = (it.type === "stop" && it.st.weekNote) || (it.type === "pin" && it.fx.warn); if (tip) bits.push("ⓘ Tip"); else if (adv) bits.push("ⓘ Note"); } const cs = ps.filter((p) => p.cam_setup); if (cs.length) { const left = cs.reduce((n, p) => n + (p.cam_setup.df || []).filter((d) => !d.done).length, 0); bits.push(left ? `📷 setup · ${left} to remember` : "📷 setup"); } { const x = wxOf(it); if (x) bits.unshift(`${x.h.i} ${x.h.s}`); } if (!bits.length) return ""; return `<div class="more">${infoIcon(esc(bits.join(" · ")))}</div>`; };
+      { const tip = (it.type === "stop" && (it.st.tip || it.st.hint)) || (it.type === "pin" && it.fx.tip) || (it.type === "plan" && it.fx.pl.notes), adv = (it.type === "stop" && it.st.weekNote) || (it.type === "pin" && it.fx.warn); const at = it.clash ? 1 : 0; if (tip) bits.splice(at, 0, "ⓘ Tip"); else if (adv) bits.splice(at, 0, "ⓘ Note"); } // v149: Tip always comes first, so it sits in the same place on every stop const cs = ps.filter((p) => p.cam_setup); if (cs.length) { const left = cs.reduce((n, p) => n + (p.cam_setup.df || []).filter((d) => !d.done).length, 0); bits.push(left ? `📷 setup · ${left} to remember` : "📷 setup"); } // v149 (Jamie: "some say tip, some say weather and tip?"): the forecast gets its own line above, so Tip always sits in the same place
+      const x = wxOf(it), wl = x ? `<div class="more wxmore">${esc(`${x.h.i} ${(x.h.sh || x.h.s).replace(/^./, (m) => m.toUpperCase())}`)}</div>` : ""; if (!bits.length) return wl; return wl + `<div class="more">${infoIcon(esc(bits.join(" · ")))}</div>`; };
     const visitNo = new Map();
     const tickBtn = (ids) => `<button type="button" class="tick" data-shot="${esc(ids.join(","))}" aria-label="Mark as shot"></button>`;
     const alsoHtml = (it) => { const host = it.type === "stop" ? it.st : it.fx; const a = (host && host.also) || []; if (!a.length) return ""; const needs = [...new Set(a.map((x) => x.need).filter(Boolean))]; return `<div class="also"><div class="tl">Also here, not on the plan yet: ${a.length} photo${a.length > 1 ? "s" : ""}${needs.length ? ` that need${a.length > 1 ? "" : "s"} ${esc(needs.join(" or "))}` : ""}. Add a free time then to come back for ${a.length > 1 ? "them" : "it"}.</div><div class="thumbs alsothumbs">${a.map((x) => `<img alt="" src="${blobUrl(x.p.thumbId)}" data-id="${esc(x.p.id)}">`).join("")}</div></div>`; };
