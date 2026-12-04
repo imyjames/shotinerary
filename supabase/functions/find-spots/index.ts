@@ -15,11 +15,17 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = "claude-opus-5-5";
 const STEP_MS = Number(Deno.env.get("STEP_MS") || 115_000);          // stop streaming well before Supabase's 150 s limit
 const MAX_STEPS = 10;              // a search that needs more than this is stopped
-const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 200);         // searches per 24 hours, across everyone (200 for Jamie's test phase, 1 Dec 2026; the US$20 monthly cap still stops all spending)
+const DAILY_LIMIT = Number(Deno.env.get("DAILY_LIMIT") || 60);          // searches per 24 hours, across everyone (Jamie, 4 Dec 2026: 60 for the friends test; was 200; the US$20 monthly cap still stops all spending)
+const PHONE_DAILY = Number(Deno.env.get("PHONE_DAILY") || 10);         // searches per 24 hours from one phone, so one keen tester can't use up everyone's (Jamie, 4 Dec 2026)
 const MONTHLY_CAP = Number(Deno.env.get("MONTHLY_CAP_USD") || 20);      // US dollars of AI use per calendar month
 const STALE_MS = Number(Deno.env.get("STALE_MS") || 60_000);       // a running search with no heartbeat for this long has lost its step: start the next one
 const BEAT_MS = Number(Deno.env.get("BEAT_MS") || 10_000);         // a running step says "still alive" this often, even while the AI thinks silently
 const ASK_DAILY = Number(Deno.env.get("ASK_DAILY") || 300);           // quick photo questions (Find this spot) per 24 hours, across everyone
+// Owner devices (Jamie, 4 Dec 2026: "I need access, but I do not want others abusing it"): Jamie's own phone and Mac hold a private
+// owner code (set once from a private link). They skip the daily limits; the monthly dollar cap still applies to everyone.
+// Only the code's fingerprint (SHA-256) is kept here, so the code itself never appears in this public repository.
+const OWNER_SHA256 = Deno.env.get("OWNER_SHA256") || "2be2e0a03ac11e9ba590db03f5a23ccd2c62a944ec632494f587865c12e2d71e";
+const PHONE_ASK_DAILY = Number(Deno.env.get("PHONE_ASK_DAILY") || 30); // quick photo questions per 24 hours from one phone
 const ASK_MS = Number(Deno.env.get("ASK_MS") || 135_000);           // a quick question must answer within one run
 const CACHE_DAYS = Number(Deno.env.get("CACHE_DAYS") || 365);        // a city's saved search is shared for this long, then searched fresh
 const BLOCKED = ["locationscout.net", "500px.com"]; // Jamie's rule: never use competing photo-spot sites
@@ -313,10 +319,19 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return reply({ error: "bad_request" }, 400); }
 
   // Spending guards, so nobody can run up the bill: a daily count per kind of request, and one monthly dollar cap for everything.
-  const overLimits = async (kind: string, limit: number) => {
+  // Each phone sends a random id the app made for itself (no name, no account), so the server can also count per phone.
+  const device = typeof body.device === "string" && /^[a-z0-9-]{8,64}$/i.test(body.device) ? body.device : null;
+  const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const owner = typeof body.owner === "string" && body.owner.length >= 20 && body.owner.length <= 100 && await sha(body.owner) === OWNER_SHA256;
+  const overLimits = async (kind: string, limit: number, phoneLimit: number) => {
+    if (owner) limit = phoneLimit = Infinity;
     const day = new Date(Date.now() - 864e5).toISOString();
-    const { count } = await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", day);
+    const { count } = owner ? { count: 0 } : await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", day);
     if ((count || 0) >= limit) return "daily_limit";
+    if (device && !owner) {
+      const { count: mine } = await db.from("searches").select("id", { count: "exact", head: true }).eq("kind", kind).eq("device", device).gte("created_at", day);
+      if ((mine || 0) >= phoneLimit) return "phone_limit";
+    }
     const month = new Date(); month.setUTCDate(1); month.setUTCHours(0, 0, 0, 0);
     const { data: spent } = await db.from("searches").select("cost").gte("created_at", month.toISOString());
     if ((spent || []).reduce((a: number, r: Block) => a + Number(r.cost || 0), 0) >= MONTHLY_CAP) return "monthly_cap";
@@ -328,8 +343,8 @@ Deno.serve(async (req) => {
     const prompt = typeof body.prompt === "string" ? body.prompt : "";
     const images: string[] = Array.isArray(body.images) ? body.images.filter((x: unknown) => typeof x === "string") : [];
     if (!prompt || prompt.length > 20_000 || images.length > 2 || images.some((x) => x.length > 8_000_000)) return reply({ error: "bad_request" }, 400);
-    const over = await overLimits("ask", ASK_DAILY); if (over) return reply({ error: over }, 429);
-    const { data: row } = await db.from("searches").insert({ kind: "ask", prompt: prompt.slice(0, 2000), status: "running", web: false }).select("id").single();
+    const over = await overLimits("ask", ASK_DAILY, PHONE_ASK_DAILY); if (over) return reply({ error: over === "phone_limit" ? "daily_limit" : over }, 429);
+    const { data: row } = await db.from("searches").insert({ kind: "ask", prompt: prompt.slice(0, 2000), status: "running", web: false, device }).select("id").single();
     const content: Block[] = images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }));
     content.push({ type: "text", text: prompt });
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ASK_MS);
@@ -379,17 +394,19 @@ Deno.serve(async (req) => {
       }
       if (hit) { console.log("shared result", hit.id, body.city); return reply({ id: hit.id, cached: true }); }
     }
-    const over = await overLimits("spots", DAILY_LIMIT);
-    if (over === "daily_limit") { // the count is over the last 24 hours, so a search frees up 24 hours after the oldest one in it
-      const { data: first } = await db.from("searches").select("created_at").eq("kind", "spots").gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: true }).limit(1);
+    const over = await overLimits("spots", DAILY_LIMIT, PHONE_DAILY);
+    if (over === "daily_limit" || over === "phone_limit") { // the count is over the last 24 hours, so a search frees up 24 hours after the oldest one in it
+      let q = db.from("searches").select("created_at").eq("kind", "spots").gte("created_at", new Date(Date.now() - 864e5).toISOString());
+      if (over === "phone_limit") q = q.eq("device", device);
+      const { data: first } = await q.order("created_at", { ascending: true }).limit(1);
       const at = first && first[0] ? new Date(new Date(first[0].created_at).getTime() + 864e5).toISOString() : null;
-      return reply({ error: over, retry_at: at }, 429); }
+      return reply({ error: "daily_limit", retry_at: at }, 429); }  // the phone shows the same "You've used today's searches" message for both
     if (over) return reply({ error: over }, 429);
     const str = (v: unknown, n: number) => typeof v === "string" ? v.slice(0, n) : null;
     const { data: row, error } = await db.from("searches").insert({
       prompt, city: str(body.city, 120), country: str(body.country, 120), want: str(body.want, 300), web: body.web !== false, place: typeof body.place === "string" ? placeOf(body) : null,  // older apps: matched on city and country later
       effort: ["low", "medium", "high"].includes(body.effort) ? body.effort : "medium",
-      pv: Number(body.pv) || 1,
+      pv: Number(body.pv) || 1, device,
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
     later(runStep(row.id));

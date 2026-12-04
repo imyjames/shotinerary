@@ -661,7 +661,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 .setgrp .aibox .btn { align-self: flex-start; }
 .setfoot { margin: 6px 16px 0; font-size: 13px; color: var(--muted); }
 /* Like iPhone Settings: actions are blue words with no arrow; values sit grey on the right */
-.setrow.setact { color: var(--accent); justify-content: flex-start; min-height: 44px; }
+.setrow.setact { color: var(--accent); justify-content: flex-start; min-height: 44px; } a.setrow { text-decoration: none; }
 .setrow .setval { color: var(--muted); }
 .setopen { margin-top: 22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -790,7 +790,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">159</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">160</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -4318,11 +4318,14 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
     $("bkBtn").onclick = async () => { $("bkBtn").disabled = true; try { const r = await window.shotBackup(); if (!r.cancelled) toast(`Backed up ${r.photos} photos. Keep the file in iCloud Drive or on your Mac.`); } catch (e) { toast("Couldn't make the backup. " + ((e && e.message) || "")); } $("bkBtn").disabled = false; showLast(); if (state.view === "home") renderHome(); };
     $("rsBtn").onclick = () => $("rsFile").click();
     $("shOpen").onclick = () => actionSheet("Open a Shared City", [
-      { label: "Paste a shared link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
+      { label: "Paste a shared link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} if (ownerLink(s)) return; const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
       { label: "Choose a file…", run: () => $("rsFile").click() },
     ]);
+    // Jamie's private owner link (no limits on this device). Only Jamie has it; nothing about it shows for anyone else.
+    const ownerLink = (s) => window.shotSetOwner && window.shotSetOwner(s) ? (toast("Done. This device can search without the daily limit."), true) : false;
+    { let ot = null; try { ot = sessionStorage.getItem("shot.ownerToast"); } catch {} if (ot) setTimeout(() => { try { if (!sessionStorage.getItem("shot.ownerToast")) return; sessionStorage.removeItem("shot.ownerToast"); } catch {} toast("Done. This device can search without the daily limit."); }, 1500); }
     const pasteLink = () => { openSheetHtml(`<div class="sheettitle">Paste the link they sent you</div><label class="shrow"><input type="text" id="plIn" placeholder="https://…#share=…" autocomplete="off" autocapitalize="off" autocorrect="off"></label><button type="button" class="sheetbtn" id="plGo"><b>Open</b></button>`);
-      $("plGo").onclick = async () => { const s = $("plIn").value; const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else toast("That isn't a Shotinerary share link."); }; };
+      $("plGo").onclick = async () => { const s = $("plIn").value; if (ownerLink(s)) { closeSheet(); return; } const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else toast("That isn't a Shotinerary share link."); }; };
     // Opened from a shared link: offer to add it once the app has loaded
     // (kept for this tab too, since the very first visit reloads once while the app installs itself)
     let pend = null; try { pend = sessionStorage.getItem("shot.pendingShare"); } catch {}
@@ -4375,6 +4378,19 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
     let y0 = null; document.addEventListener("touchstart", (e) => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true, capture: true });
     document.addEventListener("touchmove", (e) => { const a = document.activeElement; if (y0 === null || !isField(a) || e.touches.length !== 1) return; if (e.touches[0].clientY - y0 > 40) { y0 = null; a.blur(); } }, { passive: true, capture: true }); }
   start();
+})();
+
+// Send Feedback (Jamie, 4 Dec 2026): opens an email to the feedback address with the app version and phone already filled in.
+(() => {
+  const fb = document.getElementById("fbLink"); if (!fb) return;
+  const phone = () => { const u = navigator.userAgent; const v = (u.match(/OS (\d+)[_.](\d+)/) || []).slice(1).join(".");
+    const kind = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Macintosh/.test(u) ? "Mac" : /Android/.test(u) ? "Android" : "Computer";
+    return kind + (v && kind !== "Mac" ? ", iOS " + v : "") + ` (screen ${screen.width} × ${screen.height})`; };
+  fb.addEventListener("click", () => {
+    const ver = (document.getElementById("appVer") || {}).textContent || "";
+    const body = "What happened, or what you'd like:\n\n\n\n(If something looked wrong, a screenshot helps.)\n\n---\nApp version " + ver + "\n" + phone();
+    fb.href = "mailto:shotinerary.feedback@gmail.com?subject=" + encodeURIComponent("Shotinerary feedback (version " + ver + ")") + "&body=" + encodeURIComponent(body);
+  });
 })();
 </script>
 </body></html>
