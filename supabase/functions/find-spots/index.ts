@@ -141,6 +141,34 @@ function costOf(u: Block) {
     + (u.output_tokens || 0) * 20e-6 + ((u.server_tool_use || {}).web_search_requests || 0) * 0.01;
 }
 
+// Quick first spots (Jamie, 4 Dec 2026: "user will get frustrated"): a new city's deep search reads the web for about
+// 2 minutes and writes every spot at the very end. So first, a fast look without the web lists the few most famous spots
+// (about 20 to 30 s) and the phone shows them straight away; the deep search is then told they're listed and adds the rest.
+// They stay at the top of the final list. If the quick look fails or is slow, the search simply carries on without it.
+const QUICK_MS = Number(Deno.env.get("QUICK_MS") || 40_000);
+const QUICK_ASK = "Don't search the web this time: this is a quick first look while the full search runs. From what you already know, give only the 5 to 8 most famous photo spots here that photographers shoot most, and only ones you're completely sure of (the place and where to stand). Best first. The full search will add the rest.";
+const sameSpot = (a: Block) => fold(a && (a.spot_name || a.place_name));
+function withQuick(quick: Block[] | null, spots: Block[]): Block[] {
+  if (!quick || !quick.length) return spots;
+  const seen = new Set(quick.map(sameSpot));
+  return quick.concat(spots.filter((x) => !seen.has(sameSpot(x))));
+}
+async function quickSpots(id: string, prompt: string, effort: string) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), QUICK_MS); const t0 = Date.now();
+  try {
+    const text = prompt.split("\n").filter((l) => !/^Use web search first:/.test(l)).join("\n") + "\n" + QUICK_ASK;
+    const msg: Block = await ai.beta.messages.create({ model: MODEL, max_tokens: 8000, thinking: { type: "adaptive" }, output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: [{ role: "user", content: [{ type: "text", text }] }] } as Block, { signal: ctl.signal });
+    const answer = parseAnswer(msg.content || []);
+    const quick = (answer && Array.isArray(answer.spots) ? answer.spots : []).filter((x: Block) => x && x.spot_name).slice(0, 8);
+    const cost = costOf(msg.usage || {});
+    console.log("quick spots", id, quick.length, Date.now() - t0, "ms", effort);
+    const { data: row } = await db.from("searches").select("cost, status").eq("id", id).single();
+    if (row && row.status === "running") await db.from("searches").update({ quick: quick.length ? quick : null, partial: quick.length ? quick : null, cost: Number(row.cost) + cost, updated_at: new Date().toISOString() }).eq("id", id);
+  } catch (e) { console.log("quick spots skipped", id, Date.now() - t0, "ms", String((e as Block)?.message || e).slice(0, 200)); }
+  clearTimeout(timer);
+}
+
 async function runStep(id: string) {
   const { data: row } = await db.from("searches").select("*").eq("id", id).single();
   if (!row || row.status !== "running") return;
@@ -156,7 +184,9 @@ async function runStep(id: string) {
   const t0 = Date.now(); let events = 0;
   console.log("step start", id, "step", row.steps + 1);
   const prior: Block[] = row.blocks || [];
-  const messages: Block[] = [{ role: "user", content: [{ type: "text", text: row.web ? withSources(row.prompt) : row.prompt }] }];
+  const quick: Block[] | null = Array.isArray(row.quick) && row.quick.length ? row.quick : null;
+  const listed = quick ? `\nAlready listed at the top, so don't repeat these or the same landmark from the same place: ${quick.map((x) => `"${String(x.spot_name).replace(/"/g, "'")}"`).join(", ")}. Give all the other strong spots, best first.` : "";
+  const messages: Block[] = [{ role: "user", content: [{ type: "text", text: (row.web ? withSources(row.prompt) : row.prompt) + listed }] }];
   // Kept work is the AI's reply so far; a "_continue" mark means it was cut while writing and was asked to carry on.
   let seg: Block[] = [];
   for (const b of prior) {
@@ -181,7 +211,7 @@ async function runStep(id: string) {
   const showSpots = () => {
     if (Date.now() - lastShow < 1500) { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; showSpots(); }, 1600); } return; }
     const now = textOf(live.filter((b) => b && b.type === "text"));
-    const spots = partialSpots(priorText + now);
+    const spots = withQuick(quick, partialSpots(priorText + now));
     if (spots.length <= shown) return;
     shown = spots.length; lastShow = Date.now();
     beating = beating.then(() => save({ partial: spots })).then(() => {}, () => {});
@@ -305,6 +335,7 @@ async function runStep(id: string) {
   }
   const all = prior.concat(done);
   const answer = parseAnswer(all);
+  if (answer && quick) answer.spots = withQuick(quick, Array.isArray(answer.spots) ? answer.spots : []);
   if (!answer) { await save({ status: "error", error: stop === "max_tokens" ? "too_long" : "invalid_json", searches, cost }); return; }
   // For checking the trusted sources: how many web results came from National Geographic.
   const urls = all.filter((b) => b && b.type === "web_search_tool_result" && Array.isArray(b.content)).flatMap((b) => b.content.map((r: Block) => String(r.url || "")));
@@ -409,7 +440,8 @@ Deno.serve(async (req) => {
       pv: Number(body.pv) || 1, device,
     }).select("id").single();
     if (error || !row) { console.error("insert failed", error); return reply({ error: "server_error", detail: String(error?.message || "").slice(0, 200) }, 500); }
-    later(runStep(row.id));
+    // A new city (not "Suggest more"): quick first spots, then the deep search
+    later(more || body.web === false ? runStep(row.id) : quickSpots(row.id, prompt, "low").then(() => runStep(row.id)));
     return reply({ id: row.id });
   }
 
