@@ -463,7 +463,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop:not(.open) > .tt, .tstop:not(.open) > .tn { grid-column: 2; }
 .tstop:not(.open) > .tn small { display: none; }
 .tstop:not(.open) > .also, .tstop:not(.open) > .tip, .tstop:not(.open) > .tcam, .tstop:not(.open) > .tl, .tstop:not(.open) > .acts, .tstop:not(.open) > .retime { display: none; }
-.infoi { width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 3px; color: #ffd60a; flex: none; }
+.infoi { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: 3px; color: #c9a227; flex: none; }
 .tstop .more { color: var(--muted); font-size: 13px; grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tstop.open .more { display: none; }
 .tstop.open .tt { cursor: pointer; }
@@ -777,7 +777,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">149</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">150</span></div></div>
   </div>
 </div>
 
@@ -2451,10 +2451,10 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     $("lbStar").setAttribute("aria-pressed", String(!!p.star)); $("lbStar").setAttribute("aria-label", p.star ? "Remove Must-have" : "Mark as Must-have");
     { const r = $("lbRef"); r.hidden = hasPhoto(p); r.innerHTML = hasPhoto(p) ? "" : `<button type="button" class="btn primary lbaddph" id="lbAddPh">＋ Add a photo</button><input type="file" id="lbAddFile" accept="image/*" hidden>No photo yet.`;
       if (!hasPhoto(p)) { freeAuto(p.id); $("lbAddPh").onclick = () => $("lbAddFile").click(); $("lbAddFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f); }; } }
-    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted", hasPhoto(p) && p.ref ? (p.credit ? "Free photo (private)" : "Reference (private)") : ""].filter(Boolean).join(" · ");
+    $("lbSub").textContent = [isStar(p) ? "★ Must-have" : "", cityName(p.cityId) || "Unsorted", hasPhoto(p) && p.ref ? "Reference (private)" : ""].filter(Boolean).join(" · ");
     { const cr = $("lbCredit"), k = hasPhoto(p) && p.credit; cr.hidden = !k; cr.innerHTML = k ? `<a href="${esc(k.page)}" target="_blank" rel="noopener">Photo: ${esc(k.by)} · ${esc(k.lic)} ›</a>` : "";
-      if (k) { const r = $("lbRef"); r.hidden = false; r.innerHTML = `<button type="button" class="tintbtn lbown" id="lbOwn">＋ Add Your Own Photo</button><input type="file" id="lbOwnFile" accept="image/*" hidden><button type="button" class="linkbtn lbmorefree" id="lbMoreFree">More free photos ›</button>`; }
-      if (k) { $("lbOwn").onclick = () => $("lbOwnFile").click(); $("lbOwnFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f, true); }; $("lbMoreFree").onclick = () => openFreePhotos(p); } }
+      if (k) { const r = $("lbRef"); r.hidden = false; r.innerHTML = `<button type="button" class="tintbtn lbown" id="lbOwn">＋ Add Your Own Photo</button><input type="file" id="lbOwnFile" accept="image/*" hidden>`; } // v150 (Jamie: users shouldn't see that the app looks for free photos): no More free photos link
+      if (k) { $("lbOwn").onclick = () => $("lbOwnFile").click(); $("lbOwnFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) attachPhoto(p, f, true); }; } }
     const groups = placeGroups(cityPhotos(p.cityId));
     const mine = groups.find((g) => g.items.some((x) => x.id === p.id));
     const others = groups.filter((g) => g !== mine).sort((a, b) => a.title.localeCompare(b.title));
@@ -3095,7 +3095,6 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
       ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.credit ? null : p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }].filter(Boolean) : []),
-      { label: "More Free Photos…", run: () => openFreePhotos(p) },
       { label: "Add a Plan", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);
@@ -3324,7 +3323,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
   //   Taxi: wait (6 min), then about 28 km/h in town. Short hops are walked whatever you choose.
   const GO_MODES = { walk: { walkTo: 4, gm: "walking" }, bike: { walkTo: 0.4, gm: "bicycling" }, transit: { walkTo: 1.5, gm: "transit" }, taxi: { walkTo: 0.8, gm: "driving" }, auto: { walkTo: 1.5, gm: "driving" } };
   // v131 (Jamie: the ⓘ was hard to see): a bold filled info circle in blue, like SF Symbols info.circle.fill
-  const INFO_SVG = '<svg class="infoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>'; // v148 (Jamie): a yellow lightbulb for Tip, like Apple's Tips app, not a blue circle
+  const INFO_SVG = '<svg class="infoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6A4.997 4.997 0 0 1 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1z"/></svg>'; // v150 (Jamie: the filled bulb was too bright): an outline bulb in a softer yellow, like SF Symbols lightbulb
   const infoIcon = (h) => h.replace(/ⓘ /g, INFO_SVG);
   const LEG_WORD = { walk: "Walk", bike: "Bike", transit: "Train or bus", taxi: "Drive or taxi" };
   const legTime = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? " " + (m % 60) : ""}`;
@@ -4327,6 +4326,13 @@ Answer with ONLY this JSON (short plain-English phrases a beginner understands, 
   }
   function renderNoData() { state.citiesLoaded = true; state.photosLoaded = true; render(); }
   document.addEventListener("focusout", () => setTimeout(() => { if (state.pendingRender) renderGallery(); }, 0));
+  // v150 (Jamie: "I can't get it to close unless I hit the check"): like iPhone, tap anywhere outside a text box, or swipe down,
+  // and the keyboard goes away. Nothing is saved that wasn't saved before; buttons and links still do their own job.
+  { const isField = (el) => !!(el && el.matches && el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"]):not([type="range"]), textarea, [contenteditable="true"]'));
+    const keeps = (t) => !!(t && t.closest && t.closest('input, textarea, select, button, a, label, [role="button"], [contenteditable="true"], [data-keepkb]'));
+    document.addEventListener("pointerdown", (e) => { const a = document.activeElement; if (isField(a) && !keeps(e.target)) a.blur(); }, true);
+    let y0 = null; document.addEventListener("touchstart", (e) => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true, capture: true });
+    document.addEventListener("touchmove", (e) => { const a = document.activeElement; if (y0 === null || !isField(a) || e.touches.length !== 1) return; if (e.touches[0].clientY - y0 > 40) { y0 = null; a.blur(); } }, { passive: true, capture: true }); }
   start();
 })();
 </script>
