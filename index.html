@@ -2164,12 +2164,16 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       s.list = base.concat(got.filter((r) => !seen.has(normName(r.spot_name))).map((r) => { const e = early.get(normName(r.spot_name)); return e ? Object.assign(r, { _ft: e._ft, _fv: e._fv, light: e.light, editLight: e.editLight }) : r; }));
       s.picked = new Set(s.list.map((r, i) => pickedNames.has(normName(r.spot_name)) ? i : -1).filter((i) => i >= 0));
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
-    } catch (e) { const code = e && e.code; if (early.size) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
+    } catch (e) { const code = e && e.code;
+      // Jamie (4 Dec, Tampa): spots already on screen stay when a search fails part-way; only a cancel takes them away
+      const kept = early.size && code !== "cancelled"; if (early.size && !kept) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
       if (code === "daily_limit") { const t = e.retryAt && new Date(e.retryAt); s.limitMsg = t && !isNaN(t) ? `You've used today's searches. You can search again after ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !use24 })}${t.toDateString() !== new Date().toDateString() ? " tomorrow" : ""}.` : "You've used today's searches. Try again later today or tomorrow."; }
-      if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
+      if (kept) { if (s.timedOut) jobSet(c, null); s.error = "The search stopped before it finished, so these are the spots it found so far. Tap Suggest more to look for others."; }
+      else if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
       else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
-      else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "Find photo spots isn't available right now." : sampleErrorText(code, e); }
+      else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "Find photo spots isn't available right now." : sampleErrorText(code, e);
+      if (kept) sugSave(c, s); }
     finally { clearInterval(tick); clearTimeout(limit); document.removeEventListener("visibilitychange", onHide); document.removeEventListener("visibilitychange", back); try { lock && lock.release(); } catch {} }
     renderSugSheet(c);
   }
