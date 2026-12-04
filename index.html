@@ -227,6 +227,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 @media (min-width: 900px) { .lb { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; } .lb .panel { max-height: none; height: 100%; border-top: 0; border-left: 1px solid var(--line); padding: 56px 4px 16px 16px; } }
 .lb .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sec { display: flex; flex-direction: column; gap: 8px; }
+.facegrp { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sec h4 { margin: 0; font: 600 13px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .row2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .row2 input[type="text"] { flex: 1 1 200px; }
@@ -777,7 +778,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">150</span></div></div>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">151</span></div></div>
   </div>
 </div>
 
@@ -824,15 +825,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
       <h4 id="hPlan">My plan</h4>
       <div id="planList"></div>
       <button class="btn" id="planAdd" type="button">+ Add a plan</button>
-    </div>
-
-    <div class="sec" aria-labelledby="hCam">
-      <h4 id="hCam">Camera setup</h4>
-      <div id="camBox"></div>
-    </div>
-
-    <div class="sec" aria-labelledby="hFace">
-      <h4 id="hFace">Facing (optional)</h4>
+      <div class="facegrp" role="group" aria-label="Facing">
       <div id="faceView" class="loc"></div>
       <form class="row2" id="faceForm">
         <input id="faceInput" type="text" placeholder="Paste the landmark's Google Maps link" aria-label="Landmark Google Maps link or coordinates" autocomplete="off">
@@ -842,6 +835,12 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         </select>
       </form>
       <div class="note" id="faceNote" hidden></div>
+      </div>
+    </div>
+
+    <div class="sec" aria-labelledby="hCam">
+      <h4 id="hCam">Camera gear</h4>
+      <div id="camBox"></div>
     </div>
 
     <div class="sec" aria-labelledby="hLight">
@@ -3186,17 +3185,17 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         <label>Aiming at (optional)<input id="planAim" type="text" enterkeyhint="next" value="${esc(pl.aim || "")}" placeholder="Marina Bay Sands with the moon" autocomplete="off"></label>
         <label>Date<input id="planDate" type="date" value="${esc((pl.at || "").slice(0, 10))}"></label>
         <div class="two"><label>Arrive by<span class="tpick">${tpHtml("planTime", (pl.at || "").slice(11, 16), true)}</span></label><label>Shot time (optional)<span class="tpick">${tpHtml("planShot", pl.shot || "", true)}</span></label></div>
-        <label>Notes<textarea id="planNotes" rows="2" placeholder="Moon 2° above the deck; camera settings go in Camera setup below">${esc(pl.notes || "")}</textarea></label>
+        <label>Notes<textarea id="planNotes" rows="2" placeholder="Moon 2° above the deck; camera settings go in Camera gear below">${esc(pl.notes || "")}</textarea></label>
         <div class="note">Times are ${tz ? `local time in ${esc(cname || "this city")}` : "in your phone's time"}.</div>
         <div class="planacts"><button class="btn primary" type="submit">Save plan</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
       </form>`;
-    let h = "";
+    let h = ""; const fh = facingOf(p), facingTxt = fh !== null && fh !== undefined ? compassOf(fh) : ""; // v151 (Jamie): one line, "From the riverbank, facing NW"
     for (const pl of plans) {
       if (editing && editing.id === pl.id) { h += form(pl); continue; }
       const w = planWhenText(pl, tz), href = planFromHref(pl, cname), fromName = pl.from ? (pl.from.name || (pl.from.url ? "Your Google Maps pin" : "")) : "";
       h += `<div class="plan" data-id="${esc(pl.id)}">
         <div class="when">${esc(w.main)}${w.rel ? `<small class="${w.cls}">${esc(w.rel)}</small>` : ""}</div>
-        <dl>${fromName ? `<dt>From</dt><dd>${esc(fromName)}</dd>` : ""}${pl.aim ? `<dt>Aiming at</dt><dd>${esc(pl.aim)}</dd>` : ""}</dl>
+        <dl>${fromName ? `<dt>From</dt><dd>${esc(fromName)}${facingTxt ? `, facing ${esc(facingTxt)}` : ""}</dd>` : ""}${pl.aim ? `<dt>Aiming at</dt><dd>${esc(pl.aim)}</dd>` : ""}</dl>
         ${pl.notes ? `<div class="pnotes">${esc(pl.notes)}</div>` : ""}
         ${(() => { const l = planLight(pl, p, tz); return l ? `<div class="plight">${esc(l)}</div>` : ""; })()}
         <div class="planacts">${href ? `<a class="btn primary sm" href="${esc(href)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ""}<button class="btn sm" type="button" data-act="edit">Edit</button><button class="btn ghost sm" type="button" data-act="del" style="color:var(--bad)">Delete</button></div>
@@ -3271,7 +3270,7 @@ small { font-size: max(80%, 12px); } /* Apple: nothing smaller than about 11-12 
         const nc = { lens: camNorm.lens($("camLens").value).slice(0, 80), mode: $("camMode").value, shutter: camNorm.shutter($("camShutter").value).slice(0, 30), iso: camNorm.iso($("camIso").value).slice(0, 12), f: camNorm.f($("camF").value).slice(0, 12), exp: $("camExp").value.trim().slice(0, 200), notes: $("camNotes").value.trim().slice(0, 1000),
           df: $("camDf").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 20).map((t) => ({ t: t.slice(0, 120), done: !!old.get(t.toLowerCase()) })) };
         const empty = !nc.lens && !nc.mode && !nc.shutter && !nc.iso && !nc.f && !nc.exp && !nc.notes && !nc.df.length;
-        camEditing = null; await updatePhoto(p.id, { cam_setup: empty ? null : nc }); renderCam(lbPhoto() || p, true); if (!empty) toast("Camera setup saved.");
+        camEditing = null; await updatePhoto(p.id, { cam_setup: empty ? null : nc }); renderCam(lbPhoto() || p, true); if (!empty) toast("Camera gear saved.");
       };
       if (full) setTimeout(() => { const i = $("camLens"); if (i && !i.value) i.focus(); }, 50);
       return;
