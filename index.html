@@ -792,7 +792,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">168</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">169</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -2111,7 +2111,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "photo_search": "Marina Bay Sands from Merlion Park night", "before_you_go": {"best_months": "All year (Feb to Apr is driest)", "crowds": "Busy from 6 PM, quiet at sunrise", "getting_there": "5 min walk from Raffles Place station", "parking": "", "hours": "", "rules": "Drones need a permit here"}, "timezone": "Asia/Singapore"}]}',
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
       'photo_search is the few words to type into Google Images to see photos of this exact shot. Always name the subject itself, so the pictures show it: for wildlife name the animal and the place, like "rock wallaby Geoffrey Bay Magnetic Island", not just the bay.',
-      'before_you_go: short practical facts a photographer needs before going, taken from the guides and official pages you read. best_months: when it looks best through the year, like "All year" or "Mar to Apr (cherry blossom)". crowds: how busy it gets and when it is quiet, like "Busy 10 AM to 4 PM, quiet at sunrise". getting_there: the nearest station or stop and the walk, or the road in, like "5 min walk from Raffles Place station". parking: only where driving makes sense (outside the center), like "Paid lot at the trailhead". hours: opening hours and entry fee, only for places that close or charge, like "9 AM to 5 PM, $25 entry"; empty for open public places. rules: only real, known rules on tripods, drones or permits, like "No tripods inside" or "Drones banned (national park)". Only write what your sources say or what you are sure of: leave a field as "" rather than guess. Each under 90 characters. Keep when_to_go as it is; these are extra.',
+      GO_RULES + ' Keep when_to_go as it is; these are extra.',
       'photo_subject: only when the shot is of an animal, a plant or flower, or a sky event (not people, streets or buildings), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
     ].filter(Boolean).join("\n");
     let j;
@@ -2557,7 +2557,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (full || document.activeElement !== $("lbNotes")) { $("lbNotes").value = p.notes || ""; growTa($("lbNotes")); }
     if (full || !$("findWrap").contains(document.activeElement)) renderFind(p);
     renderWhen(p, full); renderSun(p, full);
-    { const h = goHtml(p.go); $("goSec").hidden = !h; if ($("goView").innerHTML !== h) $("goView").innerHTML = h; }
+    renderGoSec(p); fillGo(p);
   }
   // When to go: your own note, or Claude's suggestion to accept
   const whenAsks = {};
@@ -2788,7 +2788,34 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     return Object.keys(g).length ? g : null;
   }
   const goRows = (g) => g ? GO_ROWS.filter(([k]) => g[k]).map(([k, l]) => [l, g[k]]) : [];
+  const GO_RULES = 'before_you_go: short practical facts a photographer needs before going, taken from the guides and official pages you read. best_months: when it looks best through the year, like "All year" or "Mar to Apr (cherry blossom)". crowds: how busy it gets and when it is quiet, like "Busy 10 AM to 4 PM, quiet at sunrise". getting_there: the nearest station or stop and the walk, or the road in, like "5 min walk from Raffles Place station". parking: only where driving makes sense (outside the center), like "Paid lot at the trailhead". hours: opening hours and entry fee, only for places that close or charge, like "9 AM to 5 PM, $25 entry"; empty for open public places. rules: only real, known rules on tripods, drones or permits, like "No tripods inside" or "Drones banned (national park)". Only write what your sources say or what you are sure of: leave a field as "" rather than guess. Each under 60 characters, in a few words.';
   const GO_FOOT = "Hours, fees and rules can change. Check before you go.";
+  // v169: spots saved before v168 have no facts: look them up once, quietly, when the spot is opened (one spot, at most 3 web checks)
+  const goAsks = {};
+  const goCan = (p) => !p.go && !p.goTried && !goAsks[p.id] && !!state.sample && !state.sampleOff && navigator.onLine !== false && !!(p.spot || p.placeName || "").trim() && !!state.cities.find((c) => c.id === p.cityId);
+  async function askGo(p) {
+    const c = state.cities.find((x) => x.id === p.cityId);
+    const prompt = [
+      "A photographer saved this photo spot and wants a few practical facts before going there.",
+      `The place: "${(p.placeName || splitSpot(p.spot).landmark || p.spot).replace(/"/g, "'")}"${p.spot ? `, shot from: "${p.spot.replace(/"/g, "'")}"` : ""}, in ${c.name}${c.region ? ", " + c.region : ""}${c.country ? ", " + c.country : ""}.`,
+      "Check the place's official page or a recent guide with web search (one or two searches are enough). Write in American English spelling. Never recommend or name other apps, websites or software.",
+      GO_RULES,
+      'Reply with only JSON, like this: {"before_you_go": {"best_months": "All year", "crowds": "Busy from 6 PM, quiet at sunrise", "getting_there": "5 min walk from Raffles Place station", "parking": "", "hours": "", "rules": ""}}',
+    ].join("\n");
+    const j = await state.sample.json(prompt, { webSearch: true, effort: "low" });
+    return cleanGo(j && j.before_you_go);
+  }
+  function fillGo(p) {
+    if (!goCan(p)) return; goAsks[p.id] = "looking";
+    askGo(p).then((go) => updatePhoto(p.id, go ? { go } : { goTried: { at: new Date().toISOString() } }))
+      .catch((e) => { if (!e || !["busy", "network", "cancelled"].includes(e.code)) return updatePhoto(p.id, { goTried: { at: new Date().toISOString(), error: (e && e.code) || "" } }); })
+      .catch(() => {}).finally(() => { delete goAsks[p.id]; const q = lbPhoto(); if (q && q.id === p.id) renderGoSec(q); });
+    renderGoSec(p);
+  }
+  function renderGoSec(p) {
+    if (!p) return; const looking = goAsks[p.id] === "looking", h = goHtml(p.go) || (looking ? `<div class="gofoot golook" role="status">Looking up getting there, hours and rules…</div>` : "");
+    $("goSec").hidden = !h; if ($("goView").innerHTML !== h) $("goView").innerHTML = h;
+  }
   function goHtml(g) { const rows = goRows(g); return rows.length ? `<div class="setgrp sdgrp gogrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>${g.hours || g.rules ? `<div class="gofoot">${GO_FOOT}</div>` : ""}` : ""; }
   // ---------- when to go: best light + a short practical tip ----------
   function cleanWhen(j) {
