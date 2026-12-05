@@ -796,6 +796,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         <button type="button" class="btn hact rowbtn" id="findOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find Photo Spots<small>Best spots in any city</small></span><span class="chev">›</span></button>
         <button type="button" class="btn hact rowbtn" id="anOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"/></svg></span>Analyze a Photo<small>Location, light and lens</small></span><span class="chev">›</span></button>
         <button type="button" class="btn hact rowbtn" id="addOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>Add a City<small>For your own spots</small></span><span class="chev">›</span></button>
+        <label class="btn hact rowbtn" id="homeAdd" for="filePick"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 20H4V6h9V4H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-9h-2v9zm-7.79-3.17l-1.96-2.36L5.5 18h11l-3.54-4.71zM20 4V1h-2v3h-3c.01.01 0 2 0 2h3v2.99c.01.01 2 0 2 0V6h3V4h-3z"/></svg></span>Add Photos<small>Sort into a city later</small></span><span class="chev">›</span></label>
       </div>
       <div class="homehead" hidden>
         <input id="pickSearch" type="search" placeholder="Find or add a city" aria-label="Find or add a city" autocomplete="off">
@@ -837,7 +838,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">177</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">178</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -1494,7 +1495,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         ]);
       } else {
         refreshUsage();
-        q.set("ok", spotFor ? `Added to ${esc(spotFor.split(",")[0])}.` : `Saved to ${esc(city ? city.name : "city")}. <small>Name its spot below whenever you like.</small>`);
+        q.set("ok", spotFor ? `Added to ${esc(spotFor.split(",")[0])}.` : (cityId === UNSORTED ? `Saved to Unsorted. <small>Find Location below can work out where it was taken.</small>` : `Saved to ${esc(city ? city.name : "city")}. <small>Name its spot below whenever you like.</small>`));
         q.done(2500);
       }
       return saved;
@@ -1737,7 +1738,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (!state.citiesLoaded) return;
     const home = state.view === "home";
     $("home").hidden = !home; $("citysec").classList.toggle("incity", !home); document.body.classList.toggle("cityview", !home);
-    $("drop").hidden = home; $("gallery").hidden = home; renderCityTop();
+    $("drop").hidden = home || state.cityId === UNSORTED; /* v178 (Jamie): Unsorted has no add row; photos with no city are added from home */ $("gallery").hidden = home; renderCityTop();
     if (home) { box.innerHTML = ""; box.hidden = true; renderHome(); return; }
     box.hidden = false;
     const c = state.cities.find((x) => x.id === state.cityId);
@@ -1939,7 +1940,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
     const ap = all.length && autoPanel(all); if (ap) g.appendChild(ap);
     if (!unnamed.length && !named.length) {
-      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it here, and Find Location can work out where it was taken.</div>`); return; }
+      if (state.cityId === UNSORTED) { g.insertAdjacentHTML("beforeend", `<div class="empty"><b>Nothing unsorted.</b><br>Found a photo but don't know where it is? Add it with Add Photos on the home page, and Find Location can work out where it was taken.</div>`); return; }
       const c = state.cities.find((x) => x.id === state.cityId);
       g.insertAdjacentHTML("beforeend", `<div class="tempty sm"><b>No Photos Yet</b><p>Add photos to start ${esc(c ? c.name : "this city")}'s shot list${canFind() ? ", or find the best photo spots" : ""}.</p><label class="btn primary" for="filePick">Add Photos</label></div>`);
       return;
@@ -2446,7 +2447,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     btn.onclick = () => { editing.place = editing.place === key ? null : key; renderGallery(); };
     h.appendChild(btn);
     // v140 (Jamie): a grey + square after the spot's photos, like the add tile in a Shared Album in Photos: add your own photos to this spot
-    { const grid = sec.querySelector(".grid"); if (grid && !state.sel) { const t = document.createElement("button"); t.type = "button"; t.className = "addtile"; t.setAttribute("aria-label", `Add photos to ${g.title}`); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4V1h2v3h3v2H5v3H3V6H0V4h3zm3 6V7h3V4h7l1.83 2H21c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V10h3zm7 9c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-3.2-5c0 1.77 1.43 3.2 3.2 3.2s3.2-1.43 3.2-3.2-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2z"/></svg><span>Add Photo</span>`; // v144 (Jamie): a camera with a plus, not just a plus
+    { const grid = sec.querySelector(".grid"); if (grid && !state.sel && state.cityId !== UNSORTED) { const t = document.createElement("button"); t.type = "button"; t.className = "addtile"; t.setAttribute("aria-label", `Add photos to ${g.title}`); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4V1h2v3h3v2H5v3H3V6H0V4h3zm3 6V7h3V4h7l1.83 2H21c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V10h3zm7 9c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-3.2-5c0 1.77 1.43 3.2 3.2 3.2s3.2-1.43 3.2-3.2-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2z"/></svg><span>Add Photo</span>`; // v144 (Jamie): a camera with a plus, not just a plus
       const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.multiple = true; fi.hidden = true;
       t.onclick = () => fi.click();
       fi.onchange = () => { const files = [...fi.files].filter(Boolean); fi.value = ""; if (!files.length) return;
@@ -4516,7 +4517,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     if (imgs.length < files.length) toast(`Skipped ${files.length - imgs.length} file(s) that aren't images.`);
     addFiles(imgs);
   });
-  $("filePick").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+  $("filePick").addEventListener("change", (e) => { const fromHome = state.view === "home"; addFiles(e.target.files); e.target.value = ""; if (fromHome) selectCity(UNSORTED); }); // v178 (Jamie): home "Add Photos" row opens Unsorted so you see them and can Find Location
 
   // ---------- Home Screen app only: back up, restore, updates ----------
   if (window.SHOT_LOCAL) {
