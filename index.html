@@ -131,6 +131,7 @@ body.selecting { padding-bottom: 120px; }
 .sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
+.sugcheer { margin: 0; padding: 0 20px 14px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.35; min-height: 2.7em; text-wrap: balance; transition: opacity .4s; }
 .suglist { display: flex; flex-direction: column; }
 .sugrow { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: 15px var(--font-body); padding: 12px 16px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .sugrow:first-child { border-top: 0; }
@@ -836,7 +837,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">174</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">175</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -997,6 +998,11 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   const US_RE = new RegExp(`\\b(${Object.keys(US_WORDS).join("|")})\\b`, "g");
   const toUS = (t) => t.replace(US_RE, (w) => US_WORDS[w]);
   const esc = (s) => toUS(String(s ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Calm, encouraging lines while Find spots searches (Jamie 5 Dec 2026: "It's not fast, it's detailed"; testers felt it was slow).
+  // The first line sets the expectation right away; then a new line every 9 seconds.
+  const CHEER = ["Great results take a couple of minutes. We're being thorough.", "It's not the fastest search. It's the most detailed.", "Great shots take scouting. We're checking every angle.", "Good light is worth the wait.", "Looking past the postcards for spots worth the trip.", "Working out where to stand, where to aim, and when the light is best."];
+  const cheerAt = (ms) => Math.floor(Math.max(0, ms) / 9000) % CHEER.length;
+  const cheerHtml = (s) => { const i = cheerAt(Date.now() - (s.started || Date.now())); return `<p class="sugcheer" id="sugCheer" data-i="${i}" aria-live="polite">${CHEER[i]}</p>`; };
   // A place added without a photo (Suggest spots) shows a quiet "No photo yet" tile wherever a photo would be.
   const NOPHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1c1c1e"/><g fill="none" stroke="#8e8e93" stroke-width="6" stroke-linejoin="round"><rect x="150" y="105" width="100" height="70" rx="12"/><path d="M178 105l8-14h28l8 14"/><circle cx="200" cy="140" r="18"/></g><text x="200" y="215" text-anchor="middle" font-family="-apple-system,Helvetica,Arial" font-size="22" fill="#8e8e93">No photo yet</text></svg>');
   // v115 (Jamie: no broken-file pictures): any photo that fails to load shows the camera placeholder instead, same size
@@ -2205,6 +2211,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const back = () => { if (!document.hidden && s.status === "looking") wake(); }; document.addEventListener("visibilitychange", back);
     // If the answer has gone quiet for 45 seconds while you're looking at it, the connection died (a text arrived, the phone slept): stop and say so
     const tick = setInterval(() => { const el = $("sugClock"); if (el) el.textContent = clock(Date.now() - s.started);
+      { const ch = $("sugCheer"), i = cheerAt(Date.now() - s.started); if (ch && ch.dataset.i != i) { ch.dataset.i = i; ch.style.opacity = 0; setTimeout(() => { ch.textContent = CHEER[i]; ch.style.opacity = 1; }, 400); } }
       const last = (state.sample && state.sample.lastByte) || s.started; if (!window.shotServer && !document.hidden && s.hidden && Date.now() - Math.max(last, s.started) > 45e3) { s.dead = true; s.ctl.abort(); } }, 1000);
     const limit = setTimeout(() => { s.timedOut = true; s.ctl.abort(); }, (window.shotServer ? 12 : 5) * 60e3);
     const onHide = () => { if (document.hidden) s.hidden = true; }; document.addEventListener("visibilitychange", onHide);
@@ -2278,7 +2285,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="sugwait">Finding ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b>${window.shotServer ? "" : "<br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="sugwait">Finding ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b>${window.shotServer ? "" : "<br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div>${cheerHtml(s)}<button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     // v116 (Jamie hit the daily limit): Try Again can't work then, so just OK, plus your last results for this city if there are any
@@ -2311,7 +2318,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo Spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
+      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>${cheerHtml(s)}` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
       <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Check each one with See photos before you go.</div>
       <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select None" : "Select All"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} Spot${n === 1 ? "" : "s"}` : "Add Spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
