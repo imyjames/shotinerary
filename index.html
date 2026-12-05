@@ -442,8 +442,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tedit { position: absolute; top: 0; right: 44px; height: 48px; padding: 0 6px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 17px; cursor: pointer; }
 .tstop:not(.open) .mh, .tstop:not(.open) .clashl, .tstop:not(.open) .clashacts { display: none; }
 .clashacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .tstop .clashacts .btn.sm { min-height: 44px; padding: 0 14px; }
-/* Like Calendar: a closed stop's top line is one line (start time, light, ★); the end time and "Must-have" show when it's open */
-.tstop:not(.open) .tend { display: none; }
+/* Like Calendar: a closed stop's top line is one line (start – end time, light, ★); "Must-have" shows when it's open. v174: the end time always shows, so the time to set up and shoot is clear */
 .tstop:not(.open) > .tt { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; min-width: 0; }
 .tstop:not(.open) > .tt small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tstop .moonl { color: var(--fg); }
@@ -837,7 +836,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">173</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">174</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -3461,6 +3460,19 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   // ---------- Trip planner: fit your photos into the times you're free, by light, worked out on the device ----------
   let tripCity = null, tripPushed = false;
   const TRIP_SHOOT = 30, TRIP_PLAN = 45; // minutes at each spot; at one of your own plans
+  // v174 (Jamie: "leave time to set up and take the photo"; "I'm never at a spot less than 30 min to an hour"; "some spots I'd sit at longer waiting for light"):
+  // how long each stop lasts. Daytime spots about 45 min; sunrise, sunset, night and moon spots an hour, and a sunrise or sunset
+  // spot stays on through its light (golden hour to blue hour), up to 90 min. More photos at one place add 10 min each.
+  // Never less than 30 min (TRIP_SHOOT): if the full stay doesn't fit before the next thing, it is cut back, never below that.
+  const STAY_BASE = { sunrise: 60, sunset: 60, night: 60, moon: 60, day: 45, anytime: 45 }, STAY_MAX = 90;
+  function stayEnd(kind, n, start, rangeEnd, limit) {
+    const base = STAY_BASE[kind] || 45, golden = kind === "sunrise" || kind === "sunset";
+    let want = start + Math.min(STAY_MAX, base + 10 * Math.max(0, (n || 1) - 1)) * MIN;
+    if (golden && rangeEnd) want = Math.max(want, Math.min(rangeEnd, start + STAY_MAX * MIN));
+    if (limit != null && want > limit) want = Math.max(start + TRIP_SHOOT * MIN, limit);
+    return want;
+  }
+  function stayKind(ps) { const ks = ps.flatMap((x) => lightsOf(x)); return ["sunrise", "sunset", "night", "moon", "day"].find((k) => ks.includes(k)) || "anytime"; }
   function cityTz(c, ll) { return validTz(c.tz) || guessTz(c.country, ll); }
   function cityCentre(cityId) { const pts = cityPhotos(cityId).map((x) => x.cam || x.subj).filter(Boolean); if (!pts.length) return null; return { lat: pts.reduce((a, b) => a + b.lat, 0) / pts.length, lng: pts.reduce((a, b) => a + b.lng, 0) / pts.length }; }
   function kmBetween(a, b) { const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -3575,7 +3587,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const sunFor = (date) => Sun.times(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 12) - ((centre || { lng: 0 }).lng / 15) * 3600e3, (centre || { lat: 0 }).lat, (centre || { lng: 0 }).lng);
     // Fixed: your own plans and the times you picked for a stop
     const fixed = [];
-    for (const p of photos) for (const pl of p.plans || []) { const t = planMoment(pl.at, tz); if (t === null || !/T\d/.test(pl.at || "")) continue; const tShot = planShotMoment(pl, tz); fixed.push({ kind: "plan", tShot, t, end: Math.max(t + TRIP_PLAN * MIN, tShot ? tShot + 15 * MIN : 0), p, pl, ll: (pl.from && pl.from.ll) || p.cam || p.subj || centre, href: planFromHref(pl, c.name) || gmPlace(placeLabel(p) || p.spot, c.name), day: pl.at.slice(0, 10) }); }
+    for (const p of photos) for (const pl of p.plans || []) { const t = planMoment(pl.at, tz); if (t === null || !/T\d/.test(pl.at || "")) continue; const tShot = planShotMoment(pl, tz); fixed.push({ kind: "plan", tShot, t, end: Math.max(t + TRIP_PLAN * MIN, tShot ? tShot + 30 * MIN : 0), p, pl, ll: (pl.from && pl.from.ll) || p.cam || p.subj || centre, href: planFromHref(pl, c.name) || gmPlace(placeLabel(p) || p.spot, c.name), day: pl.at.slice(0, 10) }); }
     for (const pin of pins) {
       const ps = (pin.photos || []).map((id) => photos.find((x) => x.id === id)).filter(Boolean); if (!ps.length) continue;
       // A time you chose belongs to the PLACE, not just the photos that were in the stop when you moved it.
@@ -3591,7 +3603,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
           for (const it of take) ps.push(it.p); st0.items = st0.items.filter((it) => !take.includes(it)); if (!st0.items.length) stops.delete(pk); } }
       const t = planMoment(pin.date + "T" + pin.time, tz); if (t === null) continue;
       const p0 = ps[0], name = placeLabel(p0) || p0.spot || "Spot";
-      fixed.push({ kind: "pin", t, end: t + Math.min(45, TRIP_SHOOT + 5 * (ps.length - 1)) * MIN, pin, photos: ps, name, ll: p0.cam || p0.subj || centre, href: p0.placeUrl || gmPlace(name, c.name), day: pin.date, tip: (ps.find((x) => (x.when || "").trim()) || {}).when || "" });
+      const pk2 = stayKind(ps), pr2 = lightRanges(pk2, sunFor(pin.date), planMoment(pin.date + "T00:00", tz), planMoment(pin.date + "T00:00", tz) + 30 * 60 * MIN).find(([ra, rb]) => ra - MIN <= t && t <= rb);
+      fixed.push({ kind: "pin", t, end: stayEnd(pk2, ps.length, t, pr2 && pr2[1]), pin, photos: ps, name, ll: p0.cam || p0.subj || centre, href: p0.placeUrl || gmPlace(name, c.name), day: pin.date, tip: (ps.find((x) => (x.when || "").trim()) || {}).when || "" });
     }
     // Booked ★ stops: they keep their time. Photos without a ★ at the same place join them when they can be
     // shot then (same light, or Anytime), so the place still shows once.
@@ -3601,7 +3614,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       if (st0) { const s0 = sunFor(it.date), ds0 = planMoment(it.date + "T00:00", tz);
         const take = st0.items.filter((x) => x.kinds.some((k) => k === "anytime" || lightRanges(k, s0, ds0, ds0 + 30 * 60 * MIN).some(([ra, rb]) => it.start >= ra - 1 && it.start + TRIP_SHOOT * MIN <= rb + 1)));
         for (const x of take) ps.push(x.p); st0.items = st0.items.filter((x) => !take.includes(x)); if (!st0.items.length) stops.delete(pk); }
-      const end = Math.max(it.end, it.start + Math.min(45, TRIP_SHOOT + 5 * (ps.length - 1)) * MIN);
+      const end = Math.max(it.end, stayEnd(it.kind, ps.length, it.start, it.rangeEnd));
       fixed.push({ kind: "res", t: it.start, end, it: { ...it, end, st: { ...it.st, photos: ps } }, name: it.st.name, ll: it.st.ll, day: it.date });
     }
     // v132 (Jamie: it showed days that had passed): like Calendar, the plan starts today; past free times aren't planned
@@ -3665,12 +3678,12 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
           const start = Math.max(t0 + tr.min * MIN, r.a);
           const got = st.items.filter((it, i) => rs[i].some((q) => start >= q.a - 1 && start + TRIP_SHOOT * MIN <= q.b + 1));
           if (!got.length) continue;
-          const end = start + Math.min(45, TRIP_SHOOT + 5 * (got.length - 1)) * MIN;
+          const end = stayEnd(r.kind, got.length, start, r.b, limit);
           if (end > limit + 1 || start + TRIP_SHOOT * MIN > r.b + 1) continue;
           let cand = { start, end, kind: r.kind, tr, rangeEnd: r.b, got, tip: r.tip, pre: r.kind === "night" && s.deep[0] && start < +s.deep[0] };
           if (cand.got.length < st.items.length) {
             const join = st.items.filter((it2) => !cand.got.includes(it2) && itemRanges({ ...it2, hint: null }, s, dayStart, dayEnd).some((q) => q.kind === r.kind && start >= q.a - 1 && start + TRIP_SHOOT * MIN <= q.b + 1));
-            if (join.length) { const e3 = Math.max(cand.end, start + Math.min(45, TRIP_SHOOT + 5 * (cand.got.length + join.length - 1)) * MIN); if (e3 <= limit + 1) cand = { ...cand, got: cand.got.concat(join), end: e3 }; }
+            if (join.length) { const e3 = Math.max(cand.end, stayEnd(r.kind, cand.got.length + join.length, start, r.b, limit)); if (e3 <= limit + 1) cand = { ...cand, got: cand.got.concat(join), end: e3 }; }
           }
           if (cand.got.length < st.items.length) {
             let end2 = cand.end, kind2 = null; const more = [];
@@ -3730,7 +3743,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         for (const d of plan) { if (done) break; const w = d.w; const its = d.items.filter((x) => x.start != null).sort((a, b) => a.start - b.start);
           let pEnd = w.a, pLL = centre, pNm = null;
           for (let i = 0; i <= its.length && !done; i++) { const nx = its[i];
-            const tr = leg(pLL, pNm, st.ll, st.name), start = Math.max(pEnd, w.a) + tr.min * MIN, end = start + Math.min(45, TRIP_SHOOT + 5 * (st.items.length - 1)) * MIN;
+            const tr = leg(pLL, pNm, st.ll, st.name), start = Math.max(pEnd, w.a) + tr.min * MIN, end = stayEnd(stayKind(st.items.map((x) => x.p)), st.items.length, start, null);
             const room = nx ? nx.start - (llOf(nx) ? leg(st.ll, st.name, llOf(nx), nmOf(nx)).min * MIN : 0) : w.b;
             if (end <= room + 1) { const got = st.items; done = true; left.delete(key);
               d.items.push({ type: "stop", st: { key: st.key, name: st.name, ll: st.ll, href: st.href, rough: st.rough, photos: got.map((x) => x.p), star: got.some((x) => isStar(x.p)), must: got.some((x) => prioOf(x.p) === "must"), tip: (got.find((x) => (x.p.when || "").trim()) || { p: {} }).p.when || "", hint: "", weekNote: "", offLight: needOf(got) }, start, end, kind: "anytime", tr, rangeEnd: end, got, date: w.date });
@@ -4118,7 +4131,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
           // You put this stop BEFORE the ones that follow it. Stops after it with a time you chose would now clash
           // (or stay in front of it), so they move later, just enough to get there from the stop before.
           // Without this, moving The Hive above Pan Pacific changed nothing you could see: Pan Pacific kept its time.
-          let curEnd = t + Math.min(45, TRIP_SHOOT + 5 * (myIds.length - 1)) * MIN, curLl = ll, shifted = 0;
+          let curEnd = stayEnd(stayKind(myIds.map((id) => state.photos.find((x) => x.id === id)).filter(Boolean)), myIds.length, t, null), curLl = ll, shifted = 0;
           const after = []; { let x = prev.nextElementSibling; while (x) { if (x.classList.contains("tslot") && x !== sl) after.push(x); x = x.nextElementSibling; } }
           for (const x of after) {
             const xl = { lat: +x.dataset.lat, lng: +x.dataset.lng }, need = curEnd + (x.dataset.lat && curLl && curLl.lat ? travel(curLl, xl, R.go).min : 0) * MIN;
@@ -4205,6 +4218,8 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       $("tripAddBtn").textContent = "Save"; $("tripEditCancel").hidden = false; renderTrip(); $("tripAdd").scrollIntoView({ block: "center" });
     });
     const R = buildTrip(c), f = tripFmt(R.tz), T = (x) => f.format(new Date(x));
+    // v174: every stop shows how long you're there, like a Calendar event: "6:10 – 7:30 PM" (AM/PM once when both match)
+    const TR = (a, b) => { const x = T(a), y = T(b), sx = (x.match(/[\s\u202f]*[AP]M$/i) || [""])[0], sy = (y.match(/[\s\u202f]*[AP]M$/i) || [""])[0]; return `${sx && sx.trim() === sy.trim() ? x.slice(0, -sx.length) : x} – ${y}`; };
     $("tripPack").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.pack === R.mode)); b.onclick = () => { if (b.dataset.pack !== R.mode) saveTrip(c, { mode: b.dataset.pack }); }; });
     { const nd = new Set(upcoming.map((w) => w.date)).size; $("packRow").hidden = nd < 2;
       $("packHint").textContent = (R.mode === "spread" ? `Shares the stops across all ${nd} days.` : "Fills the first days, extra stops go to later days.") + " ★ Must-have places are booked first."; }
@@ -4257,10 +4272,10 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     const stopHtml = (it) => {
       if (it.type === "plan") { const fx = it.fx, from = fx.pl.from ? (fx.pl.from.name || "your pin") : "", ts = fx.tShot;
         const moonL = (isMoonPhoto(fx.p) || /moon/i.test((fx.pl.aim || "") + (fx.pl.notes || ""))) && fx.ll ? `<div class="tl moonl">🌕 Moon at ${T(ts || it.start)}: ${esc(moonAt(ts || it.start, fx.ll))}</div>` : "";
-        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${T(it.start)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit Plan (Time, Place)</button></div></div>`; }
-      if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl">${INFO_SVG}Suggested time: ${fx.warn.tip ? esc(fx.warn.label || `${T(fx.warn.a)} – ${T(fx.warn.b)}`) : `${esc(fx.warn.light)}, ${T(fx.warn.a)} – ${T(fx.warn.b)}`}</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change Day or Time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Find a Time That Fits</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
+        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${TR(it.start, it.end)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit Plan (Time, Place)</button></div></div>`; }
+      if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${TR(it.start, it.end)} <small>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl">${INFO_SVG}Suggested time: ${fx.warn.tip ? esc(fx.warn.label || `${T(fx.warn.a)} – ${T(fx.warn.b)}`) : `${esc(fx.warn.light)}, ${T(fx.warn.a)} – ${T(fx.warn.b)}`}</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change Day or Time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Find a Time That Fits</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
       const st = it.st, n = st.photos.length;
-      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint && !st.offLight ? `<div class="tl">${INFO_SVG}Suggested time: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">${INFO_SVG}Suggested time: ${esc(st.offLight)}</div>` : ""}${st.weekNote ? `<div class="tl">${INFO_SVG}Suggested day: ${/weekdays are quieter/.test(st.weekNote) ? "a weekday (quieter)" : "the weekend"}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change Day or Time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
+      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${TR(it.start, it.end)} <small>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint && !st.offLight ? `<div class="tl">${INFO_SVG}Suggested time: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">${INFO_SVG}Suggested time: ${esc(st.offLight)}</div>` : ""}${st.weekNote ? `<div class="tl">${INFO_SVG}Suggested day: ${/weekdays are quieter/.test(st.weekNote) ? "a weekday (quieter)" : "the weekend"}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change Day or Time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
     };
     for (const [date, parts] of [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       const s0 = parts.find((x) => x.s); const sunLine = s0 && cityCentre(c.id) && s0.s.rise[0] ? `Sunrise ${T(s0.s.rise[0])} · sunset ${T(s0.s.rise[1])}` : "";
