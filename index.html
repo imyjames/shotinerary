@@ -250,7 +250,8 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 /* Best light: one full-width row like an iPhone segmented control, all six always fit */
 #lightSeg { display: flex; flex-wrap: nowrap; width: 100%; box-sizing: border-box; }
 #lightSeg button { flex: 1 1 auto; min-width: 0; padding: 8px 2px; white-space: nowrap; }
-.packrow { display: flex; flex-direction: column; gap: 6px; max-width: 360px; font-size: 15px; margin: 4px 0 10px; }
+/* v170 (Jamie, 5 Dec: "you used to ask how I wanted to schedule the days"): Pack / Spread sits on the plan, under Free times, whenever there are 2+ days (Apple: on-page segmented control) */
+.packrow { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; } .packrow .seg.full { background: rgba(118,118,128,.24); border: 0; border-radius: 9px; padding: 2px; gap: 2px; } .packrow .seg.full button { min-height: 36px; background: none; border: 0; border-radius: 7px; color: var(--fg); font-size: 15px; font-weight: 500; } .packrow .seg.full button[aria-pressed="true"] { background: #636366; color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12); } .packhint { color: var(--muted); font-size: 13px; line-height: 18px; padding: 0 4px; }
 .seg.full { display: flex; flex-wrap: nowrap; } .seg.full button { flex: 1 1 0; padding: 8px 6px; font-size: 15px; }
 .lb .stage img { cursor: zoom-in; }
 .zoomtip { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
@@ -792,7 +793,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">169</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">170</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -927,9 +928,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       </form>
       <div class="note" id="tripAddNote" hidden></div>
       <button class="btn primary freedone" type="button" id="freeDone">Done</button>
-      <div class="packrow" hidden><span>Fill the days</span><div class="seg full" id="tripPack" role="group" aria-label="Fill the days"><button type="button" data-pack="pack">Pack early days</button><button type="button" data-pack="spread">Spread evenly</button></div></div>
       <label class="switchrow" hidden><span>24-hour time</span><input type="checkbox" class="switch" id="t24Trip" role="switch"></label>
     </div>
+    <div class="packrow" id="packRow" hidden><div class="seg full" id="tripPack" role="group" aria-label="Fill the days"><button type="button" data-pack="pack">Pack Early Days</button><button type="button" data-pack="spread">Spread Evenly</button></div><div class="packhint" id="packHint"></div></div>
     <div class="daybar" id="dayBar" role="tablist" aria-label="Days"></div>
     <div id="tripOut"></div>
   </div>
@@ -3725,8 +3726,6 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   $("tripMore").onclick = () => {
     const c = state.cities.find((x) => x.id === tripCity); if (!c) return; const mode = (c.trip || {}).mode === "spread" ? "spread" : "pack", np = ((c.trip || {}).pins || []).length;
     const acts = [
-      { label: `${mode === "pack" ? "✓ " : ""}Pack early days first`, run: () => saveTrip(c, { mode: "pack" }) },
-      { label: `${mode === "spread" ? "✓ " : ""}Spread stops evenly over the days`, run: () => saveTrip(c, { mode: "spread" }) },
       { label: `24-hour time: ${use24 ? "On" : "Off"}`, run: () => { set24(!use24); renderTrip(); } },
     ];
     if (np) acts.push({ label: "Let the app choose all times", run: () => { const old = (c.trip || {}).pins || []; saveTrip(c, { pins: [] }); toast("The app is choosing all the times again.", { label: "Undo", run: () => saveTrip(c, { pins: old }) }); } });
@@ -4163,6 +4162,8 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     });
     const R = buildTrip(c), f = tripFmt(R.tz), T = (x) => f.format(new Date(x));
     $("tripPack").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.pack === R.mode)); b.onclick = () => { if (b.dataset.pack !== R.mode) saveTrip(c, { mode: b.dataset.pack }); }; });
+    { const nd = new Set(upcoming.map((w) => w.date)).size; $("packRow").hidden = nd < 2;
+      $("packHint").textContent = (R.mode === "spread" ? `Shares the stops across all ${nd} days.` : "Fills the first days, extra stops go to later days.") + " ★ Must-have places are booked first."; }
     let h = "";
     if (!upcoming.length && !R.extra.length) {
       // nothing to plan: clear what an earlier plan (or another city) left on screen
