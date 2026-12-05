@@ -635,6 +635,8 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .formhead .navgo { justify-self: end; font-weight: 600; } .formhead .navgo:disabled { color: var(--muted); cursor: default; }
 .sheet.form .fldlab { border-top: 0; padding: 14px 16px 4px; align-items: stretch; }
 .sheet.form .fldlab > span { padding-left: 4px; }
+/* v173 (Jamie: "I liked the bigger blue button"): one big filled blue button under the City box; gray until a city is chosen */
+.sheet.form .fsgorow { padding: 20px 16px 4px; } .formgo { width: 100%; min-height: 50px; font-size: 17px; font-weight: 600; border-radius: 12px; } .formgo:disabled { background: rgba(118,118,128,.24); color: var(--muted); opacity: 1; }
 .formfoot { margin: 10px 20px 16px; color: var(--muted); font-size: 15px; line-height: 1.35; }
 .sheet.form.typing .formfoot { display: none; }
 .fldlab { display: flex; flex-direction: column; align-items: stretch; gap: 4px; } .fldlab > span { font-size: 15px; color: var(--muted); text-align: left; padding-left: 2px; }
@@ -835,7 +837,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">172</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">173</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -1799,7 +1801,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (pre && canFind() && ((spotSugs[pre.id] || {}).status === "looking" || (window.shotServer && jobGet(pre)))) { openSuggest(pre); return; }
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find Photo Spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
     // Jamie (30 Nov): in order: subject, city (see it's right), then the Find spots button under the city. Nothing starts on its own.
-    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Find Photo Spots</b><button type="button" class="navlink navgo" id="fsGo" disabled>Find</button></div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><p class="formfoot">Choose a city, then tap Find. Add a subject for only those spots.</p>`);
+    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Find Photo Spots</b><span></span></div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="btn primary formgo" id="fsGo" disabled>Find Spots</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
     const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("sheet").classList.remove("typing"); $("fsGo").disabled = false; $("fsIn").blur(); };
@@ -1821,17 +1823,17 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   function openAddCity() {
     // v98 (Jamie): same City box as Find photo spots; tapping a city fills the box, then the Add city button under it. Nothing is added on its own.
-    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Add a City</b><button class="navlink navgo" id="acGo" type="button" disabled>Add</button></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><p class="formfoot">A page for your own photos and spots.</p>`);
+    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Add a City</b><span></span></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="btn primary formgo" id="acGo" type="button" disabled>Add City</button></div><p class="formfoot">A page for your own photos and spots.</p>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
-    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open" : "Add"; $("acIn").blur(); };
+    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add City"; $("acIn").blur(); };
     const go = async () => { const r = chosen; if (!r) return; closeSheet(); if (r.c) { selectCity(r.c.id); return; } const id = await ensureCity(r.name, r.country || undefined, r.region); if (id) { selectCity(id); toast(`${r.name} added.`); } };
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => sameCity(c, w)) }));
       if (name && !aliasOf(name, v.split(",").slice(1).join(" ")) && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
       $("acList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
       $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
-    $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add"; draw(); };
+    $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add City"; draw(); };
     $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
     $("acGo").onclick = go;
     setTimeout(() => $("acIn").focus(), 50);
