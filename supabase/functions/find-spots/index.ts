@@ -211,7 +211,7 @@ async function runStep(id: string) {
     beating = beating.then(() => save({ partial: spots })).then(() => {}, () => {});
   };
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
-  // v178: and only while it's running, so a search the person stopped is never turned into a finished (shared) list.
+  // v180: and only while it's running, so a search the person stopped is never turned into a finished (shared) list.
   const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1).eq("status", "running");
   let halted = false;  // the person tapped Stop: end this step now and spend no more on it
   // A short diary of the last few steps (one line each), for diagnosing.
@@ -467,7 +467,7 @@ Deno.serve(async (req) => {
     return reply({ id: row.id });
   }
 
-  // v178 (Jamie, 5 Dec): Stop on the phone once you've found the spots you like. Only a running search can be stopped;
+  // v180 (Jamie, 5 Dec): Stop on the phone once you've found the spots you like. Only a running search can be stopped;
   // a stopped search is never "done", so it's never shared with others as a city's list, and its running step ends at its next heartbeat.
   if (body.action === "stop" && typeof body.id === "string") {
     const { data } = await db.from("searches").update({ status: "stopped", error: "stopped", updated_at: new Date().toISOString() }).eq("id", body.id).eq("status", "running").select("id");
