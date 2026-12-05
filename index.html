@@ -128,7 +128,7 @@ body.selecting { padding-bottom: 120px; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
 /* v171 (Jamie OK'd, 5 Dec): sheets you fill in get a real title, like New Contact / New Event (bold, white); menus keep the small gray action-sheet title */
 .sheettitle.ft { color: var(--fg); font-size: 20px; line-height: 25px; font-weight: 700; padding: 18px 16px 14px; } .sheettitle.ft small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 20px; font-weight: 400; }
-.sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; } .sugfinding #sugHalt { font-size: 15px; padding: 0 0 0 8px; }
+.sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .sugcheer { margin: 0; padding: 0 20px 14px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.35; min-height: 2.7em; text-wrap: balance; transition: opacity .4s; }
@@ -175,7 +175,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 .sheet.full .sheetglass { flex: 1; border-radius: 0; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; } .sheet.full .sheetgroup { max-height: none; flex: 1; }
 .sheet.full #sheetCancel { display: none; }
 .fullhead { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; background: #1c1c1e; border-bottom: 1px solid var(--line); }
-.fullhead b { font: 600 17px var(--font-body); text-align: center; } .fullhead .navlink { justify-self: start; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0; cursor: pointer; }
+.fullhead b { font: 600 17px var(--font-body); text-align: center; } .fullhead #sugHalt { justify-self: end; } .fullhead .navlink { justify-self: start; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0; cursor: pointer; }
 .suglchip { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border: 0; border-radius: 999px; font: 15px var(--font-body); padding: 4px 10px; margin: 4px 0 2px; cursor: pointer; }
 .sugrow.had { opacity: 1; } .sugrow.had b, .sugrow.had small { color: var(--muted); } .sugrow.had .sugc { border: 0; color: var(--muted); }
 .sheet.full .sugbar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: #1c1c1e; margin-top: auto; align-items: center; }
@@ -838,7 +838,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">180</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">181</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -2227,7 +2227,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const base = s.list.slice(), early = new Map();
     const onPart = (rows) => { if (s.status !== "looking") return; let added = 0; const seen = new Set(s.list.map((r) => normName(r.spot_name)));
       for (const r of rows) { const k = normName(r.spot_name); if (seen.has(k)) continue; seen.add(k); early.set(k, r); s.list.push(r); added++; }
-      if (added) renderSugSheet(c); };
+      window.__sugListLen = s.list.length; if (added) sugSoon(c); };
     try {
       const got = await askSpots(c, s.ctl.signal, onPart);
       // The finished list is the real answer: spots already showing keep their photo, light and ticks
@@ -2279,6 +2279,17 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     spotSugs[c.id].open = null; $("sheetGroup").dataset.detail = "";
     renderSugSheet(c);
   }
+  // v181 (Jamie: adding while it searched "worked once, the second time it did not"): new spots redraw the list every few
+  // seconds; on an iPhone a tap whose button is redrawn under the finger is lost. So that redraw waits until the finger is up
+  // and the list has stopped scrolling.
+  let sugTouch = 0, sugWait = null;
+  const sugBusy = () => sugTouch > 0 || Date.now() - (window.__sugScrollAt || 0) < 400 || Date.now() - (window.__sugUpAt || 0) < 400;
+  function sugSoon(c) { if (!sugBusy()) { renderSugSheet(c); return; } clearTimeout(sugWait); sugWait = setTimeout(() => sugSoon(c), 250); }
+  { const g0 = () => $("sheet");
+    document.addEventListener("pointerdown", (e) => { if (g0() && g0().contains(e.target)) sugTouch = 1; }, true);
+    const up = () => { if (sugTouch) { sugTouch = 0; window.__sugUpAt = Date.now(); } };
+    document.addEventListener("pointerup", up, true); document.addEventListener("pointercancel", up, true);
+    document.addEventListener("scroll", (e) => { if (g0() && (e.target === g0() || g0().contains(e.target))) window.__sugScrollAt = Date.now(); }, true); }
   const ftLook = new WeakMap();
   function renderSugSheet(c) {
     const g = $("sheetGroup"); if ($("sheet").hidden || g.dataset.sug !== c.id) return; window.__sugCity = c;
@@ -2326,8 +2337,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo Spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span><button type="button" class="linkbtn" id="sugHalt">Stop</button></div>${cheerHtml(s)}` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
+    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo Spots in ${esc(c.name)}</b>${s.status === "looking" ? `<button type="button" class="navlink" id="sugHalt">Stop</button>` : "<span></span>"}</div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
+      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>${cheerHtml(s)}` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
       <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Check each one with See photos before you go.</div>
       <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select None" : "Select All"}</button><button type="button" class="btn primary" id="sugAdd"${n && !s.adding ? "" : " disabled"}>${n ? `Add ${n} Spot${n === 1 ? "" : "s"}` : "Add Spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
