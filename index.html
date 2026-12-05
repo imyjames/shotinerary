@@ -37,14 +37,14 @@ body {
 header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 20px; flex-wrap: wrap; }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em; margin: 0; }
 h1 span { color: var(--accent); }
-.meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta { font-family: var(--font-mono); font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* City strip */
 .cities { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chip { font: 500 15px var(--font-body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
 .chip:hover { border-color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.chip .n { font-family: var(--font-mono); font-size: 12px; opacity: 0.75; }
+.chip .n { font-family: var(--font-mono); font-size: 15px; opacity: 0.75; }
 .chip.add { color: var(--muted); border-style: dashed; }
 .newcity { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; min-width: 0; max-width: 100%; }
 .newcity input { flex: 1 1 160px; }
@@ -61,9 +61,9 @@ button { font: 500 15px var(--font-body); cursor: pointer; }
 .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 .drop h2 { font: 600 18px var(--font-display); margin: 0; text-wrap: balance; }
 .drop p { margin: 0; color: var(--muted); max-width: 60ch; }
-.keys { font-family: var(--font-mono); font-size: 13px; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.keys { font-family: var(--font-mono); font-size: 15px; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
 .drop .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start; align-items: center; }
-.drop .drophint { font-size: 13px; }
+.drop .drophint { font-size: 15px; }
 
 .drop .tocity { color: var(--muted); font-size: 15px; }
 .drop .tocity b { color: var(--accent); font-weight: 600; }
@@ -71,19 +71,19 @@ button { font: 500 15px var(--font-body); cursor: pointer; }
 /* Saving queue + notices */
 .queue { display: flex; flex-direction: column; gap: 8px; }
 .queue:empty { display: none; }
-.qitem { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
+.qitem { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
 .qitem img { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; background: var(--panel-2); }
 .qitem .msg { min-width: 0; font-size: 15px; }
-.qitem .msg small { display: block; color: var(--muted); font-size: 13px; }
+.qitem .msg small { display: block; color: var(--muted); font-size: 15px; }
 .qitem.ok { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
 .qitem.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
 .qitem.err { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
-.qitem .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.qitem .acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* Gallery */
 .group { display: flex; flex-direction: column; gap: 12px; }
 .group h3 { font: 600 17px var(--font-display); margin: 0; display: flex; gap: 10px; align-items: baseline; letter-spacing: 0.01em; }
-.group h3 .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+.group h3 .n { font-family: var(--font-mono); font-size: 15px; color: var(--muted); font-weight: 400; }
 .group.unnamed h3 { color: var(--warn); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .card { position: relative; background: var(--panel); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; cursor: zoom-in; border: 1px solid transparent; }
@@ -124,17 +124,19 @@ body.selecting { padding-bottom: 120px; }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheetbox { transition: transform .22s ease-out; } .sheet:not(.open) .sheetbox { transform: translateY(100%); } }
 .sheetglass { background: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; } /* v146: the frosted glass sits on a wrapper; iPhone Safari won't scroll a box that has the blur itself */
 .sheetgroup { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; max-height: min(65vh, calc(var(--vvh, 100vh) - 110px - env(safe-area-inset-top, 0px))); display: flex; flex-direction: column; }
-.sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+.sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
+/* v171 (Jamie OK'd, 5 Dec): sheets you fill in get a real title, like New Contact / New Event (bold, white); menus keep the small gray action-sheet title */
+.sheettitle.ft { color: var(--fg); font-size: 20px; line-height: 25px; font-weight: 700; padding: 18px 16px 14px; } .sheettitle.ft small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 20px; font-weight: 400; }
 .sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .suglist { display: flex; flex-direction: column; }
 .sugrow { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: 15px var(--font-body); padding: 12px 16px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .sugrow:first-child { border-top: 0; }
-.sugsec { padding: 18px 16px 6px; font: 600 13px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .02em; border-top: 1px solid var(--line); }
+.sugsec { padding: 18px 16px 6px; font: 600 15px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .02em; border-top: 1px solid var(--line); }
 .sugsec small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; margin-top: 2px; }
 .sugsec + .sugrow { border-top: 0; }
-.sugrow .sugc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: transparent; font-size: 13px; line-height: 20px; text-align: center; margin-top: 1px; }
+.sugrow .sugc { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: transparent; font-size: 15px; line-height: 20px; text-align: center; margin-top: 1px; }
 .sugrow.on .sugc { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sugrow.had { opacity: .45; }
 .sugrow { align-items: center; padding-left: 4px; } .sugrow .chev { flex: none; color: var(--muted); font-size: 20px; margin-left: -4px; }
@@ -143,22 +145,22 @@ body.selecting { padding-bottom: 120px; }
 .sugt { flex: 1; } .sugwhy { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sugline { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: -2px 0 -8px; } /* v133 (Jamie: hard to tap with big thumbs): See photos bottom right on every row, like the App Store's Get button; light tag bottom left */ .sugline .sugltag { margin-top: 0; }
 .sugrow:has(.sugline) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px; } .sugsee { margin-left: auto; position: relative; flex: none; font-size: 15px; font-weight: 600; color: var(--accent); background: rgba(10,132,255,.18); border-radius: 999px; padding: 6px 14px; line-height: 18px; text-decoration: none; } .sugsee::after { content: ""; position: absolute; inset: -7px -6px; } .seerow { display: flex; justify-content: flex-end; margin: 6px 0 2px; } .tstop:not(.open) > .seerow { grid-column: 2; margin: 4px 0 0; } /* 44pt tap area (Apple HIG) */
-.sugltag { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border-radius: 999px; font-size: 13px; padding: 3px 10px; margin-top: 3px; }
+.sugltag { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border-radius: 999px; font-size: 15px; padding: 3px 10px; margin-top: 3px; }
 .sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; max-height: 62vh; object-fit: contain; display: block; } /* v120: the whole photo, never cropped (Photos app), like Free Photo */
 .sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
 .sdname { font: 700 22px/1.25 var(--font-body); margin: 8px 0 0; } .sdwhy { margin: 0; font-size: 17px; line-height: 1.35; }
-.gofoot { font-size: 13px; color: var(--muted); padding: 6px 16px 0; line-height: 1.35; }
+.gofoot { font-size: 15px; color: var(--muted); padding: 6px 16px 0; line-height: 1.35; }
 #goView .gogrp { margin-top: 8px; } #goView .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; padding: 11px 16px; } #goView .sdv { font-size: 17px; }
-.sdlab { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
-.sdbody .sdgrp { margin-top: 6px; } .sdbody .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; } .sdk { font-size: 13px; color: var(--muted); } .sdv { font-size: 17px; }
+.sdlab { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
+.sdbody .sdgrp { margin-top: 6px; } .sdbody .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; } .sdk { font-size: 15px; color: var(--muted); } .sdv { font-size: 17px; }
 .sdbody .sugnote { padding: 0; } .sdbody .suglights { gap: 8px; margin: 0; } .sdbody .suglt { font-size: 15px; padding: 7px 14px; min-height: 36px; }
-.sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 13px; } .reflink { color: var(--accent); text-decoration: none; } /* "See photos of this spot ›" looks the same everywhere */
+.sugt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .sugt small { color: var(--muted); font-size: 15px; } .reflink { color: var(--accent); text-decoration: none; } /* "See photos of this spot ›" looks the same everywhere */
  .sugt .reflink { color: var(--accent); text-decoration: none; font-size: 15px; padding: 4px 0; align-self: flex-start; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .sugaway { color: var(--warn) !important; } /* travel time: orange like the approved mock, so it never looks like a link */
-.suglights { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; } .suglt { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font: 12px var(--font-body); padding: 3px 7px; cursor: pointer; } .suglt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.suglights { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; } .suglt { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font: 15px var(--font-body); padding: 3px 7px; cursor: pointer; } .suglt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .lbaddph { display: block; width: 100%; margin: 4px 0 10px; font-size: 17px; padding: 13px; }
-.shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 17px; } .sheetbtn small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.shrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; } .shrow small { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; } .shrow input[type=text] { flex: 1; min-width: 0; font-size: 17px; } .sheetbtn small { display: block; color: var(--muted); font-size: 15px; margin-top: 3px; }
 .sugstyles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 16px 14px; } .sugstyle { padding: 0 16px 10px; text-align: center; color: var(--muted); font-size: 15px; } .sugstyle button { background: none; border: 0; color: var(--accent); font: inherit; padding: 4px; }
 .sugbar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: rgba(30,30,32,.95); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); } .sugbar .btn { flex: 1; }
 .sugnote { padding: 0 16px 14px; text-align: center; } .lbref { margin-top: 6px; color: var(--muted); font-size: 15px; } .lbref a { color: var(--accent); }
@@ -170,7 +172,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; } /* iPhone: 
 .sheet.full #sheetCancel { display: none; }
 .fullhead { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; background: #1c1c1e; border-bottom: 1px solid var(--line); }
 .fullhead b { font: 600 17px var(--font-body); text-align: center; } .fullhead .navlink { justify-self: start; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0; cursor: pointer; }
-.suglchip { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border: 0; border-radius: 999px; font: 13px var(--font-body); padding: 4px 10px; margin: 4px 0 2px; cursor: pointer; }
+.suglchip { align-self: flex-start; background: rgba(118,118,128,.24); color: var(--fg); border: 0; border-radius: 999px; font: 15px var(--font-body); padding: 4px 10px; margin: 4px 0 2px; cursor: pointer; }
 .sugrow.had { opacity: 1; } .sugrow.had b, .sugrow.had small { color: var(--muted); } .sugrow.had .sugc { border: 0; color: var(--muted); }
 .sheet.full .sugbar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: #1c1c1e; margin-top: auto; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 10px 8px; cursor: pointer; flex: 0 0 auto !important; } .linkbtn:disabled { color: var(--muted); }
@@ -230,15 +232,15 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .lb .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sec { display: flex; flex-direction: column; gap: 8px; }
 .facegrp { display: none; } /* v152 (Jamie): Facing lives inside the plan box, not on the page */
-.sec h4 { margin: 0; font: 600 13px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.sec h4 { margin: 0; font: 600 15px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .row2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .row2 input[type="text"] { flex: 1 1 200px; }
-.loc { font-family: var(--font-mono); font-size: 13px; color: var(--fg); font-variant-numeric: tabular-nums; }
+.loc { font-family: var(--font-mono); font-size: 15px; color: var(--fg); font-variant-numeric: tabular-nums; }
 .loc small { color: var(--muted); font-family: var(--font-body); }
 .links { display: flex; gap: 6px; flex-wrap: wrap; }
 .links a { color: var(--fg); text-decoration: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 15px; }
 .links a.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.note { font-size: 13px; color: var(--muted); }
+.note { font-size: 15px; color: var(--muted); }
 .note.warn { color: var(--warn); } .note.bad { color: var(--bad); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
 .seg button { background: var(--panel-2); color: var(--fg); border: 0; border-right: 1px solid var(--line); padding: 6px 10px; font-size: 15px; }
@@ -251,24 +253,24 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 #lightSeg { display: flex; flex-wrap: nowrap; width: 100%; box-sizing: border-box; }
 #lightSeg button { flex: 1 1 auto; min-width: 0; padding: 8px 2px; white-space: nowrap; }
 /* v170 (Jamie, 5 Dec: "you used to ask how I wanted to schedule the days"): Pack / Spread sits on the plan, under Free times, whenever there are 2+ days (Apple: on-page segmented control) */
-.packrow { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; } .packrow .seg.full { background: rgba(118,118,128,.24); border: 0; border-radius: 9px; padding: 2px; gap: 2px; } .packrow .seg.full button { min-height: 36px; background: none; border: 0; border-radius: 7px; color: var(--fg); font-size: 15px; font-weight: 500; } .packrow .seg.full button[aria-pressed="true"] { background: #636366; color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12); } .packhint { color: var(--muted); font-size: 13px; line-height: 18px; padding: 0 4px; }
+.packrow { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; } .packrow .seg.full { background: rgba(118,118,128,.24); border: 0; border-radius: 9px; padding: 2px; gap: 2px; } .packrow .seg.full button { min-height: 40px; background: none; border: 0; border-radius: 7px; color: var(--fg); font-size: 15px; font-weight: 500; } .packrow .seg.full button[aria-pressed="true"] { background: #636366; color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12); } .packhint { color: var(--muted); font-size: 15px; line-height: 20px; padding: 0 4px; }
 .seg.full { display: flex; flex-wrap: nowrap; } .seg.full button { flex: 1 1 0; padding: 8px 6px; font-size: 15px; }
 .lb .stage img { cursor: zoom-in; }
-.zoomtip { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.zoomtip { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 15px; }
 .zoom { position: fixed; inset: 0; background: #000; z-index: 70; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .zoom[hidden] { display: none !important; }
 .zoom img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; max-height: none; will-change: transform; cursor: grab; -webkit-user-drag: none; }
 .zoom .close { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 2; }
 .zoom .zrep { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 2; }
 .zoom .ztrash { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 2; font-size: 24px; padding: 8px 10px; }
-.zoom .zhint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); background: rgba(40,40,40,.85); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
+.zoom .zhint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); background: rgba(40,40,40,.85); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 15px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
 .autofind { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px; }
 .autofind > div { flex: 1 1 240px; min-width: 0; }
 .sugg { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
 .sugg .sname { font-size: 15px; line-height: 1.35; }
-.btn.sm { padding: 5px 10px; font-size: 13px; }
+.btn.sm { padding: 5px 10px; font-size: 15px; }
 .chip.unsorted { border-style: dashed; }
-.chip .ctry { font-size: 12px; opacity: .75; margin-left: 6px; }
+.chip .ctry { font-size: 15px; opacity: .75; margin-left: 6px; }
 .citysec { position: relative; }
 /* City page: a bar that stays at the top so "All places" is always one tap away */
 .citysec.incity { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); padding-block: 8px; margin-block: -8px; border-bottom: 1px solid var(--line); }
@@ -288,44 +290,44 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .lbhead .titlein { resize: none; overflow: hidden; display: block; line-height: 1.25; box-sizing: border-box; } .lbhead .titlein { background: transparent; border: 0; border-bottom: 1px solid transparent; color: var(--fg); font: 600 20px var(--font-display); padding: 4px 0; width: 100%; border-radius: 0; }
 .lbhead .titlein:focus { outline: none; border-bottom-color: var(--accent); }
 .titlein::placeholder { color: var(--muted); font-weight: 500; }
-.lbsub { color: var(--muted); font-size: 13px; }
+.lbsub { color: var(--muted); font-size: 15px; }
 .plan { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .plan .when { font-weight: 600; font-size: 17px; }
-.plan .when small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.plan .when small { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
 .plan .when small.soon { color: var(--good); }
 .plan .when small.past { color: var(--muted); }
 .plan dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 15px; }
 .plan dt { color: var(--muted); } .plan dd { margin: 0; overflow-wrap: anywhere; }
 .plan .pnotes { font-size: 15px; white-space: pre-wrap; }
-.plan .plight { font-size: 13px; color: var(--muted); }
+.plan .plight { font-size: 15px; color: var(--muted); }
 .planacts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .planacts a.btn { text-decoration: none; }
 .planform { display: flex; flex-direction: column; gap: 8px; }
 #localTools { display: flex; flex-direction: column; gap: 6px; } .aibox { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #333); text-align: left; } .airow { display: flex; gap: 8px; } .airow input { flex: 1; min-width: 0; font: 17px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 10px; } .bkrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .cam { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .cam .camgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 12px; margin: 0; }
-.cam .camgrid div { display: flex; flex-direction: column; } .cam .camgrid dt { font-size: 12px; color: var(--muted); } .cam .camgrid dd { margin: 0; font-weight: 600; font-size: 17px; }
+.cam .camgrid div { display: flex; flex-direction: column; } .cam .camgrid dt { font-size: 15px; color: var(--muted); } .cam .camgrid dd { margin: 0; font-weight: 600; font-size: 17px; }
 .cam .camnote { color: var(--fg); font-size: 15px; white-space: pre-wrap; }
-.cam .dfh { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.cam .dfh { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .dfl { display: flex; flex-direction: column; gap: 2px; }
 .dfl button { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--fg); font: 15px var(--font-body); text-align: left; padding: 6px 0; cursor: pointer; }
-.dfl button .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: 0 0 auto; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.dfl button .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: 0 0 auto; display: grid; place-items: center; font-size: 15px; color: #fff; }
 .dfl button[aria-pressed="true"] .ck { background: var(--accent); border-color: var(--accent); }
 .dfl button[aria-pressed="true"] span:last-child { color: var(--muted); text-decoration: line-through; }
 .camform .two input, .camform .two select { width: 100%; }
 .camform select { font: 17px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 8px; }
 .dfchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.dfchips button { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
-.tcam { font-size: 13px; color: var(--fg); background: var(--panel-2); border-radius: 8px; padding: 6px 8px; }
+.dfchips button { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 15px; cursor: pointer; }
+.tcam { font-size: 15px; color: var(--fg); background: var(--panel-2); border-radius: 8px; padding: 6px 8px; }
 .tcam .tdf { color: var(--warn); }
-.planform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.planform label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); font-weight: 600; }
 .planform .two { display: flex; gap: 8px; } .planform .two label { flex: 1; min-width: 0; }
 #planAdd { align-self: flex-start; margin-top: 4px; }
 .upcoming { margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
-.upcoming h3 { margin: 0; font: 600 13px var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.upcoming h3 { margin: 0; font: 600 15px var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .uprow { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; color: var(--fg); text-align: left; cursor: pointer; width: 100%; font: inherit; }
 .uprow img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; background: var(--panel-2); }
-.uprow b { display: block; font-size: 15px; } .uprow span { color: var(--muted); font-size: 13px; }
+.uprow b { display: block; font-size: 15px; } .uprow span { color: var(--muted); font-size: 15px; }
 .uprow .soon { color: var(--good); }
 .trip { position: fixed; inset: 0; z-index: 48; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .trip[hidden] { display: none !important; }
@@ -340,7 +342,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .twin.editing { border-color: var(--accent); }
 .twin .tw { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--fg); font: inherit; padding: 0; cursor: pointer; }
 .twin .tw small { color: var(--accent); margin-left: 6px; }
-.tripadd label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; flex: 1 1 90px; min-width: 0; }
+.tripadd label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); font-weight: 600; flex: 1 1 90px; min-width: 0; }
 .tripadd input { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
 #tripAdd { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px 14px; }
 #tripAdd > label { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 400 17px var(--font-body); color: var(--fg); }
@@ -348,23 +350,23 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 #tripAdd > label .tpick { flex: none; gap: 6px; }
 #tripAdd > label .tpick select { flex: none; min-width: 58px; font-size: 17px; padding: 8px 10px; text-align: center; }
 #tripAdd > .btn { margin-top: 14px; width: 100%; justify-content: center; }
-.twin .tw .twd { display: block; font-weight: 600; } .twpast { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; font-size: 13px; color: var(--muted); } .twpast button { background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; min-height: 44px; padding: 0; cursor: pointer; }
+.twin .tw .twd { display: block; font-weight: 600; } .twpast { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; font-size: 15px; color: var(--muted); } .twpast button { background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; min-height: 44px; padding: 0; cursor: pointer; }
 .twin .tw .twt { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .twin { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
 .twin .x { background: none; border: 0; color: var(--bad); font-size: 15px; cursor: pointer; padding: 4px 6px; }
 .tday { display: flex; flex-direction: column; gap: 8px; }
 .tday h3 { margin: 6px 0 0; font-size: 18px; }
-.tday h3 small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+.tday h3 small { display: block; color: var(--muted); font-weight: 400; font-size: 15px; }
 .tstop { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .tstop .tt.clash { color: var(--danger, #ff453a); }
 .tstop .acts.acts2 .btn[data-skip], .tstop .acts [data-skip] { display: none; } /* v153 (Jamie: "can't I just slide left to remove?"): no Skip button; swipe left or More… > Remove from Plan */
-.tstop .clashl { color: var(--danger, #ff453a); font-size: 13px; } #tripOut .wxnote { margin-top: 28px; } /* v148 (Jamie): a little space before the weather note at the bottom, like the gap between Apple settings groups */
-.pinreset { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+.tstop .clashl { color: var(--danger, #ff453a); font-size: 15px; } #tripOut .wxnote { margin-top: 28px; } /* v148 (Jamie): a little space before the weather note at the bottom, like the gap between Apple settings groups */
+.pinreset { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--muted); margin: 4px 0 8px; }
 .pinreset button { background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; padding: 10px 0; cursor: pointer; }
 .tstop .tt { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tstop .tt small { font-weight: 400; color: var(--muted); }
 .tstop .tn { font-size: 17px; }
-.tstop .tl { color: var(--muted); font-size: 13px; }
+.tstop .tl { color: var(--muted); font-size: 15px; }
 .tstop .tip { font-size: 15px; color: var(--fg); opacity: .85; }
 .tstop .thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tstop .alsothumbs img { opacity: .55; width: 48px; height: 48px; }
@@ -405,27 +407,27 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .daybar:empty { display: none; }
 .daybar button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 64px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 600 15px var(--font-body); cursor: pointer; }
 .daybar.dropbar { position: fixed; top: 0; left: 0; right: 0; z-index: 95; flex-wrap: wrap; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; background: rgba(0,0,0,.9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid var(--line); }
-.daybar.dropbar::before { content: "Hold over a day to move it there"; flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.daybar.dropbar::before { content: "Hold over a day to move it there"; flex-basis: 100%; font-size: 15px; color: var(--muted); }
 /* Over the day buttons the lifted stop shrinks to its photo, below the finger, so the days stay readable (like iPhone drag previews) */
 .dragghost.mini { width: 60px !important; transform: none; transition: width .15s; }
 .dragghost.mini .tstop { display: block !important; padding: 4px !important; }
 .dragghost.mini .tstop > :not(.thumbs) { display: none !important; }
 .dragghost.mini .thumbs img { width: 50px !important; height: 50px !important; }
 .daybar button { transition: transform .15s; } .daybar button.hover { transform: scale(1.1); border-color: var(--accent); }
-.daybar button small { font-weight: 400; font-size: 13px; color: var(--muted); }
+.daybar button small { font-weight: 400; font-size: 15px; color: var(--muted); }
 .daybar button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .daybar button[aria-selected="true"] small { color: rgba(255,255,255,.85); }
 .tday[hidden] { display: none !important; }
 .tday .lcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 2px 0 8px; }
-.lcard .lclbl { display: flex; align-items: center; gap: 6px; font: 600 13px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 10px; } .lcard .lclbl svg { width: 16px; height: 16px; flex: none; }
+.lcard .lclbl { display: flex; align-items: center; gap: 6px; font: 600 15px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 10px; } .lcard .lclbl svg { width: 16px; height: 16px; flex: none; }
 .lcard .lccols { display: grid; grid-template-columns: 1fr 1fr; } .lcard .lccol { min-width: 0; padding-right: 12px; } .lcard .lccol + .lccol { padding: 0 0 0 12px; border-left: .5px solid #3a3a3c; }
 .lcard .lcbig { display: flex; align-items: center; gap: 6px; font: 600 20px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; } .lcard .lcbig svg { width: 24px; height: 24px; flex: none; }
-.lcard .lcsub { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
-.lcard .lcr { display: flex; flex-direction: column; font-size: 15px; padding: 3px 0; white-space: nowrap; } .lcard .lcr span:first-child { color: var(--muted); font-size: 13px; } .lcard .lcr span:last-child { font-variant-numeric: tabular-nums; }
+.lcard .lcsub { font-size: 15px; color: var(--muted); margin: 2px 0 8px; }
+.lcard .lcr { display: flex; flex-direction: column; font-size: 15px; padding: 3px 0; white-space: nowrap; } .lcard .lcr span:first-child { color: var(--muted); font-size: 15px; } .lcard .lcr span:last-child { font-variant-numeric: tabular-nums; }
 .lcard .lcsky { font-size: 15px; margin-top: 6px; }
-.lcard .lcmoon { display: flex; align-items: center; gap: 10px; border-top: .5px solid #3a3a3c; margin-top: 12px; padding-top: 12px; font-size: 15px; } .lcard .lcme { font-size: 24px; line-height: 1; } .lcard .lcmt { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.lcard .lcmoon { display: flex; align-items: center; gap: 10px; border-top: .5px solid #3a3a3c; margin-top: 12px; padding-top: 12px; font-size: 15px; } .lcard .lcme { font-size: 24px; line-height: 1; } .lcard .lcmt { color: var(--muted); font-size: 15px; margin-top: 2px; }
 .tstop .tt { font-size: 17px; }
-.tstop .tt small { font-size: 13px; }
+.tstop .tt small { font-size: 15px; }
 .tstop:not(.open) .tn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tstop.open .tn, .tstop.open .more { padding-right: 40px; }
 .tedit { position: absolute; top: 0; right: 44px; height: 48px; padding: 0 6px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 17px; cursor: pointer; }
@@ -436,7 +438,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop:not(.open) > .tt { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; min-width: 0; }
 .tstop:not(.open) > .tt small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tstop .moonl { color: var(--fg); }
-.tstop .wxl { color: var(--fg); display: flex; flex-direction: column; gap: 2px; } .tstop .wxl small { color: var(--muted); font-size: 13px; }
+.tstop .wxl { color: var(--fg); display: flex; flex-direction: column; gap: 2px; } .tstop .wxl small { color: var(--muted); font-size: 15px; }
 .tstop:not(.open) > .wxl { display: none; }
 .tday h3 small.wxday { display: block; margin-top: 2px; }
 .tday .daymap { display: block; font-size: 15px; color: var(--muted); margin: -2px 0 8px; text-decoration: none; } .tday a.daymap, .tday .daymap a { color: var(--accent, #0a84ff); text-decoration: none; } .tday .daymap a { display: inline-block; padding: 6px 0; }
@@ -462,7 +464,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .getbar .gx { background: none; border: 0; color: var(--muted); font-size: 18px; padding: 4px 6px; cursor: pointer; }
 .getbar img { width: 40px; height: 40px; border-radius: 9px; flex: none; }
 .getbar span { flex: 1; min-width: 0; font-size: 15px; color: var(--fg); font-weight: 600; }
-.getbar small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+.getbar small { display: block; color: var(--muted); font-weight: 400; font-size: 15px; }
 .getbar .btn { border-radius: 999px; padding: 6px 18px; font-weight: 700; }
 .getsteps { text-align: left; padding: 6px 18px 14px 40px; font-size: 17px; color: var(--fg); }
 .getsteps li { margin: 10px 0; } .getsteps .ico { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; color: var(--accent); }
@@ -479,7 +481,7 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop:not(.open) > .also, .tstop:not(.open) > .tip, .tstop:not(.open) > .tcam, .tstop:not(.open) > .tl, .tstop:not(.open) > .acts, .tstop:not(.open) > .retime { display: none; }
 .lnico { width: 1.05em; height: 1.05em; vertical-align: -0.17em; margin-right: 4px; flex: none; }
 .infoi { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: 3px; color: #c9a227; flex: none; }
-.tstop .more { color: var(--muted); font-size: 13px; grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tstop .more { color: var(--muted); font-size: 15px; grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tstop.open .more { display: none; }
 .tstop.open .tt { cursor: pointer; }
 .tslot.dragging { display: none; }
@@ -502,10 +504,11 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .tstop .retime .tripadd label select#rtDay { width: 100%; }
 .tstop .retime .tripadd .btn { flex: 1 1 0; }
 .tripadd select { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 4px; min-width: 0; }
-.ttravel { color: var(--muted); font-size: 13px; padding-left: 12px; }
+.ttravel { color: var(--muted); font-size: 15px; padding-left: 12px; }
 .ttravel a { color: var(--accent); text-decoration: none; font-weight: 600; }
-.legrow { padding: 4px 0 4px 12px; } .legcap { font-size: 13px; color: var(--muted); padding: 2px 0 2px 2px; }
+.legrow { padding: 4px 0 4px 12px; } .legcap { font-size: 15px; color: var(--muted); padding: 2px 0 2px 2px; }
 .legms { display: flex; align-items: center; gap: 6px; }
+/* travel times under the 4 mode icons stay 13pt, like Apple Maps route options (5 hr / 1 hr 40 must fit 4 across on iPhone SE) */
 .legm { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 48px; padding: 4px 2px; border-radius: 10px; border: 0; background: rgba(118,118,128,.2); color: var(--muted); font: 13px/1.2 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
 .legm svg { flex: none; } .legm.on { background: rgba(10,132,255,.22); color: var(--accent); font-weight: 600; }
 .ttravel .legmaps { margin-left: auto; display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px 0 6px; font-weight: 400; font-size: 15px; white-space: nowrap; }
@@ -517,15 +520,15 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .refgo { padding: 14px 16px 16px; } .refgo .btn { width: 100%; padding: 13px; font-size: 17px; }
 .refprev { padding: 12px 16px; text-align: center; } .refprev img { max-width: 100%; max-height: 38vh; border-radius: 10px; }
 .tempty.sm { padding: 28px 20px 20px; }
-.offline { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 12px; margin-bottom: 10px; background: var(--panel); border-radius: 10px; }
+.offline { text-align: center; color: var(--muted); font-size: 15px; padding: 6px 12px; margin-bottom: 10px; background: var(--panel); border-radius: 10px; }
 .offline[hidden] { display: none; }
 .freesec:not([hidden]) ~ #tripOut .tempty { display: none; }
 #tripAddBtn { width: 100%; }
 .tmiss { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
 .tmiss img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; background: var(--panel-2); }
-.tmiss div { flex: 1; min-width: 0; font-size: 15px; } .tmiss small { display: block; color: var(--muted); font-size: 13px; } /* v131: secondary text at Apple's footnote size (13pt) */
+.tmiss div { flex: 1; min-width: 0; font-size: 15px; } .tmiss small { display: block; color: var(--muted); font-size: 15px; } /* v131: secondary text at Apple's footnote size (13pt) */
 .tripbtn { width: 100%; margin-bottom: 14px; padding: 12px 14px; font-size: 17px; font-weight: 600; text-align: left; display: flex; justify-content: space-between; align-items: center; }
-.tripbtn small { color: var(--muted); font-weight: 400; font-size: 13px; }
+.tripbtn small { color: var(--muted); font-weight: 400; font-size: 15px; }
 .gridbar { position: sticky; top: var(--hdrH, 0px); z-index: 25; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; margin-bottom: 8px; background: var(--bg); }
 .gridbar .gcount { color: var(--muted); font-size: 15px; }
 .gbr { display: flex; gap: 8px; }
@@ -550,20 +553,20 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .pgroup h5 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--fg); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .pghead { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 6px 0; margin: 0; color: var(--fg); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
 .pghead h5 { flex: 1; }
-.pghead .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pghead .n { font-family: var(--font-mono); font-size: 15px; color: var(--muted); white-space: nowrap; }
 .pghead .pchev { color: var(--accent); font-size: 20px; line-height: 1; transform: rotate(90deg); transition: transform .2s; width: 14px; text-align: center; }
 .pgroup.folded .pchev { transform: none; }
-.pgroup h5 .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+.pgroup h5 .n { font-family: var(--font-mono); font-size: 15px; color: var(--muted); font-weight: 400; }
 .pcity { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 500 17px var(--font-body); cursor: pointer; }
 .pcity:hover { border-color: var(--muted); }
-.pcity .n { font-family: var(--font-mono); font-size: 13px; color: var(--muted); flex: none; }
-.pcity small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.pcity .n { font-family: var(--font-mono); font-size: 15px; color: var(--muted); flex: none; }
+.pcity small { display: block; color: var(--muted); font-size: 15px; font-weight: 400; }
 .pcity.uns { border-style: dashed; }
 .pcity.uns .n { color: var(--accent); }
 .pacts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .pacts .btn { text-align: left; padding: 10px 12px; font-size: 15px; }
 .pacts .btn small, .csug small { color: inherit; opacity: .75; margin-left: 6px; font-weight: 400; }
-.pacts h6 { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-weight: 500; }
+.pacts h6 { margin: 4px 0 0; font-size: 15px; color: var(--muted); font-weight: 500; }
 .csug { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; }
 .csug[hidden] { display: none !important; }
 .csug button { text-align: left; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
@@ -571,8 +574,8 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .pnew input { flex: 1 1 120px; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
 .tools .row2 { flex: 1 1 260px; min-width: 0; }
-.group h3 .edit { margin-left: auto; font: 500 13px var(--font-body); }
-.group h3 .prio { margin-left: auto; font: 600 12px var(--font-body); border-radius: 999px; padding: 4px 10px; border: 0; cursor: pointer; background: var(--panel-2); color: var(--muted); }
+.group h3 .edit { margin-left: auto; font: 500 15px var(--font-body); }
+.group h3 .prio { margin-left: auto; font: 600 15px var(--font-body); border-radius: 999px; padding: 4px 10px; border: 0; cursor: pointer; background: var(--panel-2); color: var(--muted); }
 .group h3 .prio + .edit { margin-left: 0; }
 .group h3 .pstar { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; padding: 4px 8px; cursor: pointer; flex-shrink: 0; }
 .group h3 .pstar.on { color: #ffd60a; }
@@ -602,22 +605,22 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 #sheet .fldlab input, #sheet .sugsearch input { background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 11px 12px; font-size: 17px; color: var(--fg); }
 #sheet .fldlab input:focus, #sheet .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #sheet .fldlab input::placeholder, #sheet .sugsearch input::placeholder { color: #8e8e93; }
-.fldlab { display: flex; flex-direction: column; gap: 4px; } .fldlab > span { font-size: 13px; color: var(--muted); text-align: left; padding-left: 2px; }
+.fldlab { display: flex; flex-direction: column; align-items: stretch; gap: 4px; } .fldlab > span { font-size: 15px; color: var(--muted); text-align: left; padding-left: 2px; }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .donebar .btn { min-width: 120px; }
-.saved { font-size: 13px; color: var(--muted); }
+.saved { font-size: 15px; color: var(--muted); }
 .saved.on { color: var(--good); }
 .seg.nudge { box-shadow: 0 0 0 2px var(--accent); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .whenbox { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.whenbox label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.whenbox label { font-size: 15px; color: var(--muted); font-weight: 600; }
 .whensug { background: var(--panel-2); border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
 .whensug .row2 { gap: 6px; }
-.sugg .wtip { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.sugg .wtip { font-size: 15px; color: var(--muted); line-height: 1.4; }
 .suntbl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 15px; margin-top: 8px; }
 .suntbl dt { color: var(--muted); }
-.suntbl dd { margin: 0; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
-.suntbl .hd { grid-column: 1 / -1; font-weight: 600; color: var(--fg); margin-top: 6px; font-family: var(--font-body); font-size: 13px; }
+.suntbl dd { margin: 0; font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.suntbl .hd { grid-column: 1 / -1; font-weight: 600; color: var(--fg); margin-top: 6px; font-family: var(--font-body); font-size: 15px; }
 .sunrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sunrow input[type="date"] { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 6px 10px; color-scheme: dark; }
 /* Notes boxes grow to fit their text (like Notes), so there is never a small box to scroll inside */
@@ -632,37 +635,37 @@ select.sm { font: 15px var(--font-body); background: var(--field); color: var(--
 .suggest { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .suggest .name { font: 600 15px var(--font-display); }
 .placename { font: 600 17px var(--font-display); margin-bottom: 2px; }
-.pill { display: inline-block; font: 600 12px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; }
+.pill { display: inline-block; font: 600 15px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; }
 .pill.high { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); } .pill.medium { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); } .pill.low { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
 .card .tags { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - 56px); }
-.tag { font: 600 12px var(--font-body); letter-spacing: 0.04em; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 3px 8px; }
+.tag { font: 600 13px var(--font-body); letter-spacing: 0.02em; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 3px 8px; white-space: nowrap; } /* badges on top of a photo stay small so they never cover it (Apple Photos badges) */
 .tag.noloc { color: #ffb340; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-.lb .bar label { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; flex: 1 1 100%; min-width: 0; }
+.lb .bar label { color: var(--muted); font-size: 15px; display: flex; gap: 8px; align-items: center; flex: 1 1 100%; min-width: 0; }
 .lb .bar label input { flex: 1; }
 .lb .bar select { font: 15px var(--font-body); background: var(--field); color: var(--fg); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 8px; }
 .lb .confirm { display: inline-flex; gap: 6px; align-items: center; color: var(--bad); font-size: 15px; }
-.lb .info { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.lb .info { font-family: var(--font-mono); font-size: 15px; color: var(--muted); }
 
 .alertbg { position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .alertbg[hidden] { display: none; }
 .alertin { width: 270px; max-width: 100%; background: #2c2c2e; border-radius: 14px; text-align: center; overflow: hidden; }
 .alertin b { display: block; padding: 18px 16px 2px; font-size: 17px; font-weight: 600; color: var(--fg); }
-.alertin p { margin: 0; padding: 4px 16px 18px; font-size: 13px; color: var(--fg); }
+.alertin p { margin: 0; padding: 4px 16px 18px; font-size: 15px; color: var(--fg); }
 .alertin button:focus { outline: none; }
 .alertin button { width: 100%; border: 0; border-top: 1px solid #48484a; background: none; color: var(--accent); font: 600 17px var(--font-body); padding: 12px; cursor: pointer; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); padding: 10px 14px; border-radius: 10px; z-index: 60; font-size: 15px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); }
-.seth { margin: 22px 16px 6px; font-size: 13px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.seth { margin: 22px 16px 6px; font-size: 15px; font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
 .setgrp { background: var(--panel); border-radius: 12px; overflow: hidden; }
 .setrow { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 12px 16px; font: 17px var(--font-body); color: var(--fg); background: none; border: 0; border-radius: 0; box-sizing: border-box; }
 .setrow + .setrow { border-top: 1px solid var(--line); }
 button.setrow { cursor: pointer; } button.setrow:active { background: var(--panel-2); }
-.setrow small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.setrow small { display: block; font-size: 15px; color: var(--muted); margin-top: 2px; }
 .setrow .chev { color: var(--muted); font-size: 20px; }
 .setrow.switchrow { justify-content: space-between; }
 .setgrp .aibox { margin: 0; padding: 12px 16px; border-top: 0; font-size: 15px; }
 .setgrp .aibox .btn { align-self: flex-start; }
-.setfoot { margin: 6px 16px 0; font-size: 13px; color: var(--muted); }
+.setfoot { margin: 6px 16px 0; font-size: 15px; color: var(--muted); }
 /* Like iPhone Settings: actions are blue words with no arrow; values sit grey on the right */
 .setrow.setact { color: var(--accent); justify-content: flex-start; min-height: 44px; } a.setrow { text-decoration: none; }
 .setrow .setval { color: var(--muted); }
@@ -705,7 +708,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .frgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .frcell { padding: 0; border: 0; background: var(--panel-2); aspect-ratio: 1; overflow: hidden; cursor: pointer; display: block; }
 .frcell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.frfoot { padding: 12px 16px 24px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.frfoot { padding: 12px 16px 24px; color: var(--muted); font-size: 15px; line-height: 1.35; }
 .frload { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .frview { background: #000; display: flex; justify-content: center; } .frview img { width: 100%; max-height: 62vh; object-fit: contain; display: block; }
 .frcred, .lbcredit { padding: 10px 16px; font-size: 13px; } .lbcredit { padding: 2px 0 6px; }
@@ -727,12 +730,12 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
 .pghead { min-height: 44px; }
 .tstop.open > .seerow, .tstop:not(.open) > .tacts3, .tstop:not(.open) > .tinfo { display: none; }
 .tacts3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
-.tacts3 .tbtn { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; min-height: 56px; padding: 8px 4px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--accent); font: 500 13px var(--font-body); text-decoration: none; cursor: pointer; line-height: 1.1; } .tacts3 .tbtn svg { width: 22px; height: 22px; }
+.tacts3 .tbtn { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; min-height: 56px; padding: 8px 4px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--accent); font: 500 15px var(--font-body); text-decoration: none; cursor: pointer; line-height: 1.1; } .tacts3 .tbtn svg { width: 22px; height: 22px; }
 .tacts3 .tbtn:active { background: #3a3a3c; } .lbacts { margin-top: 12px; }
 .tinfo { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tinfo .tip { margin: 0; }
 .tstop .acts.acts2 { gap: 20px; justify-content: flex-start; } .tstop .acts.acts2 .btn { background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 400; font-size: 15px; }
-.findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 22px; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 20px; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anrech { display: flex; align-items: baseline; justify-content: space-between; margin-top: 22px; } .anrech .seth { margin: 0 16px; } .anrech .navlink { margin-right: 8px; } .setrow.anrecrow { gap: 12px; justify-content: flex-start; color: var(--fg); text-align: left; min-height: 60px; } .anrecrow img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; } .anrecrow > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .anrecrow .anrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } .anrecrow small { color: var(--muted); font-size: 13px; } .anrecrow .chev { color: var(--muted); } .ansave { margin-top: 4px; } .anfoot { margin-bottom: 18px; } .another { display: block; margin: 6px auto 0; min-height: 44px; font-size: 17px; } .ansaved { margin-bottom: 14px; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 13px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 22px; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 20px; } .antips .setrow span { font-size: 15px; line-height: 20px; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 22px; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 20px; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anrech { display: flex; align-items: baseline; justify-content: space-between; margin-top: 22px; } .anrech .seth { margin: 0 16px; } .anrech .navlink { margin-right: 8px; } .setrow.anrecrow { gap: 12px; justify-content: flex-start; color: var(--fg); text-align: left; min-height: 60px; } .anrecrow img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; } .anrecrow > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .anrecrow .anrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } .anrecrow small { color: var(--muted); font-size: 15px; } .anrecrow .chev { color: var(--muted); } .ansave { margin-top: 4px; } .anfoot { margin-bottom: 18px; } .another { display: block; margin: 6px auto 0; min-height: 44px; font-size: 17px; } .ansaved { margin-bottom: 14px; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 15px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 22px; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 20px; } .antips .setrow span { font-size: 15px; line-height: 20px; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 </style>
 
 <div class="wrap">
@@ -793,7 +796,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">170</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">171</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -1655,7 +1658,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   function nameSheet(ids, after) {
     const g = $("sheetGroup"), n = ids.length, first = state.photos.find((p) => p.id === ids[0]) || {};
     const same = ids.every((id) => ((state.photos.find((p) => p.id === id) || {}).spot || "") === (first.spot || ""));
-    g.innerHTML = `<div class="sheettitle">Name ${n === 1 ? "this photo's spot" : `the spot for these ${n} photos`}</div><form class="sheetform" id="nameAllForm"><input type="text" data-spots id="nameAllIn" placeholder="Name this spot" aria-label="Spot name" enterkeyhint="done" autocomplete="off" value="${esc(same ? first.spot || "" : "")}"></form><button type="button" class="sheetbtn" id="nameAllSave">Save Name</button>`;
+    g.innerHTML = `<div class="sheettitle ft">Name ${n === 1 ? "this photo's spot" : `the spot for these ${n} photos`}</div><form class="sheetform" id="nameAllForm"><input type="text" data-spots id="nameAllIn" placeholder="Name this spot" aria-label="Spot name" enterkeyhint="done" autocomplete="off" value="${esc(same ? first.spot || "" : "")}"></form><button type="button" class="sheetbtn" id="nameAllSave">Save Name</button>`;
     const save = async () => { const v = $("nameAllIn").value.trim(); if (!v) { $("nameAllIn").focus(); return; } closeSheet(); for (const id of ids) { const p = state.photos.find((x) => x.id === id); if (p) await setSpot(p, v); } toast(n === 1 ? `Named “${v}”.` : `Named ${n} photos “${v}”.`); if (after) after(); };
     $("nameAllForm").onsubmit = (e) => { e.preventDefault(); save(); }; $("nameAllSave").onclick = save;
     const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); sheetOpenedAt = 0;
@@ -1723,7 +1726,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
       const fold = !q && folded.has(k);
       return `<div class="pgroup${fold ? " folded" : ""}"><button type="button" class="pghead" data-k="${esc(k)}" aria-expanded="${!fold}"><h5>${esc(k)}</h5><span class="n">${cs.length} ${cs.length === 1 ? "city" : "cities"} · ${n} photo${n === 1 ? "" : "s"}</span><span class="pchev" aria-hidden="true">›</span></button>${fold ? "" : cs.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<div class="swrow" data-id="${esc(c.id)}"><div class="swacts"><button type="button" class="sw-edit" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="sw-del" aria-label="Delete ${esc(c.name)}">Delete</button></div><button type="button" class="pcity" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${(() => { const ps = cityPhotos(c.id), k = ps.filter((p) => p.shot).length; return k ? `${k} of ${ps.length} shot` : ps.length ? `${ps.length} photo${ps.length === 1 ? "" : "s"}` : "No spots yet"; })()} ›</span></button></div>`).join("")}</div>`; }).join("");
-    if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p><button type="button" class="btn primary" id="emptyFind">Find Photo Spots</button></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact rowbtn" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
+    if (!state.cities.length && !q) h += `<div class="tempty sm"><b>No Cities Yet</b><p>Find the best photo spots in any city, or add a city for your own photos.</p></div>${window.SHOT_LOCAL && $("shOpen") ? `<button type="button" class="btn hact rowbtn" id="emptyShared"><span>Open a Shared City…<small>Someone sent you a link? Add it here</small></span><span class="chev">›</span></button>` : ""}`;
     let sug = [];
     const haveIt = state.cities.some((c) => normName(c.name) === normName(typed.split(",")[0])) || !!aliasOf(typed.split(",")[0], typed.split(",").slice(1).join(" "));
     if (typed) sug = suggestCities(typed).filter((w) => !state.cities.some((c) => sameCity(c, w)));
@@ -1758,7 +1761,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (pre && canFind() && ((spotSugs[pre.id] || {}).status === "looking" || (window.shotServer && jobGet(pre)))) { openSuggest(pre); return; }
     if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
     // Jamie (30 Nov): in order: subject, city (see it's right), then the Find spots button under the city. Nothing starts on its own.
-    openSheetHtml(`<div class="sheettitle">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
+    openSheetHtml(`<div class="sheettitle ft">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
     const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("sheet").classList.remove("typing"); $("fsGo").disabled = false; $("fsIn").blur(); };
@@ -1780,7 +1783,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   function openAddCity() {
     // v98 (Jamie): same City box as Find photo spots; tapping a city fills the box, then the Add city button under it. Nothing is added on its own.
-    openSheetHtml(`<div class="sheettitle">Add a city<br><small>A page for your own photos and spots.</small></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="tintbtn" id="acGo" type="button" disabled>Add city</button></div>`);
+    openSheetHtml(`<div class="sheettitle ft">Add a city<br><small>A page for your own photos and spots.</small></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="tintbtn" id="acGo" type="button" disabled>Add city</button></div>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
     const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
@@ -1974,7 +1977,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nRef = ps.filter((p) => hasPhoto(p) && p.ref).length, nPl = placeGroups(ps).length;
     const shotPlan = c.trip && (c.trip.windows || []).length;
-    openSheetHtml(`<div class="sheettitle">Share ${esc(c.name)}<br>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and Shot plan" : ""}.</div>
+    openSheetHtml(`<div class="sheettitle ft">Share ${esc(c.name)}<br><small>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and Shot plan" : ""}.</small></div>
       <label class="shrow fldlab"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
       <button type="button" class="sheetbtn" id="shLink">Share Link…<small>Opens straight away in their Shotinerary</small></button>
       ${nPh - nRef > 0 ? `<button type="button" class="sheetbtn" id="shPh">Share with Photos…<small>Sends a file. They save it, then open it in the app${nRef ? `. ${nRef} reference photo${nRef === 1 ? "" : "s"} stay${nRef === 1 ? "s" : ""} private` : ""}</small></button>` : ""}`);
@@ -2226,7 +2229,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     // Jamie (30 Nov, approved): the results are a full screen with Cancel at the top left, like Apple's own pickers
     $("sheet").classList.toggle("full", !(s.status === "start" || s.status === "error" || (s.status === "looking" && !s.list.length)));
     if (s.status === "start") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
         <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
@@ -2234,25 +2237,25 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       $("sugGo").onclick = go; $("sugWant").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; return;
     }
     if (s.status === "looking" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="sugwait">Finding ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b>${window.shotServer ? "" : "<br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="sugwait">Finding ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b>${window.shotServer ? "" : "<br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div><button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
       $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
     }
     // v116 (Jamie hit the daily limit): Try Again can't work then, so just OK, plus your last results for this city if there are any
     if (s.status === "error" && (s.errCode === "daily_limit" || s.errCode === "monthly_cap")) {
       const last = sugLoad(c, s.want || "") || sugLoad(c, "");
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No More Searches for Now</b><p>${esc(s.errCode === "daily_limit" ? s.limitMsg || s.error : "Searching is paused until next month.")}</p>${last ? `<button type="button" class="btn primary" id="sugLastRes">See Your Last Results</button>` : ""}<button type="button" class="${last ? "linkbtn sugok" : "btn primary"}" id="sugOk">OK</button></div>`;
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No More Searches for Now</b><p>${esc(s.errCode === "daily_limit" ? s.limitMsg || s.error : "Searching is paused until next month.")}</p>${last ? `<button type="button" class="btn primary" id="sugLastRes">See Your Last Results</button>` : ""}<button type="button" class="${last ? "linkbtn sugok" : "btn primary"}" id="sugOk">OK</button></div>`;
       $("sugOk").onclick = closeSheet;
       if (last) $("sugLastRes").onclick = () => { s.list = last.list; s.want = last.want || ""; s.status = "done"; s.error = ""; s.errCode = ""; s.savedAt = last.at; s.searches = last.searches || 0; s.picked = new Set(); renderSugSheet(c); };
       return;
     }
     if (s.status === "error") {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>Couldn't Find Spots</b><p>${esc(s.error)}</p><button type="button" class="btn primary" id="sugAgain">Try Again</button></div>`;
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>Couldn't Find Spots</b><p>${esc(s.error)}</p><button type="button" class="btn primary" id="sugAgain">Try Again</button></div>`;
       if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust3">Just add ${esc(c.name)} without spots</button>`); $("sugJust3").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       $("sugAgain").onclick = () => runSpots(c); return;
     }
     // v108: nothing came back: an empty screen like Apple's, with one way forward
     if (s.status === "done" && !s.list.length) {
-      g.innerHTML = `<div class="sheettitle">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No Spots Found</b><p>${s.want ? `Nothing came back for “${esc(s.want)}”. Try another subject, or leave it empty for the best spots.` : "Nothing came back this time. Try again, or search for a subject."}</p><button type="button" class="btn primary" id="sugOther">${s.want ? "Try Another Subject" : "Try Again"}</button></div>`;
+      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="tempty sm"><b>No Spots Found</b><p>${s.want ? `Nothing came back for “${esc(s.want)}”. Try another subject, or leave it empty for the best spots.` : "Nothing came back this time. Try again, or search for a subject."}</p><button type="button" class="btn primary" id="sugOther">${s.want ? "Try Another Subject" : "Try Again"}</button></div>`;
       if (c.pending) { g.insertAdjacentHTML("beforeend", `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>`); $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } }; }
       $("sugOther").onclick = () => { s.status = "start"; s.want = ""; renderSugSheet(c); }; return;
     }
@@ -2466,7 +2469,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   function renderMeta() {
     const n = state.photos.length, c = state.cities.length;
-    $("meta").textContent = state.photosLoaded ? `${c} ${c === 1 ? "city" : "cities"} · ${n} ${n === 1 ? "photo" : "photos"}` : "";
+    $("meta").textContent = state.photosLoaded && c ? `${c} ${c === 1 ? "city" : "cities"} · ${n} ${n === 1 ? "photo" : "photos"}` : "";
   }
   function render() { renderCities(); renderDrop(); renderGallery(); renderSpotList(); renderMeta(); if (!$("lb").hidden) refreshLightbox(); if (tripCity) renderTrip(); }
 
@@ -4247,7 +4250,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       h += `<div class="tday" data-date="${date}"><h3>${esc(tripDay(date))}${lightCard ? "" : `${sunLine ? `<small>${esc(sunLine)}</small>` : ""}${wxDay ? `<small class="wxday">${esc(wxDay)}</small>` : ""}`}</h3>${lightCard}${dayMap}`;
       for (const part of parts) {
         if (part.extra) { const it = { type: part.extra.kind, fx: part.extra, start: part.extra.t, end: part.extra.end, tr: null }; h += slot(it, stopHtml(it).replace("· your plan", "· your plan (outside your free times)").replace("· arrive · shot", "· outside your free times · arrive · shot").replace("· your time", "· your time (outside your free times)")); continue; }
-        h += `<div class="tl tfree" data-a="${part.w.a}" style="color:var(--muted);font-size:13px">Free ${T(part.w.a)} – ${T(part.w.b)}</div>`; prevName = null;
+        h += `<div class="tl tfree" data-a="${part.w.a}" style="color:var(--muted);font-size:15px">Free ${T(part.w.a)} – ${T(part.w.b)}</div>`; prevName = null;
         { let pe = null; for (const it of part.items) { const need = pe === null ? null : pe + ((it.tr && it.tr.min) || 0) * MIN; it.clash = need !== null && it.start < need - 60e3 ? Math.round((need - it.start) / MIN) : 0; it.clashAt = need; pe = Math.max(pe || 0, it.end); } }
         h += part.items.length ? part.items.map((it) => slot(it, stopHtml(it))).join("") : `<div class="note">Nothing planned in this time.</div>`;
       }
@@ -4495,7 +4498,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     // Jamie's private owner link (no limits on this device). Only Jamie has it; nothing about it shows for anyone else.
     const ownerLink = (s) => window.shotSetOwner && window.shotSetOwner(s) ? (toast("Done. This device can search without the daily limit."), true) : false;
     { let ot = null; try { ot = sessionStorage.getItem("shot.ownerToast"); } catch {} if (ot) setTimeout(() => { try { if (!sessionStorage.getItem("shot.ownerToast")) return; sessionStorage.removeItem("shot.ownerToast"); } catch {} toast("Done. This device can search without the daily limit."); }, 1500); }
-    const pasteLink = () => { openSheetHtml(`<div class="sheettitle">Paste the link they sent you</div><label class="shrow"><input type="text" id="plIn" placeholder="https://…#share=…" autocomplete="off" autocapitalize="off" autocorrect="off"></label><button type="button" class="sheetbtn" id="plGo"><b>Open</b></button>`);
+    const pasteLink = () => { openSheetHtml(`<div class="sheettitle ft">Paste the link they sent you</div><label class="shrow"><input type="text" id="plIn" placeholder="https://…#share=…" autocomplete="off" autocapitalize="off" autocorrect="off"></label><button type="button" class="sheetbtn" id="plGo"><b>Open</b></button>`);
       $("plGo").onclick = async () => { const s = $("plIn").value; if (ownerLink(s)) { closeSheet(); return; } const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else toast("That isn't a Shotinerary share link."); }; };
     // Opened from a shared link: offer to add it once the app has loaded
     // (kept for this tab too, since the very first visit reloads once while the app installs itself)
