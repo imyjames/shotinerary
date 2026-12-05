@@ -211,7 +211,9 @@ async function runStep(id: string) {
     beating = beating.then(() => save({ partial: spots })).then(() => {}, () => {});
   };
   // Only this step writes: if a newer step has taken over, this one's saves are ignored.
-  const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1);
+  // v178: and only while it's running, so a search the person stopped is never turned into a finished (shared) list.
+  const save = (patch: Record<string, unknown>) => db.from("searches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("steps", row.steps + 1).eq("status", "running");
+  let halted = false;  // the person tapped Stop: end this step now and spend no more on it
   // A short diary of the last few steps (one line each), for diagnosing.
   const n = row.steps + 1;
   const diary = (text: string) => (row.note || "").split("\n").filter((l: string) => l && !l.startsWith(`step ${n} `) && !l.startsWith(`step ${n}:`)).concat(text).slice(-8).join("\n");
@@ -221,6 +223,7 @@ async function runStep(id: string) {
   const startNote = `start ${n}: worker ${Math.round((t0 - BOOT) / 1000)} s old, ${Math.round(budget / 1000)} s to work`;
   row.note = diary(startNote);
   const beat = setInterval(() => {
+    db.from("searches").select("status").eq("id", id).single().then(({ data }) => { if (data && data.status !== "running" && !halted) { halted = true; console.log("stopped by the person", id); ctl.abort(); } }, () => {});
     const w = carryPoint(prior, done, live);
     const note = diary(`step ${n}: ${Date.now() - t0} ms, ${events} events, ${done.length} blocks done, last ${live.length ? live[live.length - 1]?.type + "/" + (live[live.length - 1]?.name || "") : "-"}`);
     beating = beating.then(() => save(w ? { note, blocks: prior.concat(w, [{ type: "_continue" }]), container } : { note })).then(() => {}, () => {});
@@ -298,6 +301,8 @@ async function runStep(id: string) {
   const calls = done.filter((b) => b.type === "server_tool_use" && b.name === "web_search").length;
   const searches = row.searches + Math.max(counted, calls);
   const cost = Number(row.cost) + costOf(usage);
+  // Stopped: record what this step cost (for the monthly spend cap) and do nothing more
+  if (halted) { const { data: q0 } = await db.from("searches").select("quick").eq("id", id).single(); await db.from("searches").update({ searches, cost: cost + Number(q0?.quick?.cost || 0), updated_at: new Date().toISOString() }).eq("id", id); return; }
 
   if (cut || stop === "pause_turn") {
     // Carry on in a fresh step from the last clean point.
@@ -460,6 +465,13 @@ Deno.serve(async (req) => {
     later(runStep(row.id));
     if (!more && body.web !== false) later(quickSpots(row.id, prompt, "low"));
     return reply({ id: row.id });
+  }
+
+  // v178 (Jamie, 5 Dec): Stop on the phone once you've found the spots you like. Only a running search can be stopped;
+  // a stopped search is never "done", so it's never shared with others as a city's list, and its running step ends at its next heartbeat.
+  if (body.action === "stop" && typeof body.id === "string") {
+    const { data } = await db.from("searches").update({ status: "stopped", error: "stopped", updated_at: new Date().toISOString() }).eq("id", body.id).eq("status", "running").select("id");
+    return reply({ ok: true, stopped: !!(data && data.length) });
   }
 
   if (body.action === "step" && typeof body.id === "string") { later(runStep(body.id)); return reply({ ok: true }); }

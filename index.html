@@ -128,7 +128,7 @@ body.selecting { padding-bottom: 120px; }
 .sheettitle { padding: 14px 16px; text-align: center; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
 /* v171 (Jamie OK'd, 5 Dec): sheets you fill in get a real title, like New Contact / New Event (bold, white); menus keep the small gray action-sheet title */
 .sheettitle.ft { color: var(--fg); font-size: 20px; line-height: 25px; font-weight: 700; padding: 18px 16px 14px; } .sheettitle.ft small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 20px; font-weight: 400; }
-.sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; }
+.sugfinding { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; } .sugfinding #sugClock { font-variant-numeric: tabular-nums; } .sugfinding #sugHalt { font-size: 15px; padding: 0 0 0 8px; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(235,235,245,.25); border-top-color: rgba(235,235,245,.75); animation: spin .8s linear infinite; flex: none; } @keyframes spin { to { transform: rotate(360deg); } }
 .sugwait { padding: 16px; text-align: center; color: var(--muted); font-size: 15px; }
 .sugcheer { margin: 0; padding: 0 20px 14px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.35; min-height: 2.7em; text-wrap: balance; transition: opacity .4s; }
@@ -837,7 +837,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">177</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">178</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -2201,10 +2201,17 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       await nap(r && r.partial ? 2000 : 3000, signal);
     }
   }
+  // Stop a search: the server stops working on it too (no more spend, and a stopped search is never shared as a city's list).
+  // keep: the spots already showing stay (the Stop on "Finding more spots…"); otherwise it's a cancel.
+  function stopSpots(c, keep) {
+    const s = spotSugs[c.id]; if (!s || s.status !== "looking") return;
+    const job = jobGet(c); if (job && window.shotServer) window.shotServer({ action: "stop", id: job.id }).catch(() => {});
+    jobSet(c, null); s.stopped = !!keep; s.ctl && s.ctl.abort();
+  }
   async function runSpots(c, fresh) {
     const s = spotSugs[c.id] = spotSugs[c.id] || { list: [], picked: new Set() };
     if (fresh) { s.list = []; s.picked.clear(); }
-    s.status = "looking"; s.error = ""; s.ctl = new AbortController(); s.started = Date.now(); s.timedOut = false; s.dead = false; s.hidden = document.hidden; renderSugSheet(c);
+    s.status = "looking"; s.error = ""; s.ctl = new AbortController(); s.started = Date.now(); s.timedOut = false; s.dead = false; s.stopped = false; s.hidden = document.hidden; renderSugSheet(c);
     // A running clock while it searches, a time limit, and a note if the phone locks or you switch apps part-way
     // Keep the screen awake while it searches (the iPhone drops the search if it sleeps)
     let lock = null; const wake = async () => { try { if (navigator.wakeLock && !document.hidden) lock = await navigator.wakeLock.request("screen"); } catch {} }; wake();
@@ -2230,9 +2237,10 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest More to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code;
       // Jamie (4 Dec, Tampa): spots already on screen stay when a search fails part-way; only a cancel takes them away
-      const kept = early.size && code !== "cancelled"; if (early.size && !kept) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
+      const kept = early.size && (code !== "cancelled" || s.stopped); if (early.size && !kept) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
       if (code === "daily_limit") { const t = e.retryAt && new Date(e.retryAt); s.limitMsg = t && !isNaN(t) ? `You've used today's searches. You can search again after ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !use24 })}${t.toDateString() !== new Date().toDateString() ? " tomorrow" : ""}.` : "You've used today's searches. Try again later today or tomorrow."; }
-      if (kept) { if (s.timedOut) jobSet(c, null); s.error = "The search stopped before it finished, so these are the spots it found so far. Tap Suggest More to look for others."; }
+      if (kept && s.stopped) s.error = "";
+      else if (kept) { if (s.timedOut) jobSet(c, null); s.error = "The search stopped before it finished, so these are the spots it found so far. Tap Suggest More to look for others."; }
       else if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
       else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try Again.";
       else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try Again.";
@@ -2286,7 +2294,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     }
     if (s.status === "looking" && !s.list.length) {
       g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><div class="sugwait">Finding ${s.want ? `“${esc(s.want)}” ` : ""}photo spots in ${esc(c.name)}…<br><b id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</b>${window.shotServer ? "" : "<br>This usually takes 1 to 3 minutes. Keep Shotinerary open on screen until it's done."}</div>${cheerHtml(s)}<button type="button" class="sheetbtn" id="sugStop">Stop</button>`;
-      $("sugStop").onclick = () => { jobSet(c, null); s.ctl && s.ctl.abort(); }; return;
+      $("sugStop").onclick = () => stopSpots(c, false); return;
     }
     // v116 (Jamie hit the daily limit): Try Again can't work then, so just OK, plus your last results for this city if there are any
     if (s.status === "error" && (s.errCode === "daily_limit" || s.errCode === "monthly_cap")) {
@@ -2318,9 +2326,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo Spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>${cheerHtml(s)}` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
+      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span><button type="button" class="linkbtn" id="sugHalt">Stop</button></div>${cheerHtml(s)}` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
       <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Check each one with See photos before you go.</div>
-      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select None" : "Select All"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} Spot${n === 1 ? "" : "s"}` : "Add Spots"}</button></div>`;
+      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select None" : "Select All"}</button><button type="button" class="btn primary" id="sugAdd"${n && !s.adding ? "" : " disabled"}>${n ? `Add ${n} Spot${n === 1 ? "" : "s"}` : "Add Spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
     if (g.dataset.detail) { g.dataset.detail = ""; g.scrollTop = s.listTop || 0; }
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
@@ -2332,10 +2340,13 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     g.querySelectorAll(".sugrow").forEach((b) => { const open = () => { const r = s.list[+b.dataset.i]; if (!r) return; s.listTop = g.scrollTop; s.open = normName(r.spot_name); renderSugSheet(c); }; b.onclick = (e) => { if (e.target.closest("a")) return; open(); }; b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); open(); } }; });
     $("sugAll").onclick = () => { if (allOn) s.picked.clear(); else free.forEach((i) => s.picked.add(i)); renderSugSheet(c); };
     if ($("sugMore")) $("sugMore").onclick = () => runSpots(c);
+    // v178 (Jamie, 5 Dec: "if you already found the spots you like, can you stop the search"): Stop keeps the spots found so far
+    if ($("sugHalt")) $("sugHalt").onclick = () => stopSpots(c, true);
     if ($("sugJust2")) $("sugJust2").onclick = async () => { closeSheet(); const id = await ensureCity(c.name, c.country, c.region); if (id) { $("pickSearch").value = ""; selectCity(id); toast(`${c.name} added.`); } };
     // Jamie (30 Nov): the "what I'm looking for" box must always be there, also on saved results
     $("sugWantForm").onsubmit = (e) => { e.preventDefault(); if (s.status === "looking") return; s.want = $("sugWant2").value.trim().slice(0, 120); runSpots(c, true); };
-    $("sugAdd").onclick = () => { if (s.status !== "looking") addSpots(c); };
+    // v178 (Jamie, 5 Dec: "selected 4 and can not add them" while it was still loading): Add works while it searches too
+    $("sugAdd").onclick = () => { if (s.picked.size && !s.adding) addSpots(c); };
   }
   // v119: one spot's full details before you choose it (App Store: tap an app in the list for its page). Nothing here is lost:
   // adding it saves all of this on the spot, as before.
@@ -2369,6 +2380,23 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       .catch(() => { if (im.isConnected) im.parentNode.hidden = true; });
   }
   async function addSpots(c) {
+    // Still searching: add the ticked spots now and stay on the list (they show "In your list"); the search carries on
+    const s1 = spotSugs[c.id]; if (s1 && s1.status === "looking") {
+      if (s1.adding) return; s1.adding = true; renderSugSheet(c);
+      try {
+        if (c.pending) { const tmp = c.id; const id = await ensureCity(c.name, c.country, c.region); if (!id) return;
+          // the running search keeps this same city object, so it carries on under the saved city
+          c.id = id; delete c.pending; spotSugs[id] = s1; delete spotSugs[tmp]; if ($("sheetGroup").dataset.sug === tmp) $("sheetGroup").dataset.sug = id; $("pickSearch").value = ""; selectCity(id); }
+        const pick = [...s1.picked].sort((a, b) => a - b).map((i) => s1.list[i]).filter((r) => r && !spotHad(c.id, r)), names = new Set(pick.map((r) => normName(r.spot_name)));
+        let n = 0;
+        for (const r of pick) { const nid = newId(); try { await withRetry(() => state.db.collection("photos").doc(nid).set(spotDoc(c, r))); n++; setTimeout(() => freeAuto(nid), 300); } catch (e) { toast("Couldn't add " + r.spot_name + ". " + errText(e)); } }
+        // only the ones just added are unticked (a tick made meanwhile stays)
+        s1.picked = new Set([...s1.picked].filter((i) => s1.list[i] && !names.has(normName(s1.list[i].spot_name))));
+        const tz = (pick.find((r) => r.tz) || {}).tz; if (tz) await saveCityTz(c.id, tz);
+        if (n) toast(`Added ${n} spot${n === 1 ? "" : "s"}. Still finding more.`);
+      } finally { s1.adding = false; renderSugSheet(c); }
+      return;
+    }
     if (c.pending) { const tmp = c.id, s0 = spotSugs[tmp]; const id = await ensureCity(c.name, c.country, c.region); if (!id) return; c = state.cities.find((x) => x.id === id) || { id, name: c.name, country: c.country }; spotSugs[id] = s0; delete spotSugs[tmp]; $("pickSearch").value = ""; selectCity(id); }
     const s = spotSugs[c.id], pick = [...s.picked].sort((a, b) => a - b).map((i) => s.list[i]).filter((r) => r && !spotHad(c.id, r));
     closeSheet(); let n = 0;
