@@ -838,7 +838,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">178</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">179</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -882,9 +882,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     </div>
 
     <div class="sec" aria-labelledby="hPlan">
-      <h4 id="hPlan">My itinerary</h4>
+      <h4 id="hPlan">My shot</h4>
       <div id="planList"></div>
-      <button class="btn" id="planAdd" type="button">+ Add to Itinerary</button>
+      <button class="btn" id="planAdd" type="button">+ Plan This Shot</button>
       <div class="facegrp" role="group" aria-label="Facing">
       <div id="faceView" class="loc"></div>
       <form class="row2" id="faceForm">
@@ -3248,7 +3248,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
       ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.credit ? null : p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }].filter(Boolean) : []),
-      { label: "Add to Itinerary", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
+      { label: "Plan This Shot", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);
   };
@@ -3358,11 +3358,11 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       </div>`;
     }
     if (editing && !editing.id) h += form({});
-    box.innerHTML = h || (editing ? "" : `<div class="note">Where you'll stand and when.</div>`);
+    box.innerHTML = h || (editing ? "" : `<div class="note">Where you'll stand and when. It shows up in your itinerary.</div>`);
     $("planAdd").hidden = !!editing;
     box.querySelectorAll(".plan[data-id]").forEach((el) => {
       el.querySelector('[data-act="edit"]').onclick = () => { planEdit = { pid: p.id, id: el.dataset.id }; renderPlans(p, true); };
-      el.querySelector('[data-act="del"]').onclick = () => actionSheet("Remove this from your itinerary?", [{ label: "Remove from Itinerary", danger: true, run: () => updatePhoto(p.id, { plans: (p.plans || []).filter((x) => x.id !== el.dataset.id) }) }]);
+      el.querySelector('[data-act="del"]').onclick = () => actionSheet("Delete this shot? It also leaves your itinerary.", [{ label: "Delete Shot", danger: true, run: () => updatePhoto(p.id, { plans: (p.plans || []).filter((x) => x.id !== el.dataset.id) }) }]);
     });
     const f = $("planForm"); if (!f) return;
     $("planCancel").onclick = () => { planEdit = null; renderPlans(lbPhoto() || p, true); };
@@ -3381,7 +3381,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       planEdit = null; document.activeElement && document.activeElement.blur();
       await updatePhoto(cur.id, { plans: list, ...facePatch });
       renderPlans(lbPhoto() || cur, true);
-      toast("Saved to your itinerary.");
+      toast("Shot saved. It's in your itinerary.");
     };
     if (full) setTimeout(() => { const i = $("planFrom"); if (i && !i.value) i.focus(); }, 50);
   }
@@ -3770,7 +3770,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     for (const it of extra || []) { const nm = it.name || (it.p && (placeLabel(it.p) || it.p.spot)); if (nm && !schedAt.has(nm)) schedAt.set(nm, { fx: it }); }
     const alsoHere = (name, p, need) => { const it = schedAt.get(name); if (!it) return false; const host = it.st || it.fx; (host.also = host.also || []).push({ p, need }); return true; };
     const missed = [...left].flatMap((k) => { const st = stops.get(k); return st.items.filter((x) => !alsoHere(st.name, x.p, x.hint && x.hint.label ? x.hint.label : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "))).map((x) => { const ok = covers(x); const need = x.hint && x.hint.label ? x.hint.label + " (from the tip)" : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "); return { st: { name: st.name, photos: [x.p], star: isStar(x.p) }, why: ok ? "No room left in your free times." : `No room left in your free times. Best at ${need}.` }; }); })
-      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: add the time you want under My itinerary on the photo and it shows up here." })))
+      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: add the time you want under My shot on the photo and it shows up here." })))
       .concat(dropped.filter((p) => !alsoHere(placeLabel(p) || p.spot || "Spot", p, "")).map((p) => ({ dropped: true, st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Left out to make room for your ★ Must-haves." })))
       .reduce((acc, m) => { const k = m.st.name; const ex = acc.find((x) => x.k === k); if (ex) { ex.st.photos.push(...m.st.photos); ex.st.star = ex.st.star || m.st.star; if (!ex.whys.includes(m.why)) { ex.whys.push(m.why); ex.why = ex.whys.join(" "); } } else acc.push({ ...m, k, whys: [m.why], st: { ...m.st, photos: [...m.st.photos] } }); return acc; }, [])
       .sort((a, b) => { const rk = (m) => (m.st.star ? 0 : 1) + ({ must: 0, if: 2, maybe: 4 })[groupPrio(m.st.photos)]; return rk(a) - rk(b); });
