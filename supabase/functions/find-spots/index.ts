@@ -382,23 +382,32 @@ Deno.serve(async (req) => {
     const images: string[] = Array.isArray(body.images) ? body.images.filter((x: unknown) => typeof x === "string") : [];
     if (!prompt || prompt.length > 20_000 || images.length > 2 || images.some((x) => x.length > 8_000_000)) return reply({ error: "bad_request" }, 400);
     const over = await overLimits("ask", ASK_DAILY, PHONE_ASK_DAILY); if (over) return reply({ error: over === "phone_limit" ? "daily_limit" : over }, 429);
-    const { data: row } = await db.from("searches").insert({ kind: "ask", prompt: prompt.slice(0, 2000), status: "running", web: false, device }).select("id").single();
+    const { data: row } = await db.from("searches").insert({ kind: "ask", prompt: prompt.slice(0, 2000), status: "running", web: body.web === true, device }).select("id").single();
+    // v169: a quick question can look a few facts up on the web (Before you go for one saved spot): at most 3 searches, so it stays quick
+    const askTools = body.web === true ? [{ type: "web_search_20260209", name: "web_search", max_uses: 3, blocked_domains: BLOCKED }] : undefined;
     const content: Block[] = images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }));
     content.push({ type: "text", text: prompt });
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ASK_MS);
-    let msg: Block = null, code = "", detail = "";
+    let msg: Block = null, code = "", detail = "", askCost = 0;
     try {
-      const stream = ai.beta.messages.stream({ model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" },
-        ...(["low", "medium", "high"].includes(body.effort) ? { output_config: { effort: body.effort } } : {}),
-        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: [{ role: "user", content }] } as Block, { signal: ctl.signal });
-      msg = await stream.finalMessage();
+      const msgs: Block[] = [{ role: "user", content }], all: Block[] = [];
+      for (let turn = 0; turn < 3; turn++) {  // a web search turn can pause; let it carry on where it stopped
+        const stream = ai.beta.messages.stream({ model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" },
+          ...(["low", "medium", "high"].includes(body.effort) ? { output_config: { effort: body.effort } } : {}),
+          ...(askTools ? { tools: askTools } : {}),
+          betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", messages: msgs } as Block, { signal: ctl.signal });
+        msg = await stream.finalMessage(); all.push(...(msg.content || [])); askCost += costOf(msg.usage || {});
+        if (msg.stop_reason !== "pause_turn") break;
+        msgs.push({ role: "assistant", content: msg.content });
+      }
+      if (msg) msg = { ...msg, content: all };
     } catch (e) {
       detail = String((e as Block)?.message || e); const status = (e as Block)?.status || 0;
       code = ctl.signal.aborted ? "too_long" : status === 401 || status === 403 ? "server_key" : /credit|balance|billing/i.test(detail) ? "no_credit"
         : status === 429 || status === 529 || status >= 500 ? "busy" : /image/i.test(detail) ? "image_rejected" : "api_error";
     }
     clearTimeout(timer);
-    const cost = msg ? costOf(msg.usage || {}) : 0;
+    const cost = askCost;
     let result = null;
     if (msg && !code) { if (msg.stop_reason === "refusal") code = "refused"; else { result = parseAnswer(msg.content || []); if (!result) code = "invalid_json"; } }
     if (row) await db.from("searches").update({ status: code ? "error" : "done", error: code || null, detail: detail.slice(0, 500) || null, cost, result, updated_at: new Date().toISOString() }).eq("id", row.id);
