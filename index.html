@@ -147,6 +147,8 @@ body.selecting { padding-bottom: 120px; }
 .sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; max-height: 62vh; object-fit: contain; display: block; } /* v120: the whole photo, never cropped (Photos app), like Free Photo */
 .sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
 .sdname { font: 700 22px/1.25 var(--font-body); margin: 8px 0 0; } .sdwhy { margin: 0; font-size: 17px; line-height: 1.35; }
+.gofoot { font-size: 13px; color: var(--muted); padding: 6px 16px 0; line-height: 1.35; }
+#goView .gogrp { margin-top: 8px; } #goView .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; padding: 11px 16px; } #goView .sdv { font-size: 17px; }
 .sdlab { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
 .sdbody .sdgrp { margin-top: 6px; } .sdbody .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; } .sdk { font-size: 13px; color: var(--muted); } .sdv { font-size: 17px; }
 .sdbody .sugnote { padding: 0; } .sdbody .suglights { gap: 8px; margin: 0; } .sdbody .suglt { font-size: 15px; padding: 7px 14px; min-height: 36px; }
@@ -790,7 +792,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">167</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">168</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -863,6 +865,11 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         <div id="whenSug"></div>
         <textarea id="lbWhen" rows="2" placeholder="Arrive before 7am to beat the crowds"></textarea>
       </div>
+    </div>
+
+    <div class="sec" id="goSec" aria-labelledby="hGo" hidden>
+      <h4 id="hGo">Before you go</h4>
+      <div id="goView"></div>
     </div>
 
     <div class="sec" aria-labelledby="hSun">
@@ -2030,12 +2037,12 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   // v117: a subject list saved by an older way of searching isn't reopened, so the better subject search shows (plain lists are kept)
   // v120: a free photo picked by older, weaker checks is looked up again (it could be a painting or the wrong subject)
   const freshFt = (v) => { if (v) for (const r of v.list) if (r && r._fv !== FREE_V) { delete r._ft; delete r._fv; } return v; };
-  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (!wantKey(v.want) || (v.pv || 1) === SUBJECT_PV) ? freshFt(v) : null;
+  function sugLoad(c, w) { const ok = (v) => v && Array.isArray(v.list) && v.list.length && (v.pv || 1) === pvOf(v.want) ? freshFt(v) : null;
     try { const v = ok(JSON.parse(localStorage.getItem(sugKey(c, w)) || "null")); if (v) return v;
       const byName = ok(JSON.parse(localStorage.getItem(sugKeyOld(c, w)) || "null")); if (byName) { try { localStorage.setItem(sugKey(c, w), JSON.stringify(byName)); } catch {} return byName; }
       const old = ok(JSON.parse(localStorage.getItem(sugKeyOld(c)) || "null")); return old && wantKey(old.want) === wantKey(w) ? old : null; } catch { return null; } } // older phones kept one list per city
   function sugKeep(c, s) { try { const k = sugKey(c, s.want), v = JSON.parse(localStorage.getItem(k) || "null"); if (v) { v.list = s.list; localStorage.setItem(k, JSON.stringify(v)); } } catch {} }
-  function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", pv: s.want ? SUBJECT_PV : 1, searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
+  function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", pv: pvOf(s.want), searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn rowbtn"; b.id = "suggestOpen";
     b.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find photo spots<small>Best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
@@ -2054,7 +2061,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   function spotHad(cityId, r) { const k = placeKeys({ spot: r.spot_name, placeName: r.place_name }); return knownPlaces(cityId, "").some((g) => g.items.some((x) => k.some((kk) => placeKeys(x).includes(kk)))); }
   // v117 (Jamie: better subject results, every subject): a subject search digs into that subject the way a specialist would.
-  const SUBJECT_PV = 4; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
+  const SUBJECT_PV = 5; // bump when subject searches change, so the server's shared lists for subjects are searched fresh
+  const PLAIN_PV = 2; // v168: bump when plain city searches change (2 = "Before you go" facts), so older shared lists are searched fresh once
+  const pvOf = (want) => wantKey(want) ? SUBJECT_PV : PLAIN_PV;
   function subjectHints(want, city) {
     const w = want.toLowerCase(), has = (re) => re.test(w);
     const out = [`Dig into "${want}" properly, the way a specialist ${want} photographer would research ${city}: search the web for it specifically (for example "${want} photography ${city}", "best places for ${want} photos near ${city}", and local guides, clubs, rangers or tour notes for it), not general city guides. Use several different searches.`];
@@ -2074,7 +2083,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   // Turns the AI's spots into result rows (also used for the spots that arrive while it's still writing)
   function spotRows(arr, want) {
     const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
-    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); r.photoSubj = str(x.photo_subject, 40); if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
+    return arr.map((x) => { const r = cleanFind({ ...x, found: true, camera: x && x.camera && x.camera.lat != null ? x.camera : x && x.subject }); if (!r || !r.found || !r.spot_name) return null; r.aim = str(x.aim, 200); r.why = str(x.why, 300); r.travel = str(x.travel, 60); r.photoQ = str(x.photo_search, 100); r.photoSubj = str(x.photo_subject, 40); const go = cleanGo(x.before_you_go); if (go) r.go = go; if (want && x.extra === true) r.extra = true; return r; }).filter(Boolean).filter((r, _, a) => !r.extra || a.filter((x) => x.extra).indexOf(r) < 2).slice(0, 20);
   }
   async function askSpots(c, signal, onPart) {
     const s = spotSugs[c.id], want = (s.want || "").trim(), taste = tasteList(), saved = knownPlaces(c.id, "").map((g) => g.title).slice(0, 80), listed = (s.list || []).map((r) => r.spot_name);
@@ -2099,9 +2108,10 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       "If a spot works at different times for different shots, list every light that works in best_light and say in when_to_go which suits what (for example: day for the sign's details, night for the neon). The photographer chooses in the end.",
       WHEN_RULES.replace("(judge from the photo itself, e.g. lit-up buildings mean night, warm side light means sunset; anytime for interiors like lobbies)", "(e.g. night for lit-up skylines, sunset for west-facing views; anytime for interiors)"),
       "Reply with only JSON, like this:",
-      '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "photo_search": "Marina Bay Sands from Merlion Park night", "timezone": "Asia/Singapore"}]}',
+      '{"spots": [{"place_name": "Marina Bay Sands", "spot_name": "Marina Bay Sands, from Merlion Park", "aim": "The hotel and the bay, with the Merlion in front", "camera": {"lat": 1.28680, "lng": 103.85450}, "subject": {"lat": 1.28340, "lng": 103.86070}, "confidence": "high", "best_light": ["sunset", "night"], "when_to_go": "Blue hour after sunset, when the towers light up. Busy in the evening: arrive early for a spot at the rail.", "why": "The classic Singapore skyline view.", "travel": "", "photo_search": "Marina Bay Sands from Merlion Park night", "before_you_go": {"best_months": "All year (Feb to Apr is driest)", "crowds": "Busy from 6 PM, quiet at sunrise", "getting_there": "5 min walk from Raffles Place station", "parking": "", "hours": "", "rules": "Drones need a permit here"}, "timezone": "Asia/Singapore"}]}',
       'place_name is the main landmark as Google Maps names it. spot_name is "Main landmark, from where to stand". camera is where to stand. confidence is how sure you are of the exact spot: "high", "medium" or "low".',
       'photo_search is the few words to type into Google Images to see photos of this exact shot. Always name the subject itself, so the pictures show it: for wildlife name the animal and the place, like "rock wallaby Geoffrey Bay Magnetic Island", not just the bay.',
+      'before_you_go: short practical facts a photographer needs before going, taken from the guides and official pages you read. best_months: when it looks best through the year, like "All year" or "Mar to Apr (cherry blossom)". crowds: how busy it gets and when it is quiet, like "Busy 10 AM to 4 PM, quiet at sunrise". getting_there: the nearest station or stop and the walk, or the road in, like "5 min walk from Raffles Place station". parking: only where driving makes sense (outside the center), like "Paid lot at the trailhead". hours: opening hours and entry fee, only for places that close or charge, like "9 AM to 5 PM, $25 entry"; empty for open public places. rules: only real, known rules on tripods, drones or permits, like "No tripods inside" or "Drones banned (national park)". Only write what your sources say or what you are sure of: leave a field as "" rather than guess. Each under 90 characters. Keep when_to_go as it is; these are extra.',
       'photo_subject: only when the shot is of an animal, a plant or flower, or a sky event (not people, streets or buildings), the one to three words naming it, like "koala" or "rock wallaby" or "Milky Way"; otherwise leave it empty.',
     ].filter(Boolean).join("\n");
     let j;
@@ -2124,7 +2134,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     // Jamie (30 Nov): a search left over from before (another subject) must never stand in for the one just asked for
     if (job && (job.want || "") !== (s.want || "")) { jobSet(c, null); job = null; }
     if (!job) {
-      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", place: placeKey(c), want: s.want || "", pv: s.want ? SUBJECT_PV : 1 }, signal);
+      const r = await window.shotServer({ action: "start", prompt, city: c.name, country: c.country || "", place: placeKey(c), want: s.want || "", pv: pvOf(s.want) }, signal);
       if (!r || !r.id) throw { code: (r && r.error) || "network", retryAt: r && r.retry_at };
       job = { id: r.id, at: Date.now(), more: !!s.list.length, want: s.want || "" }; jobSet(c, job);
     }
@@ -2291,6 +2301,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
       <div class="sdlab">Best light</div><span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${lt.includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${lt.includes(k)}">${l}</button>`).join("")}</span>
       ${rows.length ? `<div class="setgrp sdgrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>` : ""}
+      ${r.go ? `<div class="sdlab">Before you go</div>${goHtml(r.go)}` : ""}
       <div class="sugnote note">Check it with See photos before you go. When you add it, all of this is saved on the spot.</div></div>
       <div class="sugbar"><button type="button" class="btn ${on || had ? "" : "primary"}" id="sdPick"${had ? " disabled" : ""}>${had ? "In Your List" : on ? "✓ Selected" : "Select This Spot"}</button></div>`;
     g.scrollTop = keepTop;
@@ -2326,6 +2337,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       if (r.subject) { doc.subj = r.subject; doc.facing = Math.round(bearing(r.camera, r.subject)); }
       if (r.light && r.light.length) doc.lights = r.light;
       if (r.when) doc.when = r.when;
+      if (r.go) doc.go = r.go;
       const notes = [r.travel ? `${r.travel} from ${c.name}` : "", r.aim ? "Aim at: " + r.aim : "", r.why].filter(Boolean).join("\n"); if (notes) doc.notes = notes;
       return doc;
     }
@@ -2545,6 +2557,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (full || document.activeElement !== $("lbNotes")) { $("lbNotes").value = p.notes || ""; growTa($("lbNotes")); }
     if (full || !$("findWrap").contains(document.activeElement)) renderFind(p);
     renderWhen(p, full); renderSun(p, full);
+    { const h = goHtml(p.go); $("goSec").hidden = !h; if ($("goView").innerHTML !== h) $("goView").innerHTML = h; }
   }
   // When to go: your own note, or Claude's suggestion to accept
   const whenAsks = {};
@@ -2767,6 +2780,16 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       city: typeof j.city === "string" ? j.city.trim().slice(0, 80) : "", country: typeof j.country === "string" ? j.country.trim().slice(0, 80) : "",
       spot_name: typeof j.spot_name === "string" ? j.spot_name.trim().slice(0, 160) : "", place_name: typeof j.place_name === "string" ? j.place_name.trim().slice(0, 120) : "", clues: typeof j.clues === "string" ? j.clues.slice(0, 600) : "", ...cleanWhen(j) };
   }
+  // v168 "Before you go" (Jamie: everything photographers need about a spot in one place). Facts only; empty when unsure.
+  const GO_ROWS = [["best_months", "Best months"], ["crowds", "Crowds"], ["getting_there", "Getting there"], ["parking", "Parking"], ["hours", "Hours and entry"], ["rules", "Tripods, drones, permits"]];
+  function cleanGo(o) {
+    if (!o || typeof o !== "object") return null; const g = {};
+    for (const [k] of GO_ROWS) { const v = typeof o[k] === "string" ? o[k].trim().replace(/\s+/g, " ").slice(0, 140) : ""; if (v && !/^(n\/?a|none|unknown|-|no info.*)$/i.test(v)) g[k] = v; }
+    return Object.keys(g).length ? g : null;
+  }
+  const goRows = (g) => g ? GO_ROWS.filter(([k]) => g[k]).map(([k, l]) => [l, g[k]]) : [];
+  const GO_FOOT = "Hours, fees and rules can change. Check before you go.";
+  function goHtml(g) { const rows = goRows(g); return rows.length ? `<div class="setgrp sdgrp gogrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>${g.hours || g.rules ? `<div class="gofoot">${GO_FOOT}</div>` : ""}` : ""; }
   // ---------- when to go: best light + a short practical tip ----------
   function cleanWhen(j) {
     const bl = Array.isArray(j && j.best_light) ? j.best_light.map((x) => String(x).toLowerCase().trim()) : [];
