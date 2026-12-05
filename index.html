@@ -837,7 +837,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">175</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">176</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -881,9 +881,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     </div>
 
     <div class="sec" aria-labelledby="hPlan">
-      <h4 id="hPlan">My plan</h4>
+      <h4 id="hPlan">My itinerary</h4>
       <div id="planList"></div>
-      <button class="btn" id="planAdd" type="button">+ Add a Plan</button>
+      <button class="btn" id="planAdd" type="button">+ Add to Itinerary</button>
       <div class="facegrp" role="group" aria-label="Facing">
       <div id="faceView" class="loc"></div>
       <form class="row2" id="faceForm">
@@ -955,10 +955,10 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
 </div>
 <div class="spotsug" id="spotSug" role="listbox" aria-label="Spots you already named" hidden></div>
 <div class="selbar" id="selBar" hidden></div>
-<div class="trip" id="trip" hidden role="dialog" aria-modal="true" aria-label="Shot plan">
+<div class="trip" id="trip" hidden role="dialog" aria-modal="true" aria-label="Itinerary">
   <div class="tripin">
-    <div class="navrow"><button class="navlink" id="tripBack" type="button">‹ Back</button><div class="navr"><button class="navlink navmore" id="tripMore" type="button" aria-label="Shot plan options">⋯</button><button class="navlink" id="tripEditAll" type="button">Edit</button></div></div>
-    <div class="ctitle trtitle"><b id="tripTitle">Shot plan</b></div>
+    <div class="navrow"><button class="navlink" id="tripBack" type="button">‹ Back</button><div class="navr"><button class="navlink navmore" id="tripMore" type="button" aria-label="Itinerary options">⋯</button><button class="navlink" id="tripEditAll" type="button">Edit</button></div></div>
+    <div class="ctitle trtitle"><b id="tripTitle">Itinerary</b></div>
     <button type="button" class="freerow" id="freeRow" aria-expanded="false" aria-controls="freeSec"><span class="fl">Free times</span><span class="fv" id="freeSum"></span><span class="chev">›</span></button>
     <div class="sec freesec" id="freeSec">
       <div id="tripWins"></div>
@@ -1933,7 +1933,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (state.cityId !== UNSORTED && all.length) {
       const c = state.cities.find((x) => x.id === state.cityId) || {}; const nw = ((c.trip || {}).windows || []).length;
       const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn tripbtn rowbtn"; tb.id = "tripOpen";
-      tb.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></svg></span>Plan My Shots<small>What to shoot and when</small></span><span class="chev">›</span>`;
+      tb.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></svg></span>Itinerary<small>Plan what to shoot and when</small></span><span class="chev">›</span>`;
       tb.onclick = () => openTrip(state.cityId); g.appendChild(tb);
     }
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
@@ -2024,7 +2024,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nRef = ps.filter((p) => hasPhoto(p) && p.ref).length, nPl = placeGroups(ps).length;
     const shotPlan = c.trip && (c.trip.windows || []).length;
-    openSheetHtml(`<div class="sheettitle ft">Share ${esc(c.name)}<br><small>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and Shot plan" : ""}.</small></div>
+    openSheetHtml(`<div class="sheettitle ft">Share ${esc(c.name)}<br><small>They get a copy of your ${nPl} place${nPl === 1 ? "" : "s"}${shotPlan ? " and itinerary" : ""}.</small></div>
       <label class="shrow fldlab"><span>From</span><input type="text" id="shFrom" placeholder="Your name" autocomplete="off" value="${esc(myName())}"></label>
       <button type="button" class="sheetbtn" id="shLink">Share Link…<small>Opens straight away in their Shotinerary</small></button>
       ${nPh - nRef > 0 ? `<button type="button" class="sheetbtn" id="shPh">Share with Photos…<small>Sends a file. They save it, then open it in the app${nRef ? `. ${nRef} reference photo${nRef === 1 ? "" : "s"} stay${nRef === 1 ? "s" : ""} private` : ""}</small></button>` : ""}`);
@@ -2063,10 +2063,10 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     }
     const nPl = placeGroups(d.photos).length, nPh = Object.keys(d.blobs || {}).length ? d.photos.filter((p) => p.fullId).length : 0;
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
-    const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
-      <button type="button" class="sheetbtn" id="imSep">Add as Its Own City<small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
+    const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their itinerary" : ""}</div>
+      <button type="button" class="sheetbtn" id="imSep">Add as Its Own City<small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and itinerary aren't touched.</small></button>
       ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy Link</button>, open Shotinerary, then tap Settings, then Open a Shared City…</div>` : ""}
-      ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to My ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
+      ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to My ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their itinerary times aren't copied.</small></button>` : ""}`);
     const go = async (mode) => {
       if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
       try { const r = await window.shotImportCity(d, mode, mine && mine.id); setTimeout(() => { selectCity(r.cityId); toast(mode === "add" ? `Added ${r.added} to your ${mine.name}${r.same ? ` (${r.same} you already had)` : ""}.` : `Added ${d.city.name} from ${who}.`); }, 300); }
@@ -2440,7 +2440,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     void pb;
     const on = g.items.some(isStar);
     const sb = document.createElement("button"); sb.type = "button"; sb.className = "pstar" + (on ? " on" : ""); sb.textContent = on ? "★" : "☆"; sb.title = "Must-have"; /* v171 (critique #10): the star alone, like Favorite in Photos, so long place names get the room */ sb.setAttribute("aria-pressed", String(on)); sb.setAttribute("aria-label", on ? `${g.title} is a Must-have. Tap to remove` : `Make ${g.title} a Must-have`);
-    sb.onclick = async () => { for (const p of g.items) if (!!p.star !== !on) await updatePhoto(p.id, { star: !on }); toast(on ? `${g.title}: no longer a Must-have.` : `★ ${g.title} is a Must-have. Plan my shots fits it in first.`); };
+    sb.onclick = async () => { for (const p of g.items) if (!!p.star !== !on) await updatePhoto(p.id, { star: !on }); toast(on ? `${g.title}: no longer a Must-have.` : `★ ${g.title} is a Must-have. Your itinerary fits it in first.`); };
     h.appendChild(sb);
     const btn = document.createElement("button"); btn.className = "btn ghost sm edit"; btn.type = "button"; btn.textContent = "Edit"; btn.setAttribute("aria-label", `Edit ${g.title}`);
     btn.onclick = () => { editing.place = editing.place === key ? null : key; renderGallery(); };
@@ -3247,7 +3247,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       ...(opts.length ? [{ label: "Move to Another Place…", run: () => actionSheet("Move to which place?", opts.map((o) => ({ label: o.textContent, run: () => { $("lbPlace").value = o.value; $("lbPlace").dispatchEvent(new Event("change")); } }))) }] : []),
       { label: "Move to Another City…", run: () => moveMenu([p.id]) },
       ...(hasPhoto(p) ? [{ label: "Replace Photo", run: replaceLbPhoto }, p.credit ? null : p.ref ? { label: "Mark as My Photo", run: async () => { await updatePhoto(p.id, { ref: false }); toast("Marked as your photo. It's included when you share with photos."); } } : { label: "Mark as Reference", run: async () => { await updatePhoto(p.id, { ref: true }); toast("Marked as a Reference. It stays private."); } }].filter(Boolean) : []),
-      { label: "Add a Plan", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
+      { label: "Add to Itinerary", run: () => { planEdit = { pid: p.id, id: null }; renderPlans(p, true); $("planAdd").scrollIntoView({ block: "center" }); } },
       { label: "Delete Photo", danger: true, run: () => askLbDelete() },
     ]);
   };
@@ -3342,7 +3342,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         <div class="two"><label>Arrive by<span class="tpick">${tpHtml("planTime", (pl.at || "").slice(11, 16), true)}</span></label><label>Shot time (optional)<span class="tpick">${tpHtml("planShot", pl.shot || "", true)}</span></label></div>
         <label>Notes<textarea id="planNotes" rows="2" placeholder="Moon 2° above the deck; camera settings go in Camera gear below">${esc(pl.notes || "")}</textarea></label>
         <div class="note">Times are ${tz ? `local time in ${esc(cname || "this city")}` : "in your phone's time"}.</div>
-        <div class="planacts"><button class="btn primary" type="submit">Save Plan</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
+        <div class="planacts"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
       </form>`;
     let h = ""; const fh = facingOf(p), facingTxt = fh !== null && fh !== undefined ? compassOf(fh) : ""; // v151 (Jamie): one line, "From the riverbank, facing NW"
     for (const pl of plans) {
@@ -3361,7 +3361,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     $("planAdd").hidden = !!editing;
     box.querySelectorAll(".plan[data-id]").forEach((el) => {
       el.querySelector('[data-act="edit"]').onclick = () => { planEdit = { pid: p.id, id: el.dataset.id }; renderPlans(p, true); };
-      el.querySelector('[data-act="del"]').onclick = () => actionSheet("Delete this plan?", [{ label: "Delete Plan", danger: true, run: () => updatePhoto(p.id, { plans: (p.plans || []).filter((x) => x.id !== el.dataset.id) }) }]);
+      el.querySelector('[data-act="del"]').onclick = () => actionSheet("Remove this from your itinerary?", [{ label: "Remove from Itinerary", danger: true, run: () => updatePhoto(p.id, { plans: (p.plans || []).filter((x) => x.id !== el.dataset.id) }) }]);
     });
     const f = $("planForm"); if (!f) return;
     $("planCancel").onclick = () => { planEdit = null; renderPlans(lbPhoto() || p, true); };
@@ -3380,7 +3380,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       planEdit = null; document.activeElement && document.activeElement.blur();
       await updatePhoto(cur.id, { plans: list, ...facePatch });
       renderPlans(lbPhoto() || cur, true);
-      toast("Plan saved.");
+      toast("Saved to your itinerary.");
     };
     if (full) setTimeout(() => { const i = $("planFrom"); if (i && !i.value) i.focus(); }, 50);
   }
@@ -3769,7 +3769,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     for (const it of extra || []) { const nm = it.name || (it.p && (placeLabel(it.p) || it.p.spot)); if (nm && !schedAt.has(nm)) schedAt.set(nm, { fx: it }); }
     const alsoHere = (name, p, need) => { const it = schedAt.get(name); if (!it) return false; const host = it.st || it.fx; (host.also = host.also || []).push({ p, need }); return true; };
     const missed = [...left].flatMap((k) => { const st = stops.get(k); return st.items.filter((x) => !alsoHere(st.name, x.p, x.hint && x.hint.label ? x.hint.label : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "))).map((x) => { const ok = covers(x); const need = x.hint && x.hint.label ? x.hint.label + " (from the tip)" : x.kinds.map((y) => LIGHT_WORD[y] || y).join(" or "); return { st: { name: st.name, photos: [x.p], star: isStar(x.p) }, why: ok ? "No room left in your free times." : `No room left in your free times. Best at ${need}.` }; }); })
-      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: add the time you want as My plan on the photo and it shows up here." })))
+      .concat(moonOnly.map((p) => ({ st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Moon shot: add the time you want under My itinerary on the photo and it shows up here." })))
       .concat(dropped.filter((p) => !alsoHere(placeLabel(p) || p.spot || "Spot", p, "")).map((p) => ({ dropped: true, st: { name: placeLabel(p) || p.spot || "Spot", photos: [p], star: isStar(p) }, why: "Left out to make room for your ★ Must-haves." })))
       .reduce((acc, m) => { const k = m.st.name; const ex = acc.find((x) => x.k === k); if (ex) { ex.st.photos.push(...m.st.photos); ex.st.star = ex.st.star || m.st.star; if (!ex.whys.includes(m.why)) { ex.whys.push(m.why); ex.why = ex.whys.join(" "); } } else acc.push({ ...m, k, whys: [m.why], st: { ...m.st, photos: [...m.st.photos] } }); return acc; }, [])
       .sort((a, b) => { const rk = (m) => (m.st.star ? 0 : 1) + ({ must: 0, if: 2, maybe: 4 })[groupPrio(m.st.photos)]; return rk(a) - rk(b); });
@@ -3793,7 +3793,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       { label: `24-hour time: ${use24 ? "On" : "Off"}`, run: () => { set24(!use24); renderTrip(); } },
     ];
     if (np) acts.push({ label: "Let the App Choose All Times", run: () => { const old = (c.trip || {}).pins || []; saveTrip(c, { pins: [] }); toast("The app is choosing all the times again.", { label: "Undo", run: () => saveTrip(c, { pins: old }) }); } });
-    actionSheet("Shot plan options", acts);
+    actionSheet("Itinerary options", acts);
   };
   function closeTrip() { tripCity = null; $("trip").hidden = true; if (tripPushed) { tripPushed = false; try { history.back(); } catch {} } renderGallery(); }
   $("tripBack").onclick = closeTrip;
@@ -3869,10 +3869,10 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (AN.photo || !AN.res) return "";
     if (AN.savedTo) { const c = state.cities.find((x) => x.id === AN.savedTo.cityId), ph = state.photos.find((x) => x.id === AN.savedTo.photoId);
       const where = c ? c.name : "Unsorted";
-      return `<div class="setgrp ansaved"><div class="setrow setinfo"><span>✓ Saved to ${esc(where)}</span></div>${ph ? `<button type="button" class="setrow setact" id="anShowPhoto">Show in ${esc(where)}</button>` : ""}${c && ph && hasLoc(ph) ? `<button type="button" class="setrow setact" id="anShowPlan">Open Shot Plan</button>` : ""}</div>`; }
+      return `<div class="setgrp ansaved"><div class="setrow setinfo"><span>✓ Saved to ${esc(where)}</span></div>${ph ? `<button type="button" class="setrow setact" id="anShowPhoto">Show in ${esc(where)}</button>` : ""}${c && ph && hasLoc(ph) ? `<button type="button" class="setrow setact" id="anShowPlan">Open Itinerary</button>` : ""}</div>`; }
     const L = AN.loc, city = L && L.found && L.city ? L.city : "", known = city && state.cities.find((x) => normName(x.name) === normName(city));
     return `<button type="button" class="btn primary anpick ansave" id="anSave"${AN.saving ? " disabled" : ""}>${AN.saving ? "Saving…" : city ? `Add to ${esc(known ? known.name : city)}` : "Add to a City"}</button>
-      ${city ? `<button type="button" class="navlink another" id="anSaveOther">Choose Another City</button>` : ""}<p class="setfoot anfoot">${city && L.found ? "Adds it to your photos and your Shot plan." : "Adds it to your photos. Once it has a location, it's in your Shot plan too."}</p>`;
+      ${city ? `<button type="button" class="navlink another" id="anSaveOther">Choose Another City</button>` : ""}<p class="setfoot anfoot">${city && L.found ? "Adds it to your photos and your itinerary." : "Adds it to your photos. Once it has a location, it's in your itinerary too."}</p>`;
   }
   function anSaveSheet() {
     const L = AN.loc, acts = [], found = L && L.found && L.city ? state.cities.find((c) => normName(c.name) === normName(L.city)) : null;
@@ -3898,7 +3898,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     AN.savedTo = { cityId: saved.cityId, photoId: saved.id };
     if (AN.recId) { try { await state.db.collection("analyses").doc(AN.recId).update({ savedTo: AN.savedTo }); } catch {} }
     const c = state.cities.find((x) => x.id === saved.cityId);
-    toast(`Saved to ${c ? c.name : "Unsorted"}.${L && c ? " It's in your Shot plan too." : ""}`);
+    toast(`Saved to ${c ? c.name : "Unsorted"}.${L && c ? " It's in your itinerary too." : ""}`);
     renderAnalyze();
   }
   // v165 (Jamie, 4 Dec 2026: "Analyze photo should include determining location"): where it was taken, exact from the camera's GPS when the file has it.
@@ -4129,7 +4129,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
           if (sl.dataset.plan) {
             const [pid, plid] = sl.dataset.plan.split("|"); const ph = state.photos.find((x) => x.id === pid); if (!ph) return;
             const at = day.dataset.date + "T" + hhmmIn(t, R.tz);
-            sheetFromHold = true; actionSheet(`Move your plan to ${tripFmt(R.tz).format(new Date(t))}, ${tripDay(day.dataset.date)}?`, [{ label: "Move My Plan", run: () => { updatePhoto(pid, { plans: (ph.plans || []).map((x) => x.id === plid ? { ...x, at } : x) }); toast("Plan moved. The rest of the day fits around it."); } }]);
+            sheetFromHold = true; actionSheet(`Move this shot to ${tripFmt(R.tz).format(new Date(t))}, ${tripDay(day.dataset.date)}?`, [{ label: "Move Shot", run: () => { updatePhoto(pid, { plans: (ph.plans || []).map((x) => x.id === plid ? { ...x, at } : x) }); toast("Shot moved. The rest of the day fits around it."); } }]);
             return;
           }
           const pins = ((c.trip || {}).pins || []).filter((x) => x.id !== sl.dataset.pin);
@@ -4150,7 +4150,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
               curEnd = nt + (+x.dataset.end - +x.dataset.start); curLl = xl;
             }
           }
-          saveTrip(c, { pins }); toast(shifted ? `Moved. ${shifted === 1 ? "The stop after it moves" : `${shifted} stops after it move`} later to make room.` : "Moved. The rest of the plan moves around it.");
+          saveTrip(c, { pins }); toast(shifted ? `Moved. ${shifted === 1 ? "The stop after it moves" : `${shifted} stops after it move`} later to make room.` : "Moved. The rest of the itinerary moves around it.");
   }
   // ---------- Weather: a free forecast (Open-Meteo, no account), kept on the phone so it still shows offline ----------
   // Clouds are not "bad" here: high and middle clouds with a clear horizon are what light up at sunrise and sunset.
@@ -4201,7 +4201,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       const maps = acts.querySelector("a.btn"), see = card.querySelector(":scope > .seerow a"), chg = acts.querySelector("button.btn:not(.ghost)");
       if (maps) { maps.className = "tbtn"; maps.innerHTML = TILE_ICON.car + "<span>Directions</span>"; row.appendChild(maps); }
       if (see) { const a = see.cloneNode(true); a.className = "tbtn"; a.innerHTML = TILE_ICON.photo + "<span>Photos</span>"; a.setAttribute("aria-label", "See Photos"); row.appendChild(a); }
-      if (chg) { chg.className = "tbtn"; chg.innerHTML = TILE_ICON.clock + `<span>${chg.dataset.editplan ? "Edit Plan" : "Time"}</span>`; chg.setAttribute("aria-label", chg.dataset.editplan ? "Edit Plan" : "Change Day or Time"); row.appendChild(chg); }
+      if (chg) { chg.className = "tbtn"; chg.innerHTML = TILE_ICON.clock + `<span>${chg.dataset.editplan ? "Edit" : "Time"}</span>`; chg.setAttribute("aria-label", chg.dataset.editplan ? "Edit Time and Place" : "Change Day or Time"); row.appendChild(chg); }
       acts.classList.add("acts2");
       const info = document.createElement("div"); info.className = "tinfo";
       for (const x of [...card.children]) if (x.matches(".wxl, .tl, .tip, .tcam, .also, .clashl, .clashacts, .note")) info.appendChild(x);
@@ -4212,7 +4212,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
   }
   function renderTrip() {
     const c = state.cities.find((x) => x.id === tripCity); if (!c) { if (tripCity) closeTrip(); return; }
-    $("tripTitle").textContent = `Shot plan · ${c.name}`;
+    $("tripTitle").textContent = `Itinerary · ${c.name}`;
     $("tripBack").textContent = `‹ ${c.name}`;
     const wins = ((c.trip || {}).windows || []);
     const todayYmd = ymdIn(cityTz(c, cityCentre(c.id))), upcoming = wins.filter((w) => w.date >= todayYmd), past = wins.filter((w) => w.date < todayYmd);
@@ -4270,16 +4270,16 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       const x = wxOf(it), wl = x ? `<div class="more wxmore">${esc(`${x.h.i} ${(x.h.sh || x.h.s).replace(/^./, (m) => m.toUpperCase())}`)}</div>` : ""; if (!bits.length) return wl; return wl + `<div class="more">${infoIcon(esc(bits.join(" · ")))}</div>`; };
     const visitNo = new Map();
     const tickBtn = (ids) => `<button type="button" class="tick" data-shot="${esc(ids.join(","))}" aria-label="Mark as shot"></button>`;
-    const alsoHtml = (it) => { const host = it.type === "stop" ? it.st : it.fx; const a = (host && host.also) || []; if (!a.length) return ""; const needs = [...new Set(a.map((x) => x.need).filter(Boolean))]; return `<div class="also"><div class="tl">Also here, not on the plan yet: ${a.length} photo${a.length > 1 ? "s" : ""}${needs.length ? ` that need${a.length > 1 ? "" : "s"} ${esc(needs.join(" or "))}` : ""}. Add a free time then to come back for ${a.length > 1 ? "them" : "it"}.</div><div class="thumbs alsothumbs">${a.map((x) => `<img alt="" src="${blobUrl(x.p.thumbId)}" data-id="${esc(x.p.id)}">`).join("")}</div></div>`; };
+    const alsoHtml = (it) => { const host = it.type === "stop" ? it.st : it.fx; const a = (host && host.also) || []; if (!a.length) return ""; const needs = [...new Set(a.map((x) => x.need).filter(Boolean))]; return `<div class="also"><div class="tl">Also here, not on the itinerary yet: ${a.length} photo${a.length > 1 ? "s" : ""}${needs.length ? ` that need${a.length > 1 ? "" : "s"} ${esc(needs.join(" or "))}` : ""}. Add a free time then to come back for ${a.length > 1 ? "them" : "it"}.</div><div class="thumbs alsothumbs">${a.map((x) => `<img alt="" src="${blobUrl(x.p.thumbId)}" data-id="${esc(x.p.id)}">`).join("")}</div></div>`; };
     // v136 (Jamie: "See photos... should always be there. It is the key to this app"): every stop has See photos (Google Images), bottom right, like Find spots
     const seeRow = (it) => { const p = it.type === "stop" ? it.st.photos[0] : it.type === "pin" ? it.fx.photos[0] : it.fx.p; if (!p) return ""; const q = p.photoQ || placeLabel(p) || splitSpot(p.spot || "").landmark || p.spot || ""; return q ? `<div class="seerow"><a class="sugsee seeph" href="${gmImages(q, p.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See Photos</a></div>` : ""; };
-    const slot = (it, inner) => { { const ah = alsoHtml(it); if (ah) inner = inner.replace(/<div class="acts">/, ah + '<div class="acts">'); } inner = inner.replace(/^([\s\S]*?<div class="tstop[^"]*"[^>]*>)/, (m) => m + (it.type === "plan" ? "" : `<button type="button" class="tminus" data-minus aria-label="Remove from plan">−</button>`) + tickBtn(it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : [it.fx.p.id])); inner = inner.replace(/(<div class="tn">[\s\S]*?<\/div>)/, (m) => m + moreHint(it) + seeRow(it) + ((x) => x ? `<div class="tl wxl">${x.h.i} ${esc(x.h.s)}<small>${esc(wxDetail(x.w))}</small></div>` : "")(wxOf(it)) + (it.clash ? `<div class="clashl">⚠️ Not enough time to get here from the stop before. You'd arrive about ${T(it.clashAt)}, ${it.clash} min late.</div><div class="clashacts">${it.type === "pin" ? `<button type="button" class="btn sm primary" data-clashfix="unpin">Find a Time That Fits</button>` : ""}<button type="button" class="btn sm" data-clashfix="time">Change Time</button></div>` : "")); if (it.clash) inner = inner.replace('<div class="tt">', '<div class="tt clash">'); const ll = it.type === "stop" ? it.st.ll : it.fx.ll; const ids = it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : []; { const ti = inner.indexOf('<div class="tstop'); if (ti >= 0) inner = inner.slice(0, ti) + '<div class="swrow tsw">' + inner.slice(ti) + (it.type === "plan" ? `<div class="swacts"><button type="button" class="sw-edit" data-swplan>Edit Plan</button></div>` : `<div class="swacts"><button type="button" class="sw-edit" data-swtime>Change Time</button><button type="button" class="sw-del" data-swskip>Remove</button></div>`) + '</div>'; }
+    const slot = (it, inner) => { { const ah = alsoHtml(it); if (ah) inner = inner.replace(/<div class="acts">/, ah + '<div class="acts">'); } inner = inner.replace(/^([\s\S]*?<div class="tstop[^"]*"[^>]*>)/, (m) => m + (it.type === "plan" ? "" : `<button type="button" class="tminus" data-minus aria-label="Remove from itinerary">−</button>`) + tickBtn(it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : [it.fx.p.id])); inner = inner.replace(/(<div class="tn">[\s\S]*?<\/div>)/, (m) => m + moreHint(it) + seeRow(it) + ((x) => x ? `<div class="tl wxl">${x.h.i} ${esc(x.h.s)}<small>${esc(wxDetail(x.w))}</small></div>` : "")(wxOf(it)) + (it.clash ? `<div class="clashl">⚠️ Not enough time to get here from the stop before. You'd arrive about ${T(it.clashAt)}, ${it.clash} min late.</div><div class="clashacts">${it.type === "pin" ? `<button type="button" class="btn sm primary" data-clashfix="unpin">Find a Time That Fits</button>` : ""}<button type="button" class="btn sm" data-clashfix="time">Change Time</button></div>` : "")); if (it.clash) inner = inner.replace('<div class="tt">', '<div class="tt clash">'); const ll = it.type === "stop" ? it.st.ll : it.fx.ll; const ids = it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : []; { const ti = inner.indexOf('<div class="tstop'); if (ti >= 0) inner = inner.slice(0, ti) + '<div class="swrow tsw">' + inner.slice(ti) + (it.type === "plan" ? `<div class="swacts"><button type="button" class="sw-edit" data-swplan>Edit</button></div>` : `<div class="swacts"><button type="button" class="sw-edit" data-swtime>Change Time</button><button type="button" class="sw-del" data-swskip>Remove</button></div>`) + '</div>'; }
       return `<div class="tslot${it.type === "plan" ? " still" : ""}" data-start="${it.start}" data-end="${it.end}" data-lat="${ll ? ll.lat : ""}" data-lng="${ll ? ll.lng : ""}" data-ids="${esc(ids.join(","))}"${it.type === "pin" ? ` data-pin="${esc(it.fx.pin.id)}"` : ""}${it.type === "plan" ? ` data-plan="${esc(it.fx.p.id + "|" + it.fx.pl.id)}"` : ""}>${inner}</div>`; };
     const camHtml = (photos) => photos.filter((p) => p.cam_setup).map((p) => { const c = p.cam_setup, sm = camSummary(c), left = (c.df || []).filter((d) => !d.done).map((d) => d.t); return `<div class="tcam">${CAM_SVG}${esc(sm.join(" · ") || "Camera setup")}${left.length ? `<br><span class="tdf">Don't forget: ${esc(left.join(" · "))}</span>` : ""}</div>`; }).join("");
     const stopHtml = (it) => {
       if (it.type === "plan") { const fx = it.fx, from = fx.pl.from ? (fx.pl.from.name || "your pin") : "", ts = fx.tShot;
         const moonL = (isMoonPhoto(fx.p) || /moon/i.test((fx.pl.aim || "") + (fx.pl.notes || ""))) && fx.ll ? `<div class="tl moonl">🌕 Moon at ${T(ts || it.start)}: ${esc(moonAt(ts || it.start, fx.ll))}</div>` : "";
-        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${TR(it.start, it.end)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit Plan (Time, Place)</button></div></div>`; }
+        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${TR(it.start, it.end)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "set by you"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your shot")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit Time and Place</button></div></div>`; }
       if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${TR(it.start, it.end)} <small>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl">${INFO_SVG}Suggested time: ${fx.warn.tip ? esc(fx.warn.label || `${T(fx.warn.a)} – ${T(fx.warn.b)}`) : `${esc(fx.warn.light)}, ${T(fx.warn.a)} – ${T(fx.warn.b)}`}</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change Day or Time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Find a Time That Fits</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
       const st = it.st, n = st.photos.length;
       return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${TR(it.start, it.end)} <small>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint && !st.offLight ? `<div class="tl">${INFO_SVG}Suggested time: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">${INFO_SVG}Suggested time: ${esc(st.offLight)}</div>` : ""}${st.weekNote ? `<div class="tl">${INFO_SVG}Suggested day: ${/weekdays are quieter/.test(st.weekNote) ? "a weekday (quieter)" : "the weekend"}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change Day or Time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
@@ -4312,7 +4312,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       })();
       h += `<div class="tday" data-date="${date}"><h3>${esc(tripDay(date))}${lightCard ? "" : `${sunLine ? `<small>${esc(sunLine)}</small>` : ""}${wxDay ? `<small class="wxday">${esc(wxDay)}</small>` : ""}`}</h3>${lightCard}${dayMap}`;
       for (const part of parts) {
-        if (part.extra) { const it = { type: part.extra.kind, fx: part.extra, start: part.extra.t, end: part.extra.end, tr: null }; h += slot(it, stopHtml(it).replace("· your plan", "· your plan (outside your free times)").replace("· arrive · shot", "· outside your free times · arrive · shot").replace("· your time", "· your time (outside your free times)")); continue; }
+        if (part.extra) { const it = { type: part.extra.kind, fx: part.extra, start: part.extra.t, end: part.extra.end, tr: null }; h += slot(it, stopHtml(it).replace("· set by you", "· set by you (outside your free times)").replace("· arrive · shot", "· outside your free times · arrive · shot").replace("· your time", "· your time (outside your free times)")); continue; }
         h += `<div class="tl tfree" data-a="${part.w.a}" style="color:var(--muted);font-size:15px">Free ${T(part.w.a)} – ${T(part.w.b)}</div>`; prevName = null;
         { let pe = null; for (const it of part.items) { const need = pe === null ? null : pe + ((it.tr && it.tr.min) || 0) * MIN; it.clash = need !== null && it.start < need - 60e3 ? Math.round((need - it.start) / MIN) : 0; it.clashAt = need; pe = Math.max(pe || 0, it.end); } }
         h += part.items.length ? part.items.map((it) => slot(it, stopHtml(it))).join("") : `<div class="note">Nothing planned in this time.</div>`;
@@ -4322,7 +4322,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     if (R.missed.length) h += `<div class="sec tmisssec"><h4>Not planned yet (${R.missed.length})</h4><div class="note">Add more free time and these go in too.</div><button type="button" class="tintbtn tmissadd" id="tMissAdd">Add Free Time</button>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
     if (R.noLoc.length) h += `<div class="sec"><h4>No location yet (${R.noLoc.length})</h4><div class="note">Add a location to these photos and they'll be planned too.</div>${R.noLoc.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.shotPs.length) h += `<div class="sec shotsec"><h4>Shot ✓ (${R.shotPs.length})</h4>${R.shotPs.map((p) => `<div class="tmiss done"><button type="button" class="tick on" data-unshot="${esc(p.id)}" aria-label="Not shot yet"></button><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
-    if (R.skipped.length) h += `<div class="sec"><h4>Removed from plan (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put Back</button></div>`).join("")}</div>`;
+    if (R.skipped.length) h += `<div class="sec"><h4>Removed from itinerary (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put Back</button></div>`).join("")}</div>`;
     if (WX) h += `<div class="note wxnote">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : ""}</div>`;
     h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
     $("tripOut").innerHTML = h; tidyStops($("tripOut")); { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
@@ -4362,16 +4362,16 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
         const time = tpGet("rtTime"), day = $("rtDay").value; if (!time || !day) return;
         const pinsNow = ((c.trip || {}).pins || []).filter((x) => x.id !== pinId);
         pinsNow.push({ id: pinId || newId(), date: day, time, photos: pin ? pin.photos : b.dataset.ids.split(",") });
-        saveTrip(c, { pins: pinsNow }); toast("Time changed. The rest of the plan moves around it.");
+        saveTrip(c, { pins: pinsNow }); toast("Time changed. The rest of the itinerary moves around it.");
       };
     });
     let cardKey;
     if ($("pinReset")) $("pinReset").onclick = () => { const old = (c.trip || {}).pins || []; saveTrip(c, { pins: [] }); toast("The app is choosing all the times again.", { label: "Undo", run: () => saveTrip(c, { pins: old }) }); };
     // Skip a stop (swipe, or the red minus in Edit): its photos go to "Skipped", with Undo
     const skipSlot = (sl) => { const ids = (sl.dataset.ids || "").split(",").filter(Boolean); if (!ids.length) return; const tr0 = c.trip || {}, oldSkip = tr0.skip || [], oldPins = tr0.pins || [];
-      saveTrip(c, { skip: [...new Set([...oldSkip, ...ids])], pins: oldPins.filter((x) => x.id !== sl.dataset.pin) }); toast("Removed from the plan. It's under Removed from plan at the bottom.", { label: "Undo", run: () => saveTrip(c, { skip: oldSkip, pins: oldPins }) }); };
+      saveTrip(c, { skip: [...new Set([...oldSkip, ...ids])], pins: oldPins.filter((x) => x.id !== sl.dataset.pin) }); toast("Removed from the itinerary. It's under Removed from itinerary at the bottom.", { label: "Undo", run: () => saveTrip(c, { skip: oldSkip, pins: oldPins }) }); };
     const slotName = (sl) => { const tn = sl.querySelector(".tn"); return tn ? tn.childNodes[0].textContent.trim() : "this stop"; };
-    $("tripOut").querySelectorAll("[data-minus]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const sl = b.closest(".tslot"); actionSheet(`Remove ${slotName(sl)} from the plan? The spot and its photos stay in the city.`, [{ label: "Remove from Plan", danger: true, run: () => skipSlot(sl) }]); });
+    $("tripOut").querySelectorAll("[data-minus]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const sl = b.closest(".tslot"); actionSheet(`Remove ${slotName(sl)} from the itinerary? The spot and its photos stay in the city.`, [{ label: "Remove from Itinerary", danger: true, run: () => skipSlot(sl) }]); });
     // Swipe a stop left for Change time and Skip (like Mail)
     $("tripOut").querySelectorAll(".tsw").forEach((row) => {
       const card = row.querySelector(".tstop"); const W = row.querySelectorAll(".swacts button").length * 88; let d = null, off = 0;
@@ -4405,7 +4405,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       const openCard = () => { if (!card.classList.contains("open")) { card.classList.add("open"); (window.__tripOpen = window.__tripOpen || new Set()).add(cardKey(card)); } };
       const acts = [
         { label: "Change Day or Time", run: () => { openCard(); const rb = card.querySelector("[data-retime]"); if (rb) { rb.click(); setTimeout(() => { const bx = card.querySelector(".retime"); if (bx) bx.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50); } } },
-        { label: `Change best light${common.length ? ` (now ${common.map(L).join(", ")})` : ""}`, run: () => setTimeout(() => actionSheet(ps.length > 1 ? `Best light for these ${ps.length} photos` : "Best light for this photo", LIGHTS.filter(([k]) => k !== "moon").map(([k, lab]) => ({ label: `${common.length === 1 && common[0] === k ? "✓ " : ""}${lab}`, run: async () => { for (const p of ps) await updatePhoto(p.id, { lights: [k].concat(lightsOf(p).includes("moon") ? ["moon"] : []), light: null }); toast(`Best light set to ${lab}. The plan moves around it.`); } }))), 30) },
+        { label: `Change best light${common.length ? ` (now ${common.map(L).join(", ")})` : ""}`, run: () => setTimeout(() => actionSheet(ps.length > 1 ? `Best light for these ${ps.length} photos` : "Best light for this photo", LIGHTS.filter(([k]) => k !== "moon").map(([k, lab]) => ({ label: `${common.length === 1 && common[0] === k ? "✓ " : ""}${lab}`, run: async () => { for (const p of ps) await updatePhoto(p.id, { lights: [k].concat(lightsOf(p).includes("moon") ? ["moon"] : []), light: null }); toast(`Best light set to ${lab}. The itinerary moves around it.`); } }))), 30) },
         { label: ps.length > 1 ? `See the ${ps.length} photos` : "See the photo", run: () => openLightboxById(ps[0].id) },
       ];
       const slots = [...$("tripOut").querySelectorAll(".tday .tslot")], idx = slots.indexOf(sl);
@@ -4413,7 +4413,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       if (idx > 0) { const up = slots[idx - 1]; acts.splice(1, 0, { label: `Move earlier (before ${(up.querySelector(".tn") || {}).textContent ? up.querySelector(".tn").childNodes[0].textContent.trim() : "the stop before"})`, run: () => { const prev = anchorBefore(up); if (prev && prev !== sl) tripCommit(c, R, sl, prev, up.closest(".tday")); } }); }
       if (idx >= 0 && idx < slots.length - 1) { const dn = slots[idx + 1]; acts.splice(idx > 0 ? 2 : 1, 0, { label: `Move later (after ${dn.querySelector(".tn") ? dn.querySelector(".tn").childNodes[0].textContent.trim() : "the next stop"})`, run: () => tripCommit(c, R, sl, dn, dn.closest(".tday")) }); }
       const unpin = card.querySelector("[data-unpin]"); if (unpin) acts.push({ label: "Find a Time That Fits", run: () => unpin.click() });
-      const skip = card.querySelector("[data-skip]"); if (skip) acts.push({ label: "Remove from Plan", danger: true, run: () => skip.click() });
+      const skip = card.querySelector("[data-skip]"); if (skip) acts.push({ label: "Remove from Itinerary", danger: true, run: () => skip.click() });
       actionSheet(name, acts);
     });
     // Tap a stop to open or close its details; open ones stay open when the plan redraws
