@@ -34,6 +34,7 @@ body {
   padding-block: 0 48px;
 }
 .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+body.cityview header.top { display: none; }
 header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 20px; flex-wrap: wrap; }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em; margin: 0; }
 h1 span { color: var(--accent); }
@@ -149,6 +150,8 @@ body.selecting { padding-bottom: 120px; }
 .sdpic { background: #000; min-height: 1px; } .sdpic:has(img:not([src])) { aspect-ratio: 4 / 3; } .sdpic img { width: 100%; max-height: 62vh; object-fit: contain; display: block; } /* v120: the whole photo, never cropped (Photos app), like Free Photo */
 .sdpic, .sdbody, #sdCred { flex: none; } .sdbody { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; } .sdbody .sdgrp { background: var(--panel-2); } .sdbody .sdgrp .setrow { padding: 11px 16px; }
 .sdname { font: 700 22px/1.25 var(--font-body); margin: 8px 0 0; } .sdwhy { margin: 0; font-size: 17px; line-height: 1.35; }
+/* v171 (critique #5): no photo found yet = the top of the page is a big See Photos tile, so the page still leads with photos */
+.sdnopic { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; aspect-ratio: 16 / 9; margin: 12px 16px 0; border-radius: 12px; background: var(--panel-2); color: var(--accent); text-decoration: none; font: 600 17px var(--font-body); } .sdnopic svg { width: 40px; height: 40px; }
 .gofoot { font-size: 15px; color: var(--muted); padding: 6px 16px 0; line-height: 1.35; }
 #goView .gogrp { margin-top: 8px; } #goView .sdrow { flex-direction: column; align-items: flex-start; gap: 2px; padding: 11px 16px; } #goView .sdv { font-size: 17px; }
 .sdlab { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; margin-top: 6px; }
@@ -337,6 +340,12 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .switch { -webkit-appearance: none; appearance: none; width: 51px; height: 31px; border-radius: 999px; background: #39393d; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
 .switch:checked { background: #30d158; } .switch:checked::after { transform: translateX(20px); }
+/* v171 time and date pills, like Calendar's compact pickers */
+.tpill { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 104px; padding: 0 14px; box-sizing: border-box; border-radius: 10px; background: rgba(118,118,128,.24); color: var(--fg); font: 17px var(--font-body); }
+.tpill.empty { color: var(--muted); }
+.tpill input[type=time] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; padding: 0; border: 0; cursor: pointer; -webkit-appearance: none; appearance: none; font-size: 16px; }
+.tpill:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+#tripAdd input#tripDate { width: auto; min-height: 44px; border: 0; border-radius: 10px; background: rgba(118,118,128,.24); font-size: 17px; padding: 0 14px; }
 .tpick { display: flex; gap: 4px; }
 .tpick select { font: 15px var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 7px 4px; min-width: 0; flex: 1 1 auto; }
 .twin.editing { border-color: var(--accent); }
@@ -584,6 +593,16 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 .group h3 .prio.prio-must { background: var(--accent); color: var(--accent-ink); }
 .group h3 .prio.prio-maybe { background: transparent; border: 1px dashed var(--line); }
 .group.confirm h3 { color: var(--accent); }
+/* v171 (Jamie OK'd critique #2): on iPhone the photo page scrolls as one page, like the Photos info panel; the top bar stays put */
+@media (max-width: 899px) {
+  .lb { display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+  .lb .stage { height: auto; min-height: 42svh; }
+  .lb .stage img { max-height: 62svh; }
+  .lb .stage::before { position: fixed; top: 0; height: calc(env(safe-area-inset-top, 0px) + 56px); }
+  .lb .close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: max(16px, calc(env(safe-area-inset-left, 0px) + 4px)); }
+  .lb .topacts { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); right: max(16px, calc(env(safe-area-inset-right, 0px) + 4px)); }
+  .lb .panel { max-height: none; overflow: visible; }
+}
 .lb .lbback { background: none; border-radius: 0; padding: 8px 4px; font-size: 17px; color: var(--accent); border: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lbShot { width: auto; padding: 0 14px; font-size: 15px; }
 .bigdir { display: block; width: 100%; text-align: center; margin-top: 12px; padding: 12px; font-size: 17px; font-weight: 600; text-decoration: none; box-sizing: border-box; }
@@ -605,6 +624,19 @@ html.hasupd .sheet, html.hasupd .lb, html.hasupd .zoom, html.hasupd .trip { top:
 #sheet .fldlab input, #sheet .sugsearch input { background: var(--field); border: 1px solid var(--field-line); border-radius: 10px; padding: 11px 12px; font-size: 17px; color: var(--fg); }
 #sheet .fldlab input:focus, #sheet .sugsearch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 #sheet .fldlab input::placeholder, #sheet .sugsearch input::placeholder { color: #8e8e93; }
+/* v171 card sheet for typing (Find Photo Spots, Add a City): like New Event in Calendar */
+.sheet.form .sheetbox, .sheet.form.typing .sheetbox { top: calc(env(safe-area-inset-top, 0px) + 10px); height: auto; max-width: 600px; padding: 0; gap: 0; }
+.sheet.form .sheetglass { flex: 1 1 auto; border-radius: 12px 12px 0 0; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sheet.form .sheetgroup { flex: 1 1 auto; max-height: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sheet.form #sheetCancel { display: none; }
+.formhead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+.formhead b { font: 600 17px var(--font-body); text-align: center; color: var(--fg); }
+.formhead .navlink { background: none; border: 0; color: var(--accent); font: 17px var(--font-body); padding: 0 4px; min-height: 44px; min-width: 44px; cursor: pointer; justify-self: start; }
+.formhead .navgo { justify-self: end; font-weight: 600; } .formhead .navgo:disabled { color: var(--muted); cursor: default; }
+.sheet.form .fldlab { border-top: 0; padding: 14px 16px 4px; align-items: stretch; }
+.sheet.form .fldlab > span { padding-left: 4px; }
+.formfoot { margin: 10px 20px 16px; color: var(--muted); font-size: 15px; line-height: 1.35; }
+.sheet.form.typing .formfoot { display: none; }
 .fldlab { display: flex; flex-direction: column; align-items: stretch; gap: 4px; } .fldlab > span { font-size: 15px; color: var(--muted); text-align: left; padding-left: 2px; }
 .donebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .donebar .btn { min-width: 120px; }
@@ -680,7 +712,7 @@ button.setrow { cursor: pointer; } button.setrow:active { background: var(--pane
 .tripbtn .chev { color: var(--muted); font-weight: 400; font-size: 18px; margin-left: 10px; }
 #cityTop .tripbtn { margin-bottom: 0; } #cityTop:empty { display: none; }
 .navacts { display: flex; gap: 18px; }
-.group h3 .pstar { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.group h3 .pstar { font-size: 24px; font-weight: 400; white-space: nowrap; min-width: 44px; min-height: 44px; padding: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* v112 (Jamie: boxes that should match must match exactly): ONE row style for every big action row, home and city page alike */
 .btn.rowbtn, .drop .btn.rowbtn, #cityTop .btn.rowbtn { width: 100%; margin: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 14px 16px; font: 600 17px/1.25 var(--font-body); border: 1px solid var(--line); border-radius: 12px; min-height: 68px; box-sizing: border-box; }
@@ -721,6 +753,11 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 .zoom .zcred { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.75)); font-size: 13px; z-index: 2; }
 .zoom .zcred a { color: rgba(255,255,255,.85); text-decoration: none; }
 .zoom:has(.zcred:not([hidden])) .ztrash { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+/* v171 (Jamie OK'd critique #4): photo first on the left like the App Store and Photos lists; See Photos is a plain blue word with the same 44pt tap area */
+.sugrow:has(.sugthumb) { display: grid; grid-template-columns: auto 60px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.sugrow .sugtick { grid-column: 1; grid-row: 1; } .sugrow .sugthumb { grid-column: 2; grid-row: 1; margin-left: 0; } .sugrow .sugt { grid-column: 3; grid-row: 1; }
+.sugrow .sugline { grid-column: 2 / -1; grid-row: 2; }
+.sugrow .sugsee { background: none; padding: 6px 0 6px 12px; }
 .sugthumb { cursor: zoom-in; } img[src^="data:image/svg"] { outline: 1px solid var(--line); outline-offset: -1px; } /* the camera placeholder keeps its tile shape on any background */ #frBig { cursor: zoom-in; }
 .tempty .sugok { display: block; margin: 8px auto 0; min-height: 44px; background: none; border: 0; color: var(--accent); font: 17px var(--font-body); cursor: pointer; }
 /* v134 Apple HIG sweep: every tap target is at least 44 x 44 pt, even when the button looks smaller (Apple: "at least 44x44 pt"). An invisible ::before grows the tap area. */
@@ -735,6 +772,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
 .tinfo { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tinfo .tip { margin: 0; }
 .tstop .acts.acts2 { gap: 20px; justify-content: flex-start; } .tstop .acts.acts2 .btn { background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 400; font-size: 15px; }
+/* v171 (critique #9): Analyze intro is one short line, lined up with the button edges */
+#anBody .anintro { margin: 4px 0 16px; padding: 0; font-size: 17px; line-height: 1.35; color: var(--muted); } #anBody .anfoot { margin-left: 0; margin-right: 0; margin-top: 10px; }
 .findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 22px; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 20px; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anrech { display: flex; align-items: baseline; justify-content: space-between; margin-top: 22px; } .anrech .seth { margin: 0 16px; } .anrech .navlink { margin-right: 8px; } .setrow.anrecrow { gap: 12px; justify-content: flex-start; color: var(--fg); text-align: left; min-height: 60px; } .anrecrow img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; } .anrecrow > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .anrecrow .anrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } .anrecrow small { color: var(--muted); font-size: 15px; } .anrecrow .chev { color: var(--muted); } .ansave { margin-top: 4px; } .anfoot { margin-bottom: 18px; } .another { display: block; margin: 6px auto 0; min-height: 44px; font-size: 17px; } .ansaved { margin-bottom: 14px; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 15px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 22px; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 20px; } .antips .setrow span { font-size: 15px; line-height: 20px; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 </style>
 
@@ -752,9 +791,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <div class="cities" id="cities"><span class="loading">Loading your cities…</span></div>
     <div class="home" id="home" hidden>
       <div class="homeacts">
-        <button type="button" class="btn hact rowbtn" id="findOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find photo spots<small>Best photo locations in any city</small></span><span class="chev">›</span></button>
-        <button type="button" class="btn hact rowbtn" id="anOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"/></svg></span>Analyze a photo<small>Location, light, lens and settings</small></span><span class="chev">›</span></button>
-        <button type="button" class="btn hact rowbtn" id="addOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>Add a city<small>Start a city for your own spots</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="findOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find Photo Spots<small>Best spots in any city</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="anOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"/></svg></span>Analyze a Photo<small>Location, light and lens</small></span><span class="chev">›</span></button>
+        <button type="button" class="btn hact rowbtn" id="addOpen"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>Add a City<small>For your own spots</small></span><span class="chev">›</span></button>
       </div>
       <div class="homehead" hidden>
         <input id="pickSearch" type="search" placeholder="Find or add a city" aria-label="Find or add a city" autocomplete="off">
@@ -766,8 +805,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   </section>
 
   <div id="cityTop"></div>
-  <section class="drop" id="drop" aria-label="Add photos">
-    <label class="btn tripbtn addbtn addrow rowbtn" for="filePick"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 20H4V6h9V4H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-9h-2v9zm-7.79-3.17l-1.96-2.36L5.5 18h11l-3.54-4.71zM20 4V1h-2v3h-3c.01.01 0 2 0 2h3v2.99c.01.01 2 0 2 0V6h3V4h-3z"/></svg></span>Add photos<small>From your Photos app</small></span><span class="chev">›</span></label>
+  <section class="drop" id="drop" aria-label="Add Photos">
+    <label class="btn tripbtn addbtn addrow rowbtn" for="filePick"><span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 20H4V6h9V4H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-9h-2v9zm-7.79-3.17l-1.96-2.36L5.5 18h11l-3.54-4.71zM20 4V1h-2v3h-3c.01.01 0 2 0 2h3v2.99c.01.01 2 0 2 0V6h3V4h-3z"/></svg></span>Add Photos<small>From your Photos app</small></span><span class="chev">›</span></label>
     <input id="filePick" type="file" accept="image/*" multiple class="sr">
     <span class="tocity" id="toCity" hidden></span>
   </section>
@@ -778,7 +817,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
 
 </div>
 
-<div class="trip anscr" id="anScr" hidden role="dialog" aria-modal="true" aria-label="Analyze a photo">
+<div class="trip anscr" id="anScr" hidden role="dialog" aria-modal="true" aria-label="Analyze a Photo">
   <div class="tripin">
     <div class="navrow"><button class="navlink" id="anBack" type="button">‹ Back</button></div>
     <div class="ctitle trtitle"><b>Analyze a Photo</b></div>
@@ -796,7 +835,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">171</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">172</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -842,7 +881,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <div class="sec" aria-labelledby="hPlan">
       <h4 id="hPlan">My plan</h4>
       <div id="planList"></div>
-      <button class="btn" id="planAdd" type="button">+ Add a plan</button>
+      <button class="btn" id="planAdd" type="button">+ Add a Plan</button>
       <div class="facegrp" role="group" aria-label="Facing">
       <div id="faceView" class="loc"></div>
       <form class="row2" id="faceForm">
@@ -897,7 +936,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <div class="bar">
       <select id="lbCity" class="sm" aria-label="Move to city"></select>
       <form id="lbNewCity" class="row2" hidden><input id="lbNewCityName" type="search" name="shot-move-q" placeholder="New city name" aria-label="New city name" autocomplete="off"><input id="lbNewCityCountry" type="text" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button><button class="btn ghost" type="button" id="lbNewCityCancel">Cancel</button></form>
-      <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete photo</button></span>
+      <span id="lbDelWrap"><button class="btn danger" id="lbDel">Delete Photo</button></span>
       <span class="info" id="lbInfo"></span>
     </div>
   </div>
@@ -906,7 +945,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   <img id="zoomImg" alt="" draggable="false">
   <button class="btn close" id="zoomClose" type="button">Close</button>
   <button class="btn zrep" id="zoomReplace" type="button">Replace</button>
-  <button class="trash ztrash" id="zoomDel" type="button" aria-label="Delete photo">🗑</button>
+  <button class="trash ztrash" id="zoomDel" type="button" aria-label="Delete Photo">🗑</button>
   <input type="file" id="replaceFile" accept="image/*" hidden>
   <div class="zhint" id="zoomHint">Pinch or double-tap to zoom · drag to look around</div>
   <div class="zcount" id="zoomCount" hidden></div>
@@ -920,7 +959,6 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <div class="ctitle trtitle"><b id="tripTitle">Shot plan</b></div>
     <button type="button" class="freerow" id="freeRow" aria-expanded="false" aria-controls="freeSec"><span class="fl">Free times</span><span class="fv" id="freeSum"></span><span class="chev">›</span></button>
     <div class="sec freesec" id="freeSec">
-      <h4>When you're free to shoot</h4>
       <div id="tripWins"></div>
       <form class="tripadd" id="tripAdd">
         <label>Day<input id="tripDate" type="date" required></label>
@@ -1417,7 +1455,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       const exact = state.photos.find((p) => p.sha === sha);
       if (exact) {
         const ec = state.cities.find((c) => c.id === exact.cityId);
-        q.set("warn", `Already saved${ec ? " in " + esc(ec.name) : ""}. Skipped. <small>${esc(exact.spot || "No spot name yet")}</small>`, [{ label: "Show it", run: () => { selectCity(exact.cityId); openLightboxById(exact.id); } }, { label: "OK", cls: "ghost", run: () => q.done(0) }]);
+        q.set("warn", `Already saved${ec ? " in " + esc(ec.name) : ""}. Skipped. <small>${esc(exact.spot || "No spot name yet")}</small>`, [{ label: "Show It", run: () => { selectCity(exact.cityId); openLightboxById(exact.id); } }, { label: "OK", cls: "ghost", run: () => q.done(0) }]);
         return;
       }
       let src;
@@ -1443,8 +1481,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       const saved = { id, ...doc };
       if (near) {
         q.set("warn", `Saved, but it looks like a photo you already have in ${esc(city ? city.name : "this city")}. <small>Keep both, or remove this new one.</small>`, [
-          { label: "Keep both", run: () => q.done(0) },
-          { label: "Remove new one", cls: "danger", run: async () => { await deletePhoto(id, true); q.done(0); } },
+          { label: "Keep Both", run: () => q.done(0) },
+          { label: "Remove New One", cls: "danger", run: async () => { await deletePhoto(id, true); q.done(0); } },
           { label: "Compare", cls: "ghost", run: () => openLightboxById(near.id) },
         ]);
       } else {
@@ -1457,7 +1495,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       // Clean up any half-finished upload so nothing is left orphaned.
       for (const a of [fullId, thumbId]) if (a) { try { await state.assets.delete(a); } catch {} }
       q.set("err", esc(errText(e)) + ` <small>${esc(file.name || "Pasted photo")}</small>`, [
-        { label: "Try again", cls: "primary", run: () => { qChain = qChain.then(() => saveOne(file, cityId, q)).catch(() => {}); } },
+        { label: "Try Again", cls: "primary", run: () => { qChain = qChain.then(() => saveOne(file, cityId, q)).catch(() => {}); } },
         { label: "Dismiss", cls: "ghost", run: () => q.done(0) },
       ]);
     }
@@ -1641,7 +1679,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open");
     $("sheetCancel").focus();
   }
-  function closeSheet() { $("sheetCancel").textContent = "Cancel"; $("sheet").classList.remove("open", "full", "typing"); $("sheet").hidden = true; }
+  function closeSheet() { $("sheetCancel").textContent = "Cancel"; $("sheet").classList.remove("open", "full", "typing", "form"); $("sheet").hidden = true; }
   // After press-and-hold the sheet opens under your finger; ignore the lift-off tap so it doesn't close straight away.
   let sheetOpenedAt = 0, sheetFromHold = false; const sheetJustOpened = () => Date.now() - sheetOpenedAt < 450;
   $("sheetCancel").onclick = () => { if (!sheetJustOpened()) closeSheet(); }; $("sheetBg").onclick = () => { if (!sheetJustOpened()) closeSheet(); };
@@ -1691,7 +1729,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const box = $("cities");
     if (!state.citiesLoaded) return;
     const home = state.view === "home";
-    $("home").hidden = !home; $("citysec").classList.toggle("incity", !home);
+    $("home").hidden = !home; $("citysec").classList.toggle("incity", !home); document.body.classList.toggle("cityview", !home);
     $("drop").hidden = home; $("gallery").hidden = home; renderCityTop();
     if (home) { box.innerHTML = ""; box.hidden = true; renderHome(); return; }
     box.hidden = false;
@@ -1721,7 +1759,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const keys = [...by.keys()].sort((a, b) => (a === "No country yet") - (b === "No country yet") || a.localeCompare(b));
     const nU = cityPhotos(UNSORTED).length;
     let h = "";
-    if (window.SHOT_LOCAL && !q && state.photos && state.photos.length) { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; if (d === null || d >= 7) h += `<div class="bknudge"><span><b>${d === null ? "Not backed up yet" : `Last backed up ${d} days ago`}</b><br>Your photos live only on this phone.</span><button type="button" class="btn primary sm" id="bkNow">Back up now</button></div>`; }
+    if (window.SHOT_LOCAL && !q && state.photos && state.photos.length) { const l = window.shotLastBackup && window.shotLastBackup(); const d = l ? Math.floor((Date.now() - Date.parse(l)) / 864e5) : null; if (d === null || d >= 7) h += `<div class="bknudge"><span><b>${d === null ? "Not backed up yet" : `Last backed up ${d} days ago`}</b><br>Your photos live only on this phone.</span><button type="button" class="btn primary sm" id="bkNow">Back Up Now</button></div>`; }
     if (!q && (nU || window.__showUns)) h += `<button type="button" class="pcity uns" data-id="${UNSORTED}"><span>Unsorted<small>Photos you haven't put in a city yet</small></span><span class="n">${nU} ›</span></button>`;
     h += keys.map((k) => { const cs = by.get(k); const n = cs.reduce((a, c) => a + cityPhotos(c.id).length, 0);
       const fold = !q && folded.has(k);
@@ -1733,7 +1771,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (typed && (sug.length || !haveIt)) {
       sug = sug.filter((w) => !state.cities.some((c) => sameCity(c, w)));
       const asTyped = typed.split(",")[0].trim() || typed;
-      h += `<div class="pacts">${sug.length ? `<h6>${canFind() ? "Find photo spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${canFind() ? LOC_SVG + "Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${canFind() ? `${LOC_SVG}Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
+      h += `<div class="pacts">${sug.length ? `<h6>${canFind() ? "Find Photo Spots" : "Add a new city"}</h6>` : ""}${sug.map((w, i) => `<button type="button" class="btn${i || list.length ? "" : " primary"} pworld" data-i="${i}">${canFind() ? LOC_SVG + "Photo spots in " : "＋ "}${esc(w.name)}<small>${esc(w.region ? w.region + ", " + w.country : w.country)}</small></button>`).join("")}${haveIt ? "" : `<button type="button" class="btn${sug.length || list.length ? " ghost" : " primary"}" id="pickAdd" data-name="${esc(asTyped)}">${canFind() ? `${LOC_SVG}Photo spots in “${esc(asTyped)}”` : `＋ Add “${esc(asTyped)}” as a new city`}${sug.length ? " (as typed)" : ""}</button>`}</div>`;
     }
     $("pickList").innerHTML = h; if ($("emptyShared")) $("emptyShared").onclick = () => $("shOpen").click(); if ($("emptyFind")) $("emptyFind").onclick = () => $("findOpen").click();
     const bn = $("bkNow"); if (bn) bn.onclick = async () => { const b = $("bkBtn"); if (b) { await b.onclick(); renderHome(); } };
@@ -1759,9 +1797,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   function openFind(pre) {
     // A search for this city still running (or picked up after the app was closed): show it, don't ask again
     if (pre && canFind() && ((spotSugs[pre.id] || {}).status === "looking" || (window.shotServer && jobGet(pre)))) { openSuggest(pre); return; }
-    if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find photo spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
+    if (!canFind()) { openSheetHtml(`<div class="sheettitle">Find Photo Spots<br><br>This uses your AI key. Add it in Settings at the bottom of the home page, under AI key, then come back here.</div>`); return; }
     // Jamie (30 Nov): in order: subject, city (see it's right), then the Find spots button under the city. Nothing starts on its own.
-    openSheetHtml(`<div class="sheettitle ft">Find photo spots</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><div class="shrow fsgorow"><button type="button" class="tintbtn" id="fsGo" disabled>Find spots</button></div>`);
+    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Find Photo Spots</b><button type="button" class="navlink navgo" id="fsGo" disabled>Find</button></div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="fsWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="${pre ? "search" : "next"}"></label><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="fsIn" name="shot-find-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search"></label><div id="fsList"></div><p class="formfoot">Choose a city, then tap Find. Add a subject for only those spots.</p>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
     const pick = (r) => { chosen = r; $("fsIn").value = label(r); $("fsList").innerHTML = ""; $("sheet").classList.remove("typing"); $("fsGo").disabled = false; $("fsIn").blur(); };
@@ -1783,17 +1821,17 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   function openAddCity() {
     // v98 (Jamie): same City box as Find photo spots; tapping a city fills the box, then the Add city button under it. Nothing is added on its own.
-    openSheetHtml(`<div class="sheettitle ft">Add a city<br><small>A page for your own photos and spots.</small></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><div class="shrow fsgorow"><button class="tintbtn" id="acGo" type="button" disabled>Add city</button></div>`);
+    openFormSheet(`<div class="formhead"><button type="button" class="navlink" id="formCancel">Cancel</button><b>Add a City</b><button class="navlink navgo" id="acGo" type="button" disabled>Add</button></div><label class="shrow fldlab"><span>Ci&#8203;ty</span><input type="search" id="acIn" name="shot-add-q" placeholder="New York, London, Tokyo" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done"></label><div id="acList"></div><p class="formfoot">A page for your own photos and spots.</p>`);
     let rows = [], chosen = null;
     const label = (r) => [r.name, r.region, r.country && normName(r.country) !== normName(r.name) ? r.country : ""].filter(Boolean).join(", ");
-    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open " + r.c.name : "Add city"; $("acIn").blur(); };
+    const pick = (r) => { chosen = r; $("acIn").value = label(r); $("acList").innerHTML = ""; $("sheet").classList.remove("typing"); $("acGo").disabled = false; $("acGo").textContent = r.c ? "Open" : "Add"; $("acIn").blur(); };
     const go = async () => { const r = chosen; if (!r) return; closeSheet(); if (r.c) { selectCity(r.c.id); return; } const id = await ensureCity(r.name, r.country || undefined, r.region); if (id) { selectCity(id); toast(`${r.name} added.`); } };
     const draw = () => { const v = $("acIn").value.trim().replace(/\s+/g, " ").slice(0, 80), name = v.split(",")[0].trim(), q = normName(name);
       rows = (v ? suggestCities(v) : []).map((w) => ({ name: w.name, country: w.country, region: w.region, c: state.cities.find((c) => sameCity(c, w)) }));
       if (name && !aliasOf(name, v.split(",").slice(1).join(" ")) && !rows.some((r) => normName(r.name) === q)) rows.push({ name, country: "", typed: true, c: state.cities.find((c) => normName(c.name) === q) });
       $("acList").innerHTML = rows.map((r, i) => `<button type="button" class="sheetbtn" data-i="${i}">${esc(r.name)}<small>${esc([r.region ? r.region + ", " + r.country : r.country, r.c ? "in your list" : r.typed ? "as typed" : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
       $("acList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pick(rows[+b.dataset.i])); $("sheet").classList.toggle("typing", rows.length > 0); };
-    $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add city"; draw(); };
+    $("acIn").oninput = () => { chosen = null; $("acGo").disabled = true; $("acGo").textContent = "Add"; draw(); };
     $("acIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (chosen) go(); else if (rows[0]) pick(rows[0]); } };
     $("acGo").onclick = go;
     setTimeout(() => $("acIn").focus(), 50);
@@ -1888,7 +1926,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (state.cityId !== UNSORTED && all.length) {
       const c = state.cities.find((x) => x.id === state.cityId) || {}; const nw = ((c.trip || {}).windows || []).length;
       const tb = document.createElement("button"); tb.type = "button"; tb.className = "btn tripbtn rowbtn"; tb.id = "tripOpen";
-      tb.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></svg></span>Plan my shots<small>Choose what to shoot and when</small></span><span class="chev">›</span>`;
+      tb.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></svg></span>Plan My Shots<small>What to shoot and when</small></span><span class="chev">›</span>`;
       tb.onclick = () => openTrip(state.cityId); g.appendChild(tb);
     }
     if (state.cityId !== UNSORTED && editing.city) g.prepend(cityTools());
@@ -1973,7 +2011,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   // ---------- Share a city: a copy for a friend (spots, tips, camera notes, Shot plan; photos optional) ----------
   const myName = () => { try { return localStorage.getItem("shot.myName") || ""; } catch { return ""; } };
-  function openSheetHtml(html) { $("sheetCancel").textContent = "Cancel"; const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
+  // v171 (Jamie OK'd critique #3): typing goes in Apple's card sheet (Cancel left, title, action right), never in an options menu
+  function openFormSheet(html) { const g = openSheetHtml(html); $("sheet").classList.add("form"); $("formCancel").onclick = () => closeSheet(); return g; }
+  function openSheetHtml(html) { $("sheetCancel").textContent = "Cancel"; const g = $("sheetGroup"); delete g.dataset.sug; $("sheet").classList.remove("full", "typing", "form"); g.innerHTML = html; sheetOpenedAt = 0; const sh = $("sheet"); sh.hidden = false; sh.classList.remove("open"); void sh.offsetWidth; sh.classList.add("open"); return g; }
   function openShare(c) {
     const ps = cityPhotos(c.id), nPh = ps.filter(hasPhoto).length, nRef = ps.filter((p) => hasPhoto(p) && p.ref).length, nPl = placeGroups(ps).length;
     const shotPlan = c.trip && (c.trip.windows || []).length;
@@ -2018,7 +2058,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const mine = state.cities.find((x) => normName(x.name) === normName(d.city.name)), who = d.from || "a friend";
     const g = openSheetHtml(`<div class="sheettitle">${esc(d.city.name)} from ${esc(who)}<br>${nPl} place${nPl === 1 ? "" : "s"}${nPh ? `, ${nPh} photo${nPh === 1 ? "" : "s"}` : ", no photos"}${d.city.trip && (d.city.trip.windows || []).length ? ", with their Shot plan" : ""}</div>
       <button type="button" class="sheetbtn" id="imSep">Add as Its Own City<small>Shows as “${esc(d.city.name)} · from ${esc(d.from || "shared")}”. Your own places and plans aren't touched.</small></button>
-      ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy link</button>, open Shotinerary, then tap Settings, then Open a Shared City…</div>` : ""}
+      ${d.viaLink && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="sugnote note">Using Shotinerary from your Home Screen? It keeps its own list, so add it there instead: <button type="button" class="linkbtn" id="imCopy">Copy Link</button>, open Shotinerary, then tap Settings, then Open a Shared City…</div>` : ""}
       ${mine ? `<button type="button" class="sheetbtn" id="imAdd">Add to My ${esc(mine.name)}<small>Adds their places to yours. Nothing of yours is changed or removed. Their Shot plan times aren't copied.</small></button>` : ""}`);
     const go = async (mode) => {
       if (sheetJustOpened()) return; closeSheet(); toast("Adding…");
@@ -2049,7 +2089,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   function sugSave(c, s) { try { localStorage.setItem(sugKey(c, s.want), JSON.stringify({ list: s.list, at: new Date().toISOString(), want: s.want || "", pv: pvOf(s.want), searches: s.searches || 0, noWeb: !!s.noWeb })); } catch {} } // a list you just searched isn't "saved from before"
   function suggestBtn() {
     const c = state.cities.find((x) => x.id === state.cityId); const b = document.createElement("button"); b.type = "button"; b.className = "btn tripbtn rowbtn"; b.id = "suggestOpen";
-    b.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find photo spots<small>Best photo locations in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
+    b.innerHTML = `<span><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>Find Photo Spots<small>Best spots in ${esc(c ? c.name : "this city")}</small></span><span class="chev">›</span>`; b.onclick = () => openFind(c); return b;
   }
   function renderCityTop() { const t = $("cityTop"); if (!t) return; t.innerHTML = ""; if (state.view !== "home" && state.cityId && state.cityId !== UNSORTED && canFind() && state.cities.some((x) => x.id === state.cityId)) t.appendChild(suggestBtn()); }
   // Style: what Jamie likes to shoot (optional), remembered on this phone
@@ -2179,15 +2219,15 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       const seen = new Set(base.map((r) => normName(r.spot_name)));
       s.list = base.concat(got.filter((r) => !seen.has(normName(r.spot_name))).map((r) => { const e = early.get(normName(r.spot_name)); return e ? Object.assign(r, { _ft: e._ft, _fv: e._fv, light: e.light, editLight: e.editLight }) : r; }));
       s.picked = new Set(s.list.map((r, i) => pickedNames.has(normName(r.spot_name)) ? i : -1).filter((i) => i >= 0));
-      s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest more to try again, or Search for something specific.`; else sugSave(c, s);
+      s.status = "done"; s.savedAt = null; s.foundAt = new Date().toISOString(); if (!got.length) s.error = s.list.length ? "No new spots came back this time." : `No photo spots came back for ${c.name}. Tap Suggest More to try again, or Search for something specific.`; else sugSave(c, s);
     } catch (e) { const code = e && e.code;
       // Jamie (4 Dec, Tampa): spots already on screen stay when a search fails part-way; only a cancel takes them away
       const kept = early.size && code !== "cancelled"; if (early.size && !kept) { s.list = base; s.picked.clear(); } s.status = s.list.length ? "done" : "error"; s.errCode = code || "";
       if (code === "daily_limit") { const t = e.retryAt && new Date(e.retryAt); s.limitMsg = t && !isNaN(t) ? `You've used today's searches. You can search again after ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !use24 })}${t.toDateString() !== new Date().toDateString() ? " tomorrow" : ""}.` : "You've used today's searches. Try again later today or tomorrow."; }
-      if (kept) { if (s.timedOut) jobSet(c, null); s.error = "The search stopped before it finished, so these are the spots it found so far. Tap Suggest more to look for others."; }
+      if (kept) { if (s.timedOut) jobSet(c, null); s.error = "The search stopped before it finished, so these are the spots it found so far. Tap Suggest More to look for others."; }
       else if (s.timedOut) { jobSet(c, null); s.error = `This search took more than ${window.shotServer ? 12 : 5} minutes, so it was stopped. Try again in a little while.`; }
-      else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try again.";
-      else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try again.";
+      else if (s.dead || (code === "network" && s.hidden)) s.error = "The search was interrupted, because the screen locked or you switched apps (a text message can do it too). Keep Shotinerary open on screen while it searches (about 1 to 3 minutes), then tap Try Again.";
+      else if (code === "network") s.error = "The connection dropped part-way. Check your internet and tap Try Again.";
       else if (code !== "cancelled") s.error = SAMPLE_OFF.includes(code) ? "Find photo spots isn't available right now." : sampleErrorText(code, e);
       if (kept) sugSave(c, s); }
     finally { clearInterval(tick); clearTimeout(limit); document.removeEventListener("visibilitychange", onHide); document.removeEventListener("visibilitychange", back); try { lock && lock.release(); } catch {} }
@@ -2229,8 +2269,8 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     // Jamie (30 Nov, approved): the results are a full screen with Cancel at the top left, like Apple's own pickers
     $("sheet").classList.toggle("full", !(s.status === "start" || s.status === "error" || (s.status === "looking" && !s.list.length)));
     if (s.status === "start") {
-      g.innerHTML = `<div class="sheettitle ft">Photo spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
-        <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
+      g.innerHTML = `<div class="sheettitle ft">Photo Spots in ${esc(c.name)}</div><label class="shrow fldlab"><span>Subject or style (optional)</span><input type="text" id="sugWant" placeholder="Travel, landscape, wildlife" autocomplete="off" enterkeyhint="search" value="${s.list.length ? "" : esc(s.want || "")}"></label>
+        <div class="sugbar"><button type="button" class="btn primary" id="sugGo">Find Spots</button></div>${s.list.length ? `<button type="button" class="sheetbtn" id="sugLast">See your last results${s.want ? ` (${esc(s.want)})` : ""}</button>` : ""}
         <div class="sugnote note">Spots like the places you've already saved come first (it reads their names only, never your photos).${window.shotServer ? "" : " Uses your AI credit, about 20 to 40 cents a search (estimate)."}</div>`;
       const go = () => { s.want = $("sugWant").value.trim().slice(0, 120); runSpots(c, true); };
       if ($("sugLast")) $("sugLast").onclick = () => { s.status = "done"; s.savedAt = s.savedAt || s.foundAt; renderSugSheet(c); };
@@ -2265,14 +2305,14 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     // Tap a spot for all its details; tap the circle to tick it.
     if (s.open) { const k = s.open, r = s.list.find((x) => normName(x.spot_name) === k); if (r) return renderSugDetail(c, s, r); s.open = null; }
     const row = (r, i) => { const had = spotHad(c.id, r); if (had) s.picked.delete(i); const on = s.picked.has(i), ls = (r.light || []).length ? L(r.light) : "", why = r.why || (r.aim ? "Aim at: " + r.aim : "");
-      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}" aria-label="${esc(r.spot_name)}. Details"><button type="button" class="sugtick"${had ? " disabled" : ""} aria-pressed="${on}" aria-label="${had ? "In your list" : on ? "Selected" : "Select"}"><span class="sugc" aria-hidden="true">✓</span></button><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${why ? `<small class="sugwhy">${esc(why)}</small>` : ""}`}</span><img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}><span class="chev" aria-hidden="true">›</span>${had ? "" : `<span class="sugline">${ls ? `<span class="sugltag">${esc(ls)}</span>` : "<span></span>"}<a class="reflink sugsee" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See photos</a></span>`}</div>`; };
+      return `<div role="button" tabindex="0" class="sugrow${on ? " on" : ""}${had ? " had" : ""}" data-i="${i}" aria-label="${esc(r.spot_name)}. Details"><button type="button" class="sugtick"${had ? " disabled" : ""} aria-pressed="${on}" aria-label="${had ? "In your list" : on ? "Selected" : "Select"}"><span class="sugc" aria-hidden="true">✓</span></button><img class="sugthumb" data-ft="${i}" alt=""${r._ft ? ` src="${esc(r._ft)}"` : r._ft === "" ? ` src="${NOPHOTO}"` : " hidden"}><span class="sugt"><b>${esc(r.spot_name)}</b>${had ? "<small>In your list</small>" : `${why ? `<small class="sugwhy">${esc(why)}</small>` : ""}`}</span>${had ? "" : `<span class="sugline">${ls ? `<span class="sugltag">${esc(ls)}</span>` : "<span></span>"}<a class="reflink sugsee" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See Photos</a></span>`}</div>`; };
     const main = [], extra = []; s.list.forEach((r, i) => (r.extra && s.want ? extra : main).push(row(r, i)));
     const rows = main.join("") + (extra.length ? `<div class="sugsec">Also worth a look<small>Not ${esc(s.want)}, but too good to miss</small></div>` + extra.join("") : "");
     const free = s.list.map((r, i) => i).filter((i) => !spotHad(c.id, s.list[i])), n = s.picked.size, allOn = free.length && free.every((i) => s.picked.has(i));
-    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
-      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest more</button>`}
+    g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugCancel">Cancel</button><b>Photo Spots in ${esc(c.name)}</b><span></span></div><form class="sugstyle sugsearch" id="sugWantForm"><input type="search" id="sugWant2" aria-label="Subject or style" placeholder="Travel, landscape, wildlife" value="${esc(s.want || "")}" autocomplete="off" enterkeyhint="search"${s.status === "looking" ? " disabled" : ""}><button type="submit" class="btn" id="sugStyle"${s.status === "looking" ? " disabled" : ""}>Search</button></form>${s.error ? `<div class="sugwait note warn">${esc(s.error)}</div>` : ""}${c.pending && !s.list.length && s.status !== "looking" ? `<button type="button" class="sheetbtn" id="sugJust2">Just add ${esc(c.name)} without spots</button>` : ""}${s.noWeb && !window.shotServer ? `<div class="sugwait note warn">Web search is off for your AI account, so these come from the AI's own knowledge. To turn it on: platform.claude.com, Settings, then Privacy (or Organization), Web search.</div>` : ""}<div class="suglist">${rows}</div>
+      ${s.status === "looking" ? `<div class="sugfinding" role="status"><span class="spinner" aria-hidden="true"></span>Finding more spots… <span id="sugClock">${clock(Date.now() - (s.started || Date.now()))}</span></div>` : `<button type="button" class="sheetbtn" id="sugMore">Suggest More</button>`}
       <div class="sugnote note">${s.status === "looking" ? "" : s.savedAt ? `Saved from your search on ${esc(new Date(s.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}. Tap Search for a fresh one. ` : ""}Tap a spot for its details, or tick the ones you want. Check each one with See photos before you go.</div>
-      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select none" : "Select all"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} spot${n === 1 ? "" : "s"}` : "Add spots"}</button></div>`;
+      <div class="sugbar"><button type="button" class="linkbtn" id="sugAll"${free.length ? "" : " disabled"}>${allOn ? "Select None" : "Select All"}</button><button type="button" class="btn primary" id="sugAdd"${n && s.status !== "looking" ? "" : " disabled"}>${n ? `Add ${n} Spot${n === 1 ? "" : "s"}` : "Add Spots"}</button></div>`;
     $("sugCancel").onclick = () => closeSheet();
     if (g.dataset.detail) { g.dataset.detail = ""; g.scrollTop = s.listTop || 0; }
     // v113b: the best free photo shows on each result by itself (Apple Maps: a photo beside each place)
@@ -2300,9 +2340,9 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const ft = ftLook.get(r), keepTop = first ? 0 : g.scrollTop;
     const rows = [r.aim ? ["Aim at", r.aim] : null, r.when ? ["When to go", r.when] : null, r.travel ? ["How far", `${r.travel} from ${c.name}`] : null].filter(Boolean);
     g.innerHTML = `<div class="fullhead"><button type="button" class="navlink" id="sugBack">‹ Back</button><b></b><span></span></div>
-      <div class="sdpic"${r._ft === "" ? " hidden" : ""}><img id="sdImg" alt=""${r._ft ? ` src="${esc(r._ft)}"` : ""}></div><div class="frcred" id="sdCred" hidden></div>
+      <div class="sdpic"${r._ft === "" ? " hidden" : ""}><img id="sdImg" alt=""${r._ft ? ` src="${esc(r._ft)}"` : ""}></div><div class="frcred" id="sdCred" hidden></div>${r._ft === "" ? `<a class="sdnopic" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg><span>See Photos of This Spot</span></a>` : ""}
       <div class="sdbody"><h2 class="sdname">${esc(r.spot_name)}</h2>${r.why ? `<p class="sdwhy">${esc(r.why)}</p>` : ""}
-      <div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>
+      ${r._ft === "" ? "" : `<div class="setgrp sdgrp locgrp"><a class="setrow reflink" href="${gmImages(r.photoQ || r.place_name || r.spot_name, r.photoQ ? "" : c.name)}" target="_blank" rel="noopener"><span>See photos of this spot</span><span class="chev">›</span></a></div>`}
       <div class="sdlab">Best light</div><span class="suglights" role="group" aria-label="Best light">${LIGHTS.map(([k, l]) => `<button type="button" class="suglt${lt.includes(k) ? " on" : ""}" data-lt="${k}" aria-pressed="${lt.includes(k)}">${l}</button>`).join("")}</span>
       ${rows.length ? `<div class="setgrp sdgrp">${rows.map(([a, b]) => `<div class="setrow sdrow"><span class="sdk">${esc(a)}</span><span class="sdv">${esc(b)}</span></div>`).join("")}</div>` : ""}
       ${r.go ? `<div class="sdlab">Before you go</div>${goHtml(r.go)}` : ""}
@@ -2337,7 +2377,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       const doc = { cityId: c.id, spot: r.spot_name, star: false, fullId: null, thumbId: null, w: 4, h: 3, noPhoto: true, suggested: true, name: "", createdAt: new Date().toISOString(),
         cam: r.camera, camApprox: r.confidence !== "high", locSource: "suggested" };
       if (r.place_name) doc.placeName = r.place_name;
-      if (r.photoQ) doc.photoQ = r.photoQ; if (r.photoSubj) doc.photoSubj = r.photoSubj; // "See photos" shows the subject (Jamie: the wallaby spot showed rocks, not wallabies)
+      if (r.photoQ) doc.photoQ = r.photoQ; if (r.photoSubj) doc.photoSubj = r.photoSubj; // "See Photos" shows the subject (Jamie: the wallaby spot showed rocks, not wallabies)
       if (r.subject) { doc.subj = r.subject; doc.facing = Math.round(bearing(r.camera, r.subject)); }
       if (r.light && r.light.length) doc.lights = r.light;
       if (r.when) doc.when = r.when;
@@ -2352,7 +2392,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (!c) return el;
     const n = cityPhotos(c.id).length;
     if (editing.city === "delete") {
-      el.innerHTML = `<span class="confirm">Delete ${esc(c.name)}?</span> ${n ? `<button class="btn" id="cityToUns" type="button">Delete city, move its ${n} photo${n === 1 ? "" : "s"} to Unsorted</button> <button class="btn danger" id="cityDelAll" type="button">Delete city and its ${n} photo${n === 1 ? "" : "s"}</button>` : `<button class="btn danger" id="cityDelAll" type="button">Delete city</button>`} <button class="btn ghost" id="cityKeep" type="button">Keep</button>`;
+      el.innerHTML = `<span class="confirm">Delete ${esc(c.name)}?</span> ${n ? `<button class="btn" id="cityToUns" type="button">Delete city, move its ${n} photo${n === 1 ? "" : "s"} to Unsorted</button> <button class="btn danger" id="cityDelAll" type="button">Delete city and its ${n} photo${n === 1 ? "" : "s"}</button>` : `<button class="btn danger" id="cityDelAll" type="button">Delete City</button>`} <button class="btn ghost" id="cityKeep" type="button">Keep</button>`;
       el.querySelector("#cityKeep").onclick = () => { editing.city = false; renderGallery(); };
       const tu = el.querySelector("#cityToUns"); if (tu) tu.onclick = () => deleteCity(c, "keep");
       el.querySelector("#cityDelAll").onclick = () => deleteCity(c, "all");
@@ -2391,7 +2431,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     pb.onclick = () => actionSheet(`How much do you want ${g.title}?`, [["must", "Must: plan these first"], ["if", "If time: the normal choice"], ["maybe", "Maybe: only if there's room"]].map(([v, l]) => ({ label: (v === gp ? "✓ " : "") + l, run: async () => { if (v === gp) return; for (const p of g.items) if (prioOf(p) !== v) await updatePhoto(p.id, { prio: v === "if" ? null : v }); toast(`${g.title}: ${PRIO[v]}.`); } })));
     void pb;
     const on = g.items.some(isStar);
-    const sb = document.createElement("button"); sb.type = "button"; sb.className = "pstar" + (on ? " on" : ""); sb.textContent = on ? "★ Must-have" : "☆ Must-have"; sb.setAttribute("aria-pressed", String(on)); sb.setAttribute("aria-label", on ? `${g.title} is a Must-have. Tap to remove` : `Make ${g.title} a Must-have`);
+    const sb = document.createElement("button"); sb.type = "button"; sb.className = "pstar" + (on ? " on" : ""); sb.textContent = on ? "★" : "☆"; sb.title = "Must-have"; /* v171 (critique #10): the star alone, like Favorite in Photos, so long place names get the room */ sb.setAttribute("aria-pressed", String(on)); sb.setAttribute("aria-label", on ? `${g.title} is a Must-have. Tap to remove` : `Make ${g.title} a Must-have`);
     sb.onclick = async () => { for (const p of g.items) if (!!p.star !== !on) await updatePhoto(p.id, { star: !on }); toast(on ? `${g.title}: no longer a Must-have.` : `★ ${g.title} is a Must-have. Plan my shots fits it in first.`); };
     h.appendChild(sb);
     const btn = document.createElement("button"); btn.className = "btn ghost sm edit"; btn.type = "button"; btn.textContent = "Edit"; btn.setAttribute("aria-label", `Edit ${g.title}`);
@@ -2415,7 +2455,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       box.querySelector(".pkeep").onclick = () => { editing.place = null; renderGallery(); };
       box.querySelector(".pdel").onclick = async () => { editing.place = null; for (const p of g.items) await deletePhoto(p.id, true); toast(`${g.title} deleted.`); };
     } else {
-      box.innerHTML = `<form class="row2 prename"><input type="text" value="${esc(g.title)}" aria-label="Place name" autocomplete="off"><button class="btn primary" type="submit">Save name</button></form><select class="sm pmove" aria-label="Move this place's photos to another city"><option value="">Move these ${g.items.length} photo${g.items.length === 1 ? "" : "s"} to…</option>${moveOptions(state.cityId)}</select><form class="row2 pnew" hidden><input type="text" class="pnewname" placeholder="New city name" aria-label="New city name" autocomplete="off"><input type="text" class="pnewctry" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button></form><button class="btn danger sm pdelask" type="button">Delete this place</button>`;
+      box.innerHTML = `<form class="row2 prename"><input type="text" value="${esc(g.title)}" aria-label="Place name" autocomplete="off"><button class="btn primary" type="submit">Save Name</button></form><select class="sm pmove" aria-label="Move this place's photos to another city"><option value="">Move these ${g.items.length} photo${g.items.length === 1 ? "" : "s"} to…</option>${moveOptions(state.cityId)}</select><form class="row2 pnew" hidden><input type="text" class="pnewname" placeholder="New city name" aria-label="New city name" autocomplete="off"><input type="text" class="pnewctry" placeholder="Country" aria-label="Country" autocomplete="off"><button class="btn primary" type="submit">Move</button></form><button class="btn danger sm pdelask" type="button">Delete This Place</button>`;
       const moveAll = async (id) => { if (!id) return; editing.place = null; for (const p of g.items) await updatePhoto(p.id, { cityId: id }); toast(`Moved ${g.title} to ${cityName(id)}.`); };
       citySuggest(box.querySelector(".pnewname"), (w) => { box.querySelector(".pnewname").value = w.name; box.querySelector(".pnewctry").value = w.country; });
       box.querySelector(".pmove").onchange = (e) => { const v = e.target.value; if (v === "__new") { box.querySelector(".pnew").hidden = false; box.querySelector(".pnewname").focus(); return; } moveAll(v); };
@@ -2482,7 +2522,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const p = state.photos.find((x) => x.id === id); if (!p) return;
     if (p.cityId !== state.cityId) selectCity(p.cityId);
     state.lbList = currentOrder(); state.lbIndex = state.lbList.indexOf(id);
-    $("lb").hidden = false; refreshLightbox(true);
+    $("lb").hidden = false; $("lb").scrollTop = 0; refreshLightbox(true);
     $("lbClose").focus();
   }
   function lbPhoto() { return state.photos.find((x) => x.id === state.lbList[state.lbIndex]); }
@@ -2539,7 +2579,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       const how = p.placeUrl ? "From your Google Maps link" : p.locSource === "camera" ? "From your camera · exact" : src === "found by the app, you confirmed" ? "Found by the app · you confirmed it" : p.locSource === "suggested" ? "Suggested · check it" : p.locSource === "spot" ? "Same as your other photo of this spot" : "Saved";
       $("locView").innerHTML = `<div class="setgrp locgrp"><div class="setrow"><span>${esc(pl || "Where to stand")}<small>${esc(how)}</small></span><button type="button" class="navlink" id="locChange">${locOpen === p.id ? "Done" : "Change"}</button></div></div>`;
       $("locHow").textContent = p.placeUrl ? "" : "Not the right place? Paste your own Google Maps link. It always wins.";
-      $("locExtra").innerHTML = `<div class="links" style="margin-top:8px">${p.placeUrl ? "" : `<a id="openPlaceMaps" href="${pl ? gmPlace(pl, cityName) : gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove location</button></div>`;
+      $("locExtra").innerHTML = `<div class="links" style="margin-top:8px">${p.placeUrl ? "" : `<a id="openPlaceMaps" href="${pl ? gmPlace(pl, cityName) : gmOpen(p.cam)}" target="_blank" rel="noopener">Open in Google Maps</a>`}<button class="btn ghost" id="locClear" type="button">Remove Location</button></div>`;
       $("locMore").hidden = locOpen !== p.id;
       $("locChange").onclick = () => { locOpen = locOpen === p.id ? null : p.id; renderPlace(p); };
       $("locClear").onclick = () => setPlace(p, { cam: null, camApprox: false, locSource: null, subj: null, facing: null, placeName: null, placeUrl: null });
@@ -2549,7 +2589,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     } else {
       if (state.locNoteFor !== "null" && !/^(Short|That|Those|Paste)/.test($("locNote").textContent)) setNote("locNote", "");
       lbTiles(p, null); $("locView").innerHTML = ""; $("locExtra").innerHTML = ""; $("locMore").hidden = false;
-      $("locHow").textContent = "Or paste a link: in Google Maps, open the place, tap Share, then Copy link.";
+      $("locHow").textContent = "Or paste a link: in Google Maps, open the place, tap Share, then Copy Link.";
     }
     $("faceForm").hidden = !p.cam;
     if (!p.cam) $("faceView").innerHTML = `<span class="note">Set where to stand first.</span>`;
@@ -2581,7 +2621,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       return;
     }
     const canAsk = hasPhoto(p) && state.sample && !state.sampleOff && (p.spot || "").trim() && !(p.when || "").trim();
-    w.innerHTML = (busy && busy !== "looking" ? `<div class="note bad">${esc(busy)}</div>` : "") + (canAsk ? `<button class="btn sm" id="whenAsk" type="button">Suggest when to go</button>` : "");
+    w.innerHTML = (busy && busy !== "looking" ? `<div class="note bad">${esc(busy)}</div>` : "") + (canAsk ? `<button class="btn sm" id="whenAsk" type="button">Suggest When to Go</button>` : "");
     const a = $("whenAsk"); if (a) a.onclick = async () => {
       whenAsks[p.id] = "looking"; renderWhen(p);
       try { const r = await askWhen(p); delete whenAsks[p.id]; if (r.when || r.light.length) await updatePhoto(p.id, { whenSuggest: { ...r, at: new Date().toISOString() } }); else whenAsks[p.id] = "No suggestion for this one."; }
@@ -2709,7 +2749,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       monthly_cap: "This is paused for now. Try again next month.",
       too_long: "This search ran too long and was stopped. Try again in a little while.",
       server_key: "This isn't working right now. Try again later.",
-      server_lost: "That search couldn't be found any more. Tap Try again.",
+      server_lost: "That search couldn't be found any more. Tap Try Again.",
     }[code] || (navigator.onLine === false ? "You're offline. Connect to the internet and try again." : "Couldn't connect. Check your internet and try again.");
   }
   function renderFind(p) {
@@ -2730,7 +2770,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       return;
     }
     if (f.status === "error") {
-      w.innerHTML = `<div class="suggest"><div class="note bad">${esc(f.error)}</div><div><button class="btn" id="findAgain" type="button">Try again</button> <button class="btn ghost" id="findHintBtn" type="button">Add a hint</button></div></div>`;
+      w.innerHTML = `<div class="suggest"><div class="note bad">${esc(f.error)}</div><div><button class="btn" id="findAgain" type="button">Try Again</button> <button class="btn ghost" id="findHintBtn" type="button">Add a Hint</button></div></div>`;
       $("findAgain").onclick = () => runFind(p.id, f.hint, true);
       $("findHintBtn").onclick = () => { f.status = "hint"; renderFind(p); };
       return;
@@ -2738,7 +2778,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     if (f.status === "hint") {
       w.innerHTML = `<form class="suggest" id="hintForm"><label for="findHint">What do you know about it? (optional)</label>
         <input id="findHint" type="text" placeholder="It's taken from a bridge, or near the river" autocomplete="off" value="${esc(f.hint || "")}">
-        <div><button class="btn" type="submit">Try again</button> <button class="btn ghost" id="hintCancel" type="button">Cancel</button></div></form>`;
+        <div><button class="btn" type="submit">Try Again</button> <button class="btn ghost" id="hintCancel" type="button">Cancel</button></div></form>`;
       $("hintForm").onsubmit = (e) => { e.preventDefault(); runFind(p.id, $("findHint").value.trim().slice(0, 300), true); };
       $("hintCancel").onclick = () => { f.status = f.result ? "done" : "idle"; renderFind(p); };
       $("findHint").focus();
@@ -2747,7 +2787,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const r = f.result;
     if (!r.found) {
       w.innerHTML = `<div class="suggest"><div><b>Couldn't find the location of this one.</b></div>${r.clues ? `<div class="note">${esc(r.clues)}</div>` : ""}
-        <div><button class="btn" id="findHintBtn" type="button">Add a hint and try again</button> <button class="btn ghost" id="findDismiss" type="button">Close</button></div></div>`;
+        <div><button class="btn" id="findHintBtn" type="button">Add a Hint and Try Again</button> <button class="btn ghost" id="findDismiss" type="button">Close</button></div></div>`;
       $("findHintBtn").onclick = () => { f.status = "hint"; renderFind(p); };
       $("findDismiss").onclick = () => { delete finds[p.id]; if (p.suggest) updatePhoto(p.id, { suggest: null }); renderFind(p); };
       return;
@@ -3110,6 +3150,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     SW.swiped = Date.now();
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { saveLbText(); step(dx < 0 ? 1 : -1); }
     else if (dy > 90 && dy > Math.abs(dx)) { saveLbText(); closeLightbox(); }
+    else if (dy < -50 && -dy > Math.abs(dx) && innerWidth < 900) { const lb = $("lb"); lb.scrollTo({ top: Math.max(0, $("lbPanel").offsetTop - 64), behavior: "smooth" }); }
   };
   stageEl.addEventListener("pointerup", swEnd); stageEl.addEventListener("pointercancel", swEnd);
   stageEl.addEventListener("gesturestart", (e) => { e.preventDefault(); if ($("zoom").hidden) openZoom(); });
@@ -3174,7 +3215,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     state.lbList = list; state.lbIndex = Math.min(state.lbIndex, list.length - 1);
     if (!list.length) closeLightbox(); else refreshLightbox(true);
   }
-  function resetDelete() { $("lbDelWrap").innerHTML = `<button class="btn danger" id="lbDel">Delete photo</button>`; $("lbDel").onclick = () => askLbDelete(); }
+  function resetDelete() { $("lbDelWrap").innerHTML = `<button class="btn danger" id="lbDel">Delete Photo</button>`; $("lbDel").onclick = () => askLbDelete(); }
   function closeLightbox() { planEdit = null; closeZoom(); $("lb").hidden = true; $("lbImg").removeAttribute("src"); $("lbImg").dataset.id = ""; if (state.pendingRender) renderGallery(); }
   function step(d) { const n = state.lbIndex + d; if (n < 0 || n >= state.lbList.length) return; state.lbIndex = n; refreshLightbox(true); }
   function saveLbSpot() { const p = lbPhoto(); if (!p) return; const v = $("lbSpot").value.replace(/\s*\n\s*/g, " ").trim().slice(0, 160); if (v !== (p.spot || "")) setSpot(p, v); }
@@ -3293,7 +3334,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         <div class="two"><label>Arrive by<span class="tpick">${tpHtml("planTime", (pl.at || "").slice(11, 16), true)}</span></label><label>Shot time (optional)<span class="tpick">${tpHtml("planShot", pl.shot || "", true)}</span></label></div>
         <label>Notes<textarea id="planNotes" rows="2" placeholder="Moon 2° above the deck; camera settings go in Camera gear below">${esc(pl.notes || "")}</textarea></label>
         <div class="note">Times are ${tz ? `local time in ${esc(cname || "this city")}` : "in your phone's time"}.</div>
-        <div class="planacts"><button class="btn primary" type="submit">Save plan</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
+        <div class="planacts"><button class="btn primary" type="submit">Save Plan</button><button class="btn ghost" type="button" id="planCancel">Cancel</button></div>
       </form>`;
     let h = ""; const fh = facingOf(p), facingTxt = fh !== null && fh !== undefined ? compassOf(fh) : ""; // v151 (Jamie): one line, "From the riverbank, facing NW"
     for (const pl of plans) {
@@ -3382,14 +3423,14 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
       if (full) setTimeout(() => { const i = $("camLens"); if (i && !i.value) i.focus(); }, 50);
       return;
     }
-    if (!c) { box.innerHTML = `<div class="note">Lens, settings and a don't-forget list.</div><button class="btn" type="button" id="camAdd">+ Add camera setup</button>`; $("camAdd").onclick = () => { camEditing = p.id; renderCam(p, true); }; return; }
+    if (!c) { box.innerHTML = `<div class="note">Lens, settings and a don't-forget list.</div><button class="btn" type="button" id="camAdd">+ Add Camera Setup</button>`; $("camAdd").onclick = () => { camEditing = p.id; renderCam(p, true); }; return; }
     const cell = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
     box.innerHTML = `<div class="cam">
       <dl class="camgrid">${cell("Lens", c.lens)}${cell("Mode", c.mode ? (CAM_MODES.find(([k]) => k === c.mode) || [, c.mode])[1] : "")}${cell("Shutter", c.shutter)}${cell("ISO", c.iso)}${cell("F-stop", c.f)}</dl>
       ${c.exp ? `<div><div class="dfh">Exposures</div><div class="camnote">${esc(c.exp)}</div></div>` : ""}
       ${c.notes ? `<div class="camnote">${esc(c.notes)}</div>` : ""}
       ${df.length ? `<div><div class="dfh">Don't forget</div><div class="dfl">${df.map((d, i) => `<button type="button" data-i="${i}" aria-pressed="${!!d.done}"><span class="ck">${d.done ? "✓" : ""}</span><span>${esc(d.t)}</span></button>`).join("")}</div></div>` : ""}
-      <div class="planacts"><button class="btn sm" type="button" id="camEdit">Edit</button>${df.some((d) => d.done) ? `<button class="btn ghost sm" type="button" id="camReset">Untick all</button>` : ""}</div>
+      <div class="planacts"><button class="btn sm" type="button" id="camEdit">Edit</button>${df.some((d) => d.done) ? `<button class="btn ghost sm" type="button" id="camReset">Untick All</button>` : ""}</div>
     </div>`;
     $("camEdit").onclick = () => { camEditing = p.id; renderCam(p, true); };
     box.querySelectorAll(".dfl button").forEach((b) => b.onclick = async () => { const cur = (lbPhoto() || p).cam_setup; if (!cur) return; const nd = cur.df.map((d, i) => i === +b.dataset.i ? { ...d, done: !d.done } : d); await updatePhoto(p.id, { cam_setup: { ...cur, df: nd } }); renderCam(lbPhoto() || p, true); });
@@ -3397,23 +3438,21 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   }
   // ---------- Time pickers: 12-hour AM/PM by default; 24-hour is a switch (like iPhone Settings) ----------
   const fmt12 = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ""); if (!m) return ""; const h = +m[1]; return use24 ? `${String(h).padStart(2, "0")}:${m[2]}` : `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`; };
+  // v171 (Jamie OK'd critique #6): one Apple-style time pill per time (like Calendar). Tapping it opens the iPhone time wheel;
+  // the pill shows the time in the app's own 12/24-hour setting.
   function tpHtml(id, hhmm, optional) {
-    const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ""); const h = m ? +m[1] : null, mi = m ? +m[2] : 0;
-    const mins = [...new Set([...Array(12)].map((_, i) => i * 5).concat(m ? [mi] : []))].sort((a, b) => a - b);
-    if (use24) return `<select id="${id}H" aria-label="Hour">${optional ? `<option value="">--</option>` : ""}${[...Array(24).keys()].map((x) => `<option value="${x}" ${h === x ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>` +
-      `<select id="${id}M" aria-label="Minutes">${mins.map((x) => `<option value="${x}" ${x === mi ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>`;
-    return `<select id="${id}H" aria-label="Hour">${optional ? `<option value="">--</option>` : ""}${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((x) => `<option value="${x}" ${h !== null && (h % 12 || 12) === x ? "selected" : ""}>${x}</option>`).join("")}</select>` +
-      `<select id="${id}M" aria-label="Minutes">${mins.map((x) => `<option value="${x}" ${x === mi ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select>` +
-      `<select id="${id}A" aria-label="AM or PM"><option value="AM" ${h !== null && h < 12 ? "selected" : ""}>AM</option><option value="PM" ${h !== null && h >= 12 ? "selected" : ""}>PM</option></select>`;
+    const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ""); const v = m ? `${String(+m[1]).padStart(2, "0")}:${m[2]}` : "";
+    return `<span class="tpill${v ? "" : " empty"}"><span class="tptxt" aria-hidden="true">${v ? fmt12(v) : optional ? "Any Time" : "Choose"}</span><input type="time" id="${id}T" step="300" value="${v}" aria-label="Time"${optional ? "" : " required"}></span>`;
   }
-  function tpGet(id) { const H = $(id + "H").value; if (!H) return ""; let h = +H; if ($(id + "A")) { h = h % 12; if ($(id + "A").value === "PM") h += 12; } return `${String(h).padStart(2, "0")}:${String(+$(id + "M").value).padStart(2, "0")}`; }
+  document.addEventListener("input", (e) => { const t = e.target; if (!t.matches || !t.matches(".tpill input[type=time]")) return; const w = t.parentElement; w.classList.toggle("empty", !t.value); w.querySelector(".tptxt").textContent = t.value ? fmt12(t.value) : "Any Time"; });
+  function tpGet(id) { const el = $(id + "T"); if (!el || !el.value) return ""; return el.value.slice(0, 5); }
   function tpMount(holder, id, hhmm, optional) { $(holder).innerHTML = tpHtml(id, hhmm, optional); }
   function set24(on) {
-    const keep = { f: tpGet("tripFrom"), t: tpGet("tripTo"), p: $("planTimeH") ? tpGet("planTime") : null, ps: $("planShotH") ? tpGet("planShot") : null };
+    const keep = { f: tpGet("tripFrom"), t: tpGet("tripTo"), p: $("planTimeT") ? tpGet("planTime") : null, ps: $("planShotT") ? tpGet("planShot") : null };
     use24 = on; lsSet("shotlist.24h", on ? "1" : "0"); $("t24Home").checked = on; $("t24Trip").checked = on;
     tpMount("tripFromPick", "tripFrom", keep.f); tpMount("tripToPick", "tripTo", keep.t);
-    if (keep.p !== null) { const holder = $("planTimeH").parentElement; holder.innerHTML = tpHtml("planTime", keep.p, true); }
-    if (keep.ps !== null) { const holder = $("planShotH").parentElement; holder.innerHTML = tpHtml("planShot", keep.ps, true); }
+    if (keep.p !== null) { const holder = $("planTimeT").closest(".tpick"); holder.innerHTML = tpHtml("planTime", keep.p, true); }
+    if (keep.ps !== null) { const holder = $("planShotT").closest(".tpick"); holder.innerHTML = tpHtml("planShot", keep.ps, true); }
     render();
   }
   $("t24Home").onchange = (e) => set24(e.target.checked); $("t24Trip").onchange = (e) => set24(e.target.checked);
@@ -3731,7 +3770,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const acts = [
       { label: `24-hour time: ${use24 ? "On" : "Off"}`, run: () => { set24(!use24); renderTrip(); } },
     ];
-    if (np) acts.push({ label: "Let the app choose all times", run: () => { const old = (c.trip || {}).pins || []; saveTrip(c, { pins: [] }); toast("The app is choosing all the times again.", { label: "Undo", run: () => saveTrip(c, { pins: old }) }); } });
+    if (np) acts.push({ label: "Let the App Choose All Times", run: () => { const old = (c.trip || {}).pins || []; saveTrip(c, { pins: [] }); toast("The app is choosing all the times again.", { label: "Undo", run: () => saveTrip(c, { pins: old }) }); } });
     actionSheet("Shot plan options", acts);
   };
   function closeTrip() { tripCity = null; $("trip").hidden = true; if (tripPushed) { tripPushed = false; try { history.back(); } catch {} } renderGallery(); }
@@ -3853,7 +3892,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   const anRow = (k, v) => `<div class="setrow setinfo anrow"><span>${esc(k)}</span><span class="setval">${esc(v)}</span></div>`;
   function renderAnalyze() {
     const b = $("anBody");
-    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see where and how it was taken: the location, camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">${matchMedia("(hover: hover) and (pointer: fine)").matches ? "Or drag a photo onto this window. " : ""}Your own photos show the exact camera settings and location saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>${anRecentHtml()}`; $("anPick").onclick = () => $("anFile").click();
+    if (!AN.img) { b.innerHTML = `<p class="anintro">See where and how any photo was taken: location, light, lens, settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot anfoot">${matchMedia("(hover: hover) and (pointer: fine)").matches ? "Or drag a photo onto this window. " : ""}Your own photos show the exact camera settings and location saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>${anRecentHtml()}`; $("anPick").onclick = () => $("anFile").click();
       b.querySelectorAll("[data-rec]").forEach((x) => x.onclick = () => anOpenRecent(x.dataset.rec));
       if ($("anClear")) $("anClear").onclick = () => { const all = anRecent(); actionSheet(`Clear ${all.length} recent photo${all.length === 1 ? "" : "s"}?`, [{ label: "Clear Recent", danger: true, run: async () => { for (const r of all) await anForget(r); renderAnalyze(); } }]); };
       return; }
@@ -4139,8 +4178,8 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       const row = document.createElement("div"); row.className = "tacts3";
       const maps = acts.querySelector("a.btn"), see = card.querySelector(":scope > .seerow a"), chg = acts.querySelector("button.btn:not(.ghost)");
       if (maps) { maps.className = "tbtn"; maps.innerHTML = TILE_ICON.car + "<span>Directions</span>"; row.appendChild(maps); }
-      if (see) { const a = see.cloneNode(true); a.className = "tbtn"; a.innerHTML = TILE_ICON.photo + "<span>Photos</span>"; a.setAttribute("aria-label", "See photos"); row.appendChild(a); }
-      if (chg) { chg.className = "tbtn"; chg.innerHTML = TILE_ICON.clock + `<span>${chg.dataset.editplan ? "Edit plan" : "Time"}</span>`; chg.setAttribute("aria-label", chg.dataset.editplan ? "Edit plan" : "Change day or time"); row.appendChild(chg); }
+      if (see) { const a = see.cloneNode(true); a.className = "tbtn"; a.innerHTML = TILE_ICON.photo + "<span>Photos</span>"; a.setAttribute("aria-label", "See Photos"); row.appendChild(a); }
+      if (chg) { chg.className = "tbtn"; chg.innerHTML = TILE_ICON.clock + `<span>${chg.dataset.editplan ? "Edit Plan" : "Time"}</span>`; chg.setAttribute("aria-label", chg.dataset.editplan ? "Edit Plan" : "Change Day or Time"); row.appendChild(chg); }
       acts.classList.add("acts2");
       const info = document.createElement("div"); info.className = "tinfo";
       for (const x of [...card.children]) if (x.matches(".wxl, .tl, .tip, .tcam, .also, .clashl, .clashacts, .note")) info.appendChild(x);
@@ -4173,7 +4212,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       $("dayBar").innerHTML = ""; $("tripEditAll").hidden = true; window.__tripEditMode = false;
       $("freeSum").textContent = "Add when you're free"; $("freeSec").hidden = false; $("freeRow").setAttribute("aria-expanded", "true");
       $("tripOut").innerHTML = `<div class="tempty"><b>${wins.length ? "No Upcoming Free Times" : "No Free Times Yet"}</b><p>${wins.length ? "Your earlier free times have passed. Add when you're next free to go out shooting." : "Add the times you can go out shooting, and your spots are planned around the best light."}</p><button type="button" class="btn primary" id="tEmptyAdd">Add Free Time</button></div>`; $("tEmptyAdd").onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); }; return; }
-    { const np = ((c.trip || {}).pins || []).length; if (np) h += `<div class="pinreset"><span>${np === 1 ? "1 stop has a time you chose." : `${np} stops have times you chose.`}</span><button type="button" id="pinReset">Let the app choose all</button></div>`; }
+    { const np = ((c.trip || {}).pins || []).length; if (np) h += `<div class="pinreset"><span>${np === 1 ? "1 stop has a time you chose." : `${np} stops have times you chose.`}</span><button type="button" id="pinReset">Let the App Choose All</button></div>`; }
     const days = new Map();
     for (const d of R.plan) { if (!days.has(d.w.date)) days.set(d.w.date, []); days.get(d.w.date).push(d); }
     for (const e of R.extra) { if (!days.has(e.day)) days.set(e.day, []); days.get(e.day).push({ extra: e }); }
@@ -4209,17 +4248,17 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     const tickBtn = (ids) => `<button type="button" class="tick" data-shot="${esc(ids.join(","))}" aria-label="Mark as shot"></button>`;
     const alsoHtml = (it) => { const host = it.type === "stop" ? it.st : it.fx; const a = (host && host.also) || []; if (!a.length) return ""; const needs = [...new Set(a.map((x) => x.need).filter(Boolean))]; return `<div class="also"><div class="tl">Also here, not on the plan yet: ${a.length} photo${a.length > 1 ? "s" : ""}${needs.length ? ` that need${a.length > 1 ? "" : "s"} ${esc(needs.join(" or "))}` : ""}. Add a free time then to come back for ${a.length > 1 ? "them" : "it"}.</div><div class="thumbs alsothumbs">${a.map((x) => `<img alt="" src="${blobUrl(x.p.thumbId)}" data-id="${esc(x.p.id)}">`).join("")}</div></div>`; };
     // v136 (Jamie: "See photos... should always be there. It is the key to this app"): every stop has See photos (Google Images), bottom right, like Find spots
-    const seeRow = (it) => { const p = it.type === "stop" ? it.st.photos[0] : it.type === "pin" ? it.fx.photos[0] : it.fx.p; if (!p) return ""; const q = p.photoQ || placeLabel(p) || splitSpot(p.spot || "").landmark || p.spot || ""; return q ? `<div class="seerow"><a class="sugsee seeph" href="${gmImages(q, p.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See photos</a></div>` : ""; };
-    const slot = (it, inner) => { { const ah = alsoHtml(it); if (ah) inner = inner.replace(/<div class="acts">/, ah + '<div class="acts">'); } inner = inner.replace(/^([\s\S]*?<div class="tstop[^"]*"[^>]*>)/, (m) => m + (it.type === "plan" ? "" : `<button type="button" class="tminus" data-minus aria-label="Remove from plan">−</button>`) + tickBtn(it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : [it.fx.p.id])); inner = inner.replace(/(<div class="tn">[\s\S]*?<\/div>)/, (m) => m + moreHint(it) + seeRow(it) + ((x) => x ? `<div class="tl wxl">${x.h.i} ${esc(x.h.s)}<small>${esc(wxDetail(x.w))}</small></div>` : "")(wxOf(it)) + (it.clash ? `<div class="clashl">⚠️ Not enough time to get here from the stop before. You'd arrive about ${T(it.clashAt)}, ${it.clash} min late.</div><div class="clashacts">${it.type === "pin" ? `<button type="button" class="btn sm primary" data-clashfix="unpin">Find a Time That Fits</button>` : ""}<button type="button" class="btn sm" data-clashfix="time">Change Time</button></div>` : "")); if (it.clash) inner = inner.replace('<div class="tt">', '<div class="tt clash">'); const ll = it.type === "stop" ? it.st.ll : it.fx.ll; const ids = it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : []; { const ti = inner.indexOf('<div class="tstop'); if (ti >= 0) inner = inner.slice(0, ti) + '<div class="swrow tsw">' + inner.slice(ti) + (it.type === "plan" ? `<div class="swacts"><button type="button" class="sw-edit" data-swplan>Edit plan</button></div>` : `<div class="swacts"><button type="button" class="sw-edit" data-swtime>Change time</button><button type="button" class="sw-del" data-swskip>Remove</button></div>`) + '</div>'; }
+    const seeRow = (it) => { const p = it.type === "stop" ? it.st.photos[0] : it.type === "pin" ? it.fx.photos[0] : it.fx.p; if (!p) return ""; const q = p.photoQ || placeLabel(p) || splitSpot(p.spot || "").landmark || p.spot || ""; return q ? `<div class="seerow"><a class="sugsee seeph" href="${gmImages(q, p.photoQ ? "" : c.name)}" target="_blank" rel="noopener">See Photos</a></div>` : ""; };
+    const slot = (it, inner) => { { const ah = alsoHtml(it); if (ah) inner = inner.replace(/<div class="acts">/, ah + '<div class="acts">'); } inner = inner.replace(/^([\s\S]*?<div class="tstop[^"]*"[^>]*>)/, (m) => m + (it.type === "plan" ? "" : `<button type="button" class="tminus" data-minus aria-label="Remove from plan">−</button>`) + tickBtn(it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : [it.fx.p.id])); inner = inner.replace(/(<div class="tn">[\s\S]*?<\/div>)/, (m) => m + moreHint(it) + seeRow(it) + ((x) => x ? `<div class="tl wxl">${x.h.i} ${esc(x.h.s)}<small>${esc(wxDetail(x.w))}</small></div>` : "")(wxOf(it)) + (it.clash ? `<div class="clashl">⚠️ Not enough time to get here from the stop before. You'd arrive about ${T(it.clashAt)}, ${it.clash} min late.</div><div class="clashacts">${it.type === "pin" ? `<button type="button" class="btn sm primary" data-clashfix="unpin">Find a Time That Fits</button>` : ""}<button type="button" class="btn sm" data-clashfix="time">Change Time</button></div>` : "")); if (it.clash) inner = inner.replace('<div class="tt">', '<div class="tt clash">'); const ll = it.type === "stop" ? it.st.ll : it.fx.ll; const ids = it.type === "stop" ? it.st.photos.map((p) => p.id) : it.type === "pin" ? it.fx.photos.map((p) => p.id) : []; { const ti = inner.indexOf('<div class="tstop'); if (ti >= 0) inner = inner.slice(0, ti) + '<div class="swrow tsw">' + inner.slice(ti) + (it.type === "plan" ? `<div class="swacts"><button type="button" class="sw-edit" data-swplan>Edit Plan</button></div>` : `<div class="swacts"><button type="button" class="sw-edit" data-swtime>Change Time</button><button type="button" class="sw-del" data-swskip>Remove</button></div>`) + '</div>'; }
       return `<div class="tslot${it.type === "plan" ? " still" : ""}" data-start="${it.start}" data-end="${it.end}" data-lat="${ll ? ll.lat : ""}" data-lng="${ll ? ll.lng : ""}" data-ids="${esc(ids.join(","))}"${it.type === "pin" ? ` data-pin="${esc(it.fx.pin.id)}"` : ""}${it.type === "plan" ? ` data-plan="${esc(it.fx.p.id + "|" + it.fx.pl.id)}"` : ""}>${inner}</div>`; };
     const camHtml = (photos) => photos.filter((p) => p.cam_setup).map((p) => { const c = p.cam_setup, sm = camSummary(c), left = (c.df || []).filter((d) => !d.done).map((d) => d.t); return `<div class="tcam">${CAM_SVG}${esc(sm.join(" · ") || "Camera setup")}${left.length ? `<br><span class="tdf">Don't forget: ${esc(left.join(" · "))}</span>` : ""}</div>`; }).join("");
     const stopHtml = (it) => {
       if (it.type === "plan") { const fx = it.fx, from = fx.pl.from ? (fx.pl.from.name || "your pin") : "", ts = fx.tShot;
         const moonL = (isMoonPhoto(fx.p) || /moon/i.test((fx.pl.aim || "") + (fx.pl.notes || ""))) && fx.ll ? `<div class="tl moonl">🌕 Moon at ${T(ts || it.start)}: ${esc(moonAt(ts || it.start, fx.ll))}</div>` : "";
-        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${T(it.start)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit plan (time, place)</button></div></div>`; }
-      if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl">${INFO_SVG}Suggested time: ${fx.warn.tip ? esc(fx.warn.label || `${T(fx.warn.a)} – ${T(fx.warn.b)}`) : `${esc(fx.warn.light)}, ${T(fx.warn.a)} – ${T(fx.warn.b)}`}</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change day or time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Find a Time That Fits</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
+        return `${legHtml(it)}<div class="tstop fixed"><div class="tt">${PIN_SVG}${T(it.start)} <small>· ${ts ? `arrive · shot ${T(ts)}` : "your plan"}</small>${GRIP}</div><div class="tn">${esc(fx.p.spot || "Your plan")}</div>${from ? `<div class="tl">From ${esc(from)}${fx.pl.aim ? " · aiming at " + esc(fx.pl.aim) : ""}</div>` : ""}${moonL}${fx.pl.notes ? `<div class="tip">${esc(fx.pl.notes)}</div>` : ""}${camHtml([fx.p])}<div class="thumbs"><img alt="" src="${blobUrl(fx.p.thumbId)}" data-id="${esc(fx.p.id)}"></div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-editplan="${esc(fx.p.id + "|" + fx.pl.id)}">Edit Plan (Time, Place)</button></div></div>`; }
+      if (it.type === "pin") { const fx = it.fx, n = fx.photos.length; return `${legHtml(it)}<div class="tstop fixed" data-pin="${esc(fx.pin.id)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· your time</small>${GRIP}</div>${fx.warn ? `<div class="tl">${INFO_SVG}Suggested time: ${fx.warn.tip ? esc(fx.warn.label || `${T(fx.warn.a)} – ${T(fx.warn.b)}`) : `${esc(fx.warn.light)}, ${T(fx.warn.a)} – ${T(fx.warn.b)}`}</div>` : ""}<div class="tn">${esc(fx.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${fx.tip ? `<div class="tip">${esc(fx.tip)}</div>` : ""}${camHtml(fx.photos)}<div class="thumbs">${fx.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(fx.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="pin">Change Day or Time</button><button class="btn ghost sm" type="button" data-unpin="${esc(fx.pin.id)}">Find a Time That Fits</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`; }
       const st = it.st, n = st.photos.length;
-      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint && !st.offLight ? `<div class="tl">${INFO_SVG}Suggested time: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">${INFO_SVG}Suggested time: ${esc(st.offLight)}</div>` : ""}${st.weekNote ? `<div class="tl">${INFO_SVG}Suggested day: ${/weekdays are quieter/.test(st.weekNote) ? "a weekday (quieter)" : "the weekend"}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change day or time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
+      return `${legHtml(it)}<div class="tstop" data-key="${esc(st.key)}"><div class="tt">${T(it.start)} <small><span class="tend">– ${T(it.end)} </span>· ${(() => { const L = (k) => (LIGHTS.find(([x]) => x === k) || [, "Any time"])[1]; const k1 = it.kind, k2 = it.kind2; const broad = (k) => k === "anytime" || k === "day"; if (st.offLight) return esc("Best at " + st.offLight); if (!k2) return esc(L(k1)); if (k1 === "anytime") return esc(L(k2)); if (broad(k2)) return esc(L(k1)); return esc(L(k1) + " → " + L(k2)); })()}${(() => { const n = (visitNo.get(st.key) || 0) + 1; visitNo.set(st.key, n); return n > 1 ? ` · ${n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"} visit` : ""; })()}${st.star ? ' · ★<span class="mh"> Must-have</span>' : ""}</small>${GRIP}</div><div class="tn">${esc(st.name)}${n > 1 ? ` <small style="color:var(--muted)">(${n} photos)</small>` : ""}</div>${st.photos.some(isMoonPhoto) && st.ll ? `<div class="tl moonl">🌕 Moon at ${T(it.start)}: ${esc(moonAt(it.start, st.ll))}</div>` : ""}${st.hint && !st.offLight ? `<div class="tl">${INFO_SVG}Suggested time: ${esc(st.hint)}</div>` : ""}${st.offLight ? `<div class="tl offl">${INFO_SVG}Suggested time: ${esc(st.offLight)}</div>` : ""}${st.weekNote ? `<div class="tl">${INFO_SVG}Suggested day: ${/weekdays are quieter/.test(st.weekNote) ? "a weekday (quieter)" : "the weekend"}</div>` : ""}${st.tip ? `<div class="tip">${esc(st.tip)}</div>` : ""}${st.rough ? `<div class="tl">No exact pin for this one, so travel time is a guess.</div>` : ""}${camHtml(st.photos)}<div class="thumbs">${st.photos.map((p) => `<img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}">`).join("")}</div><div class="acts"><a class="btn primary sm" href="${esc(st.href)}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn sm" type="button" data-retime="stop" data-ids="${esc(st.photos.map((p) => p.id).join(","))}" data-date="${esc(it.date)}" data-at="${it.start}">Change Day or Time</button><button class="btn ghost sm" type="button" data-skip="${esc(st.key)}" data-ids="${esc(st.photos.map((p) => p.id).join(","))}">Skip</button><button class="btn ghost sm" type="button" data-tedit>More…</button></div><div class="retime" hidden></div></div>`;
     };
     for (const [date, parts] of [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       const s0 = parts.find((x) => x.s); const sunLine = s0 && cityCentre(c.id) && s0.s.rise[0] ? `Sunrise ${T(s0.s.rise[0])} · sunset ${T(s0.s.rise[1])}` : "";
@@ -4259,7 +4298,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     if (R.missed.length) h += `<div class="sec tmisssec"><h4>Not planned yet (${R.missed.length})</h4><div class="note">Add more free time and these go in too.</div><button type="button" class="tintbtn tmissadd" id="tMissAdd">Add Free Time</button>${R.missed.map(({ st, why }) => `<div class="tmiss"><img alt="" src="${blobUrl(st.photos[0].thumbId)}" data-id="${esc(st.photos[0].id)}"><div>${st.star ? "★ " : ""}${esc(st.name)}${st.photos.length > 1 ? ` (${st.photos.length} photos)` : ""}<small>${esc(why)}</small></div></div>`).join("")}</div>`;
     if (R.noLoc.length) h += `<div class="sec"><h4>No location yet (${R.noLoc.length})</h4><div class="note">Add a location to these photos and they'll be planned too.</div>${R.noLoc.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
     if (R.shotPs.length) h += `<div class="sec shotsec"><h4>Shot ✓ (${R.shotPs.length})</h4>${R.shotPs.map((p) => `<div class="tmiss done"><button type="button" class="tick on" data-unshot="${esc(p.id)}" aria-label="Not shot yet"></button><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div></div>`).join("")}</div>`;
-    if (R.skipped.length) h += `<div class="sec"><h4>Removed from plan (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put back</button></div>`).join("")}</div>`;
+    if (R.skipped.length) h += `<div class="sec"><h4>Removed from plan (${R.skipped.length})</h4>${R.skipped.map((p) => `<div class="tmiss"><img alt="" src="${blobUrl(p.thumbId)}" data-id="${esc(p.id)}"><div>${esc(p.spot || "Unnamed photo")}</div><button class="btn sm" type="button" data-unskip="${esc(p.id)}">Put Back</button></div>`).join("")}</div>`;
     if (WX) h += `<div class="note wxnote">${WX ? `Weather: forecast from Open-Meteo, updated ${esc(T(WX.at))}${Date.now() - WX.at > 6 * 3600e3 ? " (no internet since, so it may be out of date)" : ""}. Clouds aren't bad: high and middle clouds with a clear horizon often light up at sunrise and sunset; thick low cloud can block the sun or moon. Forecasts reach about 2 weeks ahead.` : ""}</div>`;
     h += `<div class="note">Times are local to ${esc(c.name)}. Travel times are estimates, so tap Directions for live traffic.</div>`;
     $("tripOut").innerHTML = h; tidyStops($("tripOut")); { const ma = $("tMissAdd"); if (ma) ma.onclick = () => { if ($("freeSec").hidden) $("freeRow").click(); $("freeSec").scrollIntoView({ block: "start", behavior: "smooth" }); }; }
@@ -4341,7 +4380,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       const L = (k) => (LIGHTS.find(([x]) => x === k) || [, k])[1];
       const openCard = () => { if (!card.classList.contains("open")) { card.classList.add("open"); (window.__tripOpen = window.__tripOpen || new Set()).add(cardKey(card)); } };
       const acts = [
-        { label: "Change day or time", run: () => { openCard(); const rb = card.querySelector("[data-retime]"); if (rb) { rb.click(); setTimeout(() => { const bx = card.querySelector(".retime"); if (bx) bx.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50); } } },
+        { label: "Change Day or Time", run: () => { openCard(); const rb = card.querySelector("[data-retime]"); if (rb) { rb.click(); setTimeout(() => { const bx = card.querySelector(".retime"); if (bx) bx.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50); } } },
         { label: `Change best light${common.length ? ` (now ${common.map(L).join(", ")})` : ""}`, run: () => setTimeout(() => actionSheet(ps.length > 1 ? `Best light for these ${ps.length} photos` : "Best light for this photo", LIGHTS.filter(([k]) => k !== "moon").map(([k, lab]) => ({ label: `${common.length === 1 && common[0] === k ? "✓ " : ""}${lab}`, run: async () => { for (const p of ps) await updatePhoto(p.id, { lights: [k].concat(lightsOf(p).includes("moon") ? ["moon"] : []), light: null }); toast(`Best light set to ${lab}. The plan moves around it.`); } }))), 30) },
         { label: ps.length > 1 ? `See the ${ps.length} photos` : "See the photo", run: () => openLightboxById(ps[0].id) },
       ];
@@ -4470,7 +4509,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     const aiOn = async () => { state.sample = await window.claude.use("sample"); state.sampleOff = null; auto.msg = ""; render(); if (!$("lb").hidden && lbPhoto()) renderFind(lbPhoto()); };
     const renderAI = () => {
       if (window.shotAIKey()) {
-        aiBox.innerHTML = `<div><b>Your AI key is on.</b><br>${window.shotServer ? "It powers Find this spot (Find photo spots works without it)." : "It powers Find photo spots and Find this spot."} So far it has used ${money(window.shotAISpent())} of AI credit on this ${/iPhone|iPad/.test(navigator.userAgent) ? "phone" : "device"}. The key stays here and isn't in backups.</div><button class="btn ghost sm" type="button" id="aiOff">Remove key</button>`;
+        aiBox.innerHTML = `<div><b>Your AI key is on.</b><br>${window.shotServer ? "It powers Find this spot (Find photo spots works without it)." : "It powers Find photo spots and Find this spot."} So far it has used ${money(window.shotAISpent())} of AI credit on this ${/iPhone|iPad/.test(navigator.userAgent) ? "phone" : "device"}. The key stays here and isn't in backups.</div><button class="btn ghost sm" type="button" id="aiOff">Remove Key</button>`;
         $("aiOff").onclick = () => { window.shotSetAIKey(null); renderAI(); aiOn(); toast("AI key removed from this device."); };
       } else {
         aiBox.innerHTML = `<div><b>Add your AI key</b><br>${window.shotServer ? "It powers Find this spot (Find photo spots works without it)." : "It powers Find photo spots and Find this spot."} Paste it here. It starts with sk-ant-.</div><div class="airow"><input id="aiIn" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn primary sm" type="button" id="aiSave">Save</button></div>`;
@@ -4492,8 +4531,8 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     $("bkBtn").onclick = async () => { $("bkBtn").disabled = true; try { const r = await window.shotBackup(); if (!r.cancelled) toast(`Backed up ${r.photos} photos. Keep the file in iCloud Drive or on your Mac.`); } catch (e) { toast("Couldn't make the backup. " + ((e && e.message) || "")); } $("bkBtn").disabled = false; showLast(); if (state.view === "home") renderHome(); };
     $("rsBtn").onclick = () => $("rsFile").click();
     $("shOpen").onclick = () => actionSheet("Open a Shared City", [
-      { label: "Paste a shared link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} if (ownerLink(s)) return; const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
-      { label: "Choose a file…", run: () => $("rsFile").click() },
+      { label: "Paste a Shared Link", run: async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch {} if (ownerLink(s)) return; const d = await window.shotReadShareLink(s); if (d) { d.viaLink = s; askImport(d); } else pasteLink(); } },
+      { label: "Choose a File…", run: () => $("rsFile").click() },
     ]);
     // Jamie's private owner link (no limits on this device). Only Jamie has it; nothing about it shows for anyone else.
     const ownerLink = (s) => window.shotSetOwner && window.shotSetOwner(s) ? (toast("Done. This device can search without the daily limit."), true) : false;
@@ -4509,7 +4548,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     $("rsFile").onchange = async (e) => { let fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
       const shared = []; for (const f of fs) { const d = await window.shotReadShare(f); if (d) shared.push(d); } if (shared.length) { askImport(shared[0]); return; }
       toast("Restoring…"); let n = 0, bad = 0; for (const f of fs) { try { n += (await window.shotRestore(f)).photos; } catch (err) { bad++; } } toast(bad && !n ? "Couldn't read that file. Pick a Shotinerary backup." : `Restored ${n} photos${bad ? ` (${bad} file${bad > 1 ? "s" : ""} couldn't be read)` : ""}.`); };
-    window.shotOfferUpdate = (go) => { const b = $("banner"); b.innerHTML = `A new version is ready. <button class="btn primary sm" type="button" id="updGo">Update now</button>`; b.hidden = false; b.classList.add("updbar"); document.documentElement.classList.add("hasupd"); const fit = () => document.documentElement.style.setProperty("--updh", b.offsetHeight + "px"); fit(); addEventListener("resize", fit); $("updGo").onclick = () => { b.textContent = "Updating…"; go(); }; };
+    window.shotOfferUpdate = (go) => { const b = $("banner"); b.innerHTML = `A new version is ready. <button class="btn primary sm" type="button" id="updGo">Update Now</button>`; b.hidden = false; b.classList.add("updbar"); document.documentElement.classList.add("hasupd"); const fit = () => document.documentElement.style.setProperty("--updh", b.offsetHeight + "px"); fit(); addEventListener("resize", fit); $("updGo").onclick = () => { b.textContent = "Updating…"; go(); }; };
   }
   // ---------- start ----------
   async function start() {
