@@ -419,7 +419,7 @@ Deno.serve(async (req) => {
       // so "NYC", "New York" and "New York City" share one saved search, while New York State or Rome (Georgia) stay separate.
       const want = norm(body.want), place = placeOf(body);
       const same = (r: Block) => norm(r.want) === want && !/They've asked for more/.test(r.prompt || "")
-        && (!want || (r.pv || 1) === (Number(body.pv) || 1));  // a subject list made by an older way of searching is searched fresh
+        && (r.pv || 1) === (Number(body.pv) || 1);  // a list made by an older way of searching is searched fresh (v168: plain city lists too, for "Before you go")
       const pick = "id, city, country, want, prompt, pv, place";
       const base = () => db.from("searches").select(pick).eq("kind", "spots").eq("status", "done").eq("web", true).gte("created_at", since).not("result", "is", null);
       const [pn, pc] = place.split("|");  // folded: only letters, numbers and spaces, so no wildcards
