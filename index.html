@@ -729,7 +729,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
 .tinfo { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tinfo .tip { margin: 0; }
 .tstop .acts.acts2 { gap: 20px; justify-content: flex-start; } .tstop .acts.acts2 .btn { background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 400; font-size: 15px; }
-.findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 1.3; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 1.3; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 13px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 1.3; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 1.35; } .antips .setrow span { font-size: 15px; line-height: 1.35; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.findbtn { width: 100%; min-height: 50px; font-size: 17px; } .findhint { margin: 6px 0 12px; } .anloc .pill { margin-left: 6px; vertical-align: 2px; } .anloc .anrow2 > span.anv { font-size: 17px; line-height: 22px; } .anloc .anrow2 > span.anclue { font-size: 15px; line-height: 20px; color: var(--muted); } .anloc { margin-bottom: 14px; } .anscr { z-index: 60; } .anrech { display: flex; align-items: baseline; justify-content: space-between; margin-top: 22px; } .anrech .seth { margin: 0 16px; } .anrech .navlink { margin-right: 8px; } .setrow.anrecrow { gap: 12px; justify-content: flex-start; color: var(--fg); text-align: left; min-height: 60px; } .anrecrow img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; } .anrecrow > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .anrecrow .anrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } .anrecrow small { color: var(--muted); font-size: 13px; } .anrecrow .chev { color: var(--muted); } .ansave { margin-top: 4px; } .anfoot { margin-bottom: 18px; } .another { display: block; margin: 6px auto 0; min-height: 44px; font-size: 17px; } .ansaved { margin-bottom: 14px; } .anpick { width: 100%; margin-top: 16px; min-height: 50px; font-size: 17px; } .anintro { margin-top: 4px; } .anpic img { display: block; width: 100%; max-height: 48vh; object-fit: contain; border-radius: 12px; background: var(--panel); } .anrow .setval { text-align: right; } .anrow2 { flex-direction: column; align-items: flex-start; gap: 2px; } .anrow2 .ank { font-size: 13px; color: var(--muted); } .anrow2 > span:last-child { font-size: 17px; line-height: 22px; } .anrow > span:first-child { flex: none; } .anlead { margin: 0 16px 10px; font-size: 15px; line-height: 20px; } .antips .setrow span { font-size: 15px; line-height: 20px; } .anwait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 </style>
 
 <div class="wrap">
@@ -790,7 +790,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     <h4 class="seth">Storage</h4>
     <div class="setgrp"><div class="setrow setinfo"><span>Photos</span><span class="setval" id="usePhotos">0</span></div><div class="setrow setinfo"><span>Used</span><span class="setval" id="usage">–</span></div></div><p class="setfoot" id="footNote">Private to your account.</p>
     <h4 class="seth">About</h4>
-    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">166</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
+    <div class="setgrp"><div class="setrow setinfo"><span>Version</span><span class="setval" id="appVer">167</span></div><a class="setrow setact" id="fbLink" href="mailto:shotinerary.feedback@gmail.com?subject=Shotinerary%20feedback">Send Feedback</a></div><p class="setfoot">Tell us what works, what's confusing, or what you'd like. We read every message.</p>
   </div>
 </div>
 
@@ -1429,6 +1429,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         if (twin) { for (const f of ["cam", "placeUrl", "subj", "placeName"]) if (twin[f]) doc[f] = twin[f]; if (Number.isFinite(twin.facing)) doc.facing = twin.facing; doc.locSource = "spot"; }
       }
       await withRetry(() => state.db.collection("photos").doc(id).set(doc));
+      const saved = { id, ...doc };
       if (near) {
         q.set("warn", `Saved, but it looks like a photo you already have in ${esc(city ? city.name : "this city")}. <small>Keep both, or remove this new one.</small>`, [
           { label: "Keep both", run: () => q.done(0) },
@@ -1440,6 +1441,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
         q.set("ok", spotFor ? `Added to ${esc(spotFor.split(",")[0])}.` : `Saved to ${esc(city ? city.name : "city")}. <small>Name its spot below whenever you like.</small>`);
         q.done(2500);
       }
+      return saved;
     } catch (e) {
       // Clean up any half-finished upload so nothing is left orphaned.
       for (const a of [fullId, thumbId]) if (a) { try { await state.assets.delete(a); } catch {} }
@@ -3719,7 +3721,73 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
     const when = x.taken ? (() => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(x.taken); if (!m) return x.taken; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + fmt12(`${m[4]}:${m[5]}`); })() : "";
     return [["Camera", cam], ["Lens", x.lens || ""], ["Focal length", x.focal ? `${Math.round(x.focal * 10) / 10} mm${x.focal35 && Math.round(x.focal35) !== Math.round(x.focal) ? ` (${Math.round(x.focal35)} mm full-frame)` : ""}` : ""], ["Aperture", x.f ? `f/${Math.round(x.f * 10) / 10}` : ""], ["Shutter speed", shutter(x.exposure)], ["ISO", x.iso ? String(x.iso) : ""], ["Exposure", x.bias ? `${x.bias > 0 ? "+" : ""}${Math.round(x.bias * 10) / 10} EV` : ""], ["Flash", x.flash ? "On" : ""], ["Taken", when]].filter((r) => r[1]);
   };
-  const AN = { busy: false, img: null, blob: null, exif: null, res: null, err: "", ctl: null, photo: null, loc: null };
+  const AN = { busy: false, img: null, imgOwn: false, blob: null, exif: null, res: null, err: "", ctl: null, photo: null, loc: null, recId: null, savedTo: null, saving: false, fromList: false };
+  const anLocFrom = (res, exif) => res && (res.location || gpsOf({ exif })) ? withGps({ exif }, cleanFind(res.location || { found: false })) : null;
+  // v166 (Jamie, 5 Dec 2026): Recent analyzed photos (like Recents in Apple's apps), kept on this phone, the newest 20.
+  const AN_KEEP = 20;
+  const anRecent = () => (state.analyses || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  async function anForget(r) { try { await state.db.collection("analyses").doc(r.id).delete(); } catch {} for (const a of [r.fullId, r.thumbId]) if (a) { try { await state.assets.delete(a); } catch {} } }
+  async function anRemember() {
+    if (!state.assets || !state.db || !AN.blob || !AN.res) return;
+    try {
+      const src = await decode(AN.blob); const full = await toBlob(drawScaled(src, 1600), 0.85), th = await toBlob(drawScaled(src, 240), 0.8); if (src.close) src.close();
+      const u1 = await state.assets.upload(full, { type: "image/jpeg" }), u2 = await state.assets.upload(th, { type: "image/jpeg" });
+      const id = newId(); AN.recId = id;
+      await state.db.collection("analyses").doc(id).set({ at: new Date().toISOString(), fullId: u1.id, thumbId: u2.id, exif: AN.exif || null, res: AN.res, photoId: AN.photo || null, savedTo: AN.savedTo || null });
+      for (const old of anRecent().slice(AN_KEEP)) await anForget(old);
+    } catch {}
+  }
+  function anOpenRecent(id) {
+    const r = (state.analyses || []).find((x) => x.id === id); if (!r) return;
+    if (AN.ctl) try { AN.ctl.abort(); } catch {}
+    if (AN.imgOwn && AN.img) URL.revokeObjectURL(AN.img);
+    Object.assign(AN, { img: blobUrl(r.fullId), imgOwn: false, blob: null, exif: r.exif || null, res: r.res, err: "", busy: false, recId: r.id, savedTo: r.savedTo || null, saving: false, fromList: true,
+      photo: r.photoId && state.photos.some((x) => x.id === r.photoId) ? r.photoId : null });
+    AN.loc = anLocFrom(r.res, AN.exif);
+    fetch(blobUrl(r.fullId)).then((x) => x.blob()).then((b) => { if (AN.recId === r.id) AN.blob = b; }).catch(() => {});
+    $("anBack").textContent = "‹ Back"; $("anScr").scrollTop = 0; renderAnalyze();
+  }
+  const anRecentHtml = () => { const list = anRecent().slice(0, AN_KEEP); if (!list.length) return "";
+    return `<div class="anrech"><h4 class="seth">Recent</h4><button type="button" class="navlink" id="anClear">Clear</button></div><div class="setgrp anrec">${list.map((r) => { const L = anLocFrom(r.res, r.exif), t = (L && L.found && (L.spot_name || L.place_name)) || (r.res && r.res.summary) || "Analyzed photo";
+      const d = new Date(r.at); return `<button type="button" class="setrow setact anrecrow" data-rec="${esc(r.id)}"><img alt="" src="${blobUrl(r.thumbId)}"><span><span class="anrt">${esc(t)}</span><small>${esc(d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}${r.savedTo ? " · Saved" : ""}</small></span><span class="chev">›</span></button>`; }).join("")}</div>`; };
+  // v166 (Jamie: "After analyzing photo give option to add to photos and itinerary"): one tap saves it into a city, with its location,
+  // so it's in that city's photos and its Shot plan (the Shot plan includes every photo with a location).
+  function anSaveHtml() {
+    if (AN.photo || !AN.res) return "";
+    if (AN.savedTo) { const c = state.cities.find((x) => x.id === AN.savedTo.cityId), ph = state.photos.find((x) => x.id === AN.savedTo.photoId);
+      const where = c ? c.name : "Unsorted";
+      return `<div class="setgrp ansaved"><div class="setrow setinfo"><span>✓ Saved to ${esc(where)}</span></div>${ph ? `<button type="button" class="setrow setact" id="anShowPhoto">Show in ${esc(where)}</button>` : ""}${c && ph && hasLoc(ph) ? `<button type="button" class="setrow setact" id="anShowPlan">Open Shot Plan</button>` : ""}</div>`; }
+    const L = AN.loc, city = L && L.found && L.city ? L.city : "", known = city && state.cities.find((x) => normName(x.name) === normName(city));
+    return `<button type="button" class="btn primary anpick ansave" id="anSave"${AN.saving ? " disabled" : ""}>${AN.saving ? "Saving…" : city ? `Add to ${esc(known ? known.name : city)}` : "Add to a City"}</button>
+      ${city ? `<button type="button" class="navlink another" id="anSaveOther">Choose Another City</button>` : ""}<p class="setfoot anfoot">${city && L.found ? "Adds it to your photos and your Shot plan." : "Adds it to your photos. Once it has a location, it's in your Shot plan too."}</p>`;
+  }
+  function anSaveSheet() {
+    const L = AN.loc, acts = [], found = L && L.found && L.city ? state.cities.find((c) => normName(c.name) === normName(L.city)) : null;
+    if (L && L.found && L.city && !found) acts.push({ label: `New city: ${L.city}`, run: () => anSave("__new") });
+    for (const c of [...state.cities].sort((a, b) => a.name.localeCompare(b.name))) acts.push({ label: c.name, run: () => anSave(c.id) });
+    acts.push({ label: "Unsorted", run: () => anSave(UNSORTED) });
+    actionSheet("Add to", acts);
+  }
+  async function anSave(cityId) {
+    if (!AN.blob) { toast("Still loading the photo. Try again in a moment."); return; }
+    if (!state.db || !state.assets) { toast("Saving isn't available right now."); return; }
+    const L0 = AN.loc && AN.loc.found ? AN.loc : null;
+    const L = L0 && cityId === UNSORTED ? { ...L0, city: "" } : L0;
+    const target = cityId === "__new" ? UNSORTED : cityId === "__found" ? ((L0 && state.cities.find((c) => normName(c.name) === normName(L0.city))) || { id: UNSORTED }).id : cityId;
+    const file = AN.blob instanceof File ? AN.blob : new File([AN.blob], "Analyzed photo.jpg", { type: AN.blob.type || "image/jpeg" });
+    let msg = ""; const q = { set: (cls, html) => { msg = String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }, done() {} };
+    AN.saving = true; renderAnalyze();
+    let saved = null; try { saved = await saveOne(file, target, q); } catch {}
+    AN.saving = false;
+    if (!saved) { renderAnalyze(); toast(msg || "Couldn't save the photo."); return; }
+    if (AN.exif && !saved.exif) { await updatePhoto(saved.id, { exif: AN.exif }); saved.exif = AN.exif; }
+    if (L) await applySuggestion(saved, { ...L }, true);
+    AN.savedTo = { cityId: saved.cityId, photoId: saved.id };
+    if (AN.recId) { try { await state.db.collection("analyses").doc(AN.recId).update({ savedTo: AN.savedTo }); } catch {} }
+    const c = state.cities.find((x) => x.id === saved.cityId);
+    toast(`Saved to ${c ? c.name : "Unsorted"}.${L && c ? " It's in your Shot plan too." : ""}`);
+    renderAnalyze();
+  }
   // v165 (Jamie, 4 Dec 2026: "Analyze photo should include determining location"): where it was taken, exact from the camera's GPS when the file has it.
   function anLocHtml() {
     const L = AN.loc; if (!L) return "";
@@ -3733,15 +3801,22 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   const anRow = (k, v) => `<div class="setrow setinfo anrow"><span>${esc(k)}</span><span class="setval">${esc(v)}</span></div>`;
   function renderAnalyze() {
     const b = $("anBody");
-    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see where and how it was taken: the location, camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">Your own photos show the exact camera settings and location saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>`; $("anPick").onclick = () => $("anFile").click(); return; }
+    if (!AN.img) { b.innerHTML = `<p class="setfoot anintro">Choose a photo, your own or anyone's, to see where and how it was taken: the location, camera angle, time of day and light, lens and settings, and how to get the shot yourself.</p><button type="button" class="btn primary anpick" id="anPick">Choose a Photo</button><p class="setfoot">${matchMedia("(hover: hover) and (pointer: fine)").matches ? "Or drag a photo onto this window. " : ""}Your own photos show the exact camera settings and location saved in the file. Everything else is our best estimate from looking at the photo, and is marked that way.</p>${anRecentHtml()}`; $("anPick").onclick = () => $("anFile").click();
+      b.querySelectorAll("[data-rec]").forEach((x) => x.onclick = () => anOpenRecent(x.dataset.rec));
+      if ($("anClear")) $("anClear").onclick = () => { const all = anRecent(); actionSheet(`Clear ${all.length} recent photo${all.length === 1 ? "" : "s"}?`, [{ label: "Clear Recent", danger: true, run: async () => { for (const r of all) await anForget(r); renderAnalyze(); } }]); };
+      return; }
     const ex = exifRows(AN.exif), r = AN.res || {};
     if (AN.exif && validLL(Number(AN.exif.lat), Number(AN.exif.lng))) ex.push(["Location", `${(+AN.exif.lat).toFixed(5)}, ${(+AN.exif.lng).toFixed(5)}`]);
     const est = r && AN.res ? [["Time of day", r.time_of_day], ["Light", r.light], ["Camera angle", r.angle], ["Camera height", r.height], ["Lens", r.lens], ["Focal length", r.focal_length], ["Aperture", r.aperture], ["Shutter speed", r.shutter], ["ISO", r.iso], ["Filters and gear", r.gear]].filter((x) => x[1]) : [];
     b.innerHTML = `<div class="anpic"><img id="anImg" alt="" src="${AN.img}"></div>
       <h4 class="seth">From your camera</h4>${ex.length ? `<div class="setgrp">${ex.map(([k, v]) => anRow(k, v)).join("")}</div>` : `<p class="setfoot annone">No camera details in this photo. These are our best estimates.</p>`}
-      <h4 class="seth">Our best estimates</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${anLocHtml()}${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
+      <h4 class="seth">Our best estimates</h4>${AN.busy ? `<div class="setgrp"><div class="setrow setinfo"><span class="anwait"><span class="spinner" aria-hidden="true"></span>Looking at your photo…</span></div></div>` : AN.err ? `<p class="setfoot warn">${esc(AN.err)}</p><button type="button" class="btn anpick" id="anRetry">Try Again</button>` : `${anLocHtml()}${anSaveHtml()}${r.summary ? `<p class="anlead">${esc(r.summary)}</p>` : ""}<div class="setgrp">${est.map(([k, v]) => `<div class="setrow setinfo anrow2"><span class="ank">${esc(k)}</span><span>${esc(String(v))}</span></div>`).join("")}</div>${(r.tips || []).length ? `<h4 class="seth">How to get this shot</h4><div class="setgrp antips">${r.tips.slice(0, 4).map((t) => `<div class="setrow setinfo"><span>${esc(t)}</span></div>`).join("")}</div>` : ""}<p class="setfoot">These are estimates from what the photo shows, not exact settings.</p>`}
       <button type="button" class="btn anpick" id="anAgain">Analyze Another Photo</button>`;
     if ($("anRetry")) $("anRetry").onclick = () => runAnalyze();
+    if ($("anSave")) $("anSave").onclick = () => AN.loc && AN.loc.found && AN.loc.city ? anSave(state.cities.find((c) => normName(c.name) === normName(AN.loc.city)) ? "__found" : "__new") : anSaveSheet();
+    if ($("anSaveOther")) $("anSaveOther").onclick = anSaveSheet;
+    if ($("anShowPhoto")) $("anShowPhoto").onclick = () => { const id = AN.savedTo.photoId, ph = state.photos.find((x) => x.id === id); if (!ph) return; $("anScr").hidden = true; selectCity(ph.cityId); openLightboxById(id); };
+    if ($("anShowPlan")) $("anShowPlan").onclick = () => { const cid = AN.savedTo.cityId; $("anScr").hidden = true; selectCity(cid); openTrip(cid); };
     if ($("anUse")) $("anUse").onclick = async () => { const p = state.photos.find((x) => x.id === AN.photo); if (!p) return; $("anUse").disabled = true; const moved = await applySuggestion(p, AN.loc, !(p.spot || "").trim()); toast(moved ? `Location saved. Moved to ${moved}.` : "Location saved to this photo."); renderAnalyze(); };
     $("anAgain").onclick = () => $("anFile").click();
     $("anImg").onclick = () => {};
@@ -3749,7 +3824,7 @@ small { font-size: max(80%, 12px); } :where(small) { line-height: 1.38; } /* App
   async function runAnalyze() {
     if (!AN.blob) return;
     if (!state.sample || state.sampleOff) { AN.busy = false; AN.err = "Analyzing isn't available right now. Check you're online and try again."; renderAnalyze(); return; }
-    AN.busy = true; AN.err = ""; AN.res = null; AN.loc = null; renderAnalyze();
+    AN.busy = true; AN.err = ""; AN.res = null; AN.loc = null; AN.recId = null; AN.savedTo = null; renderAnalyze();
     const facts = exifRows(AN.exif).map(([k, v]) => `${k}: ${v}`).join("; ");
     const prompt = `You are an expert landscape, travel and architecture photographer helping another photographer understand how this photo was made, so they can take a similar shot.
 ${facts ? `These camera details are EXACT, read from the photo file: ${facts}. Don't contradict them; use them.` : "The photo file has no camera details, so estimate everything from what you can see."}
@@ -3781,27 +3856,32 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     try {
       const r = await state.sample.json(prompt, { images: [AN.blob], effort: "high", signal: (AN.ctl = new AbortController()).signal });
       AN.res = r && typeof r === "object" ? r : null; if (!AN.res) throw { code: "invalid_json" };
-      AN.loc = AN.res.location || gpsOf({ exif: AN.exif }) ? withGps({ exif: AN.exif }, cleanFind(AN.res.location || { found: false })) : null; if (AN.loc && AN.loc.found && AN.photo) { const ph = state.photos.find((x) => x.id === AN.photo); if (ph) snapToPlace(ph, AN.loc); }
+      AN.loc = anLocFrom(AN.res, AN.exif); if (AN.loc && AN.loc.found && AN.photo) { const ph = state.photos.find((x) => x.id === AN.photo); if (ph) snapToPlace(ph, AN.loc); }
       if (AN.exif) { const x = AN.exif, sh = exifRows(x); for (const [k, v] of sh) { if (k === "Focal length") AN.res.focal_length = v; if (k === "Aperture") AN.res.aperture = v; if (k === "Shutter speed") AN.res.shutter = v; if (k === "ISO") AN.res.iso = v; } }
+      anRemember();
     } catch (e) { const code = (e && e.code) || "api_error"; if (code === "cancelled") return; AN.err = code === "daily_limit" || code === "monthly_cap" ? "The app has reached its limit for now. Try again tomorrow." : "Couldn't analyze this photo. " + sampleErrorText(code, e); }
     AN.busy = false; if (!$("anScr").hidden) renderAnalyze();
   }
   async function analyzeBlob(blob, exif, photoId) {
     AN.photo = photoId || null;
     if (AN.ctl) try { AN.ctl.abort(); } catch {}
-    if (AN.img && AN.img.startsWith("blob:")) URL.revokeObjectURL(AN.img);
-    AN.blob = blob; AN.exif = exif || null; AN.img = URL.createObjectURL(blob); AN.res = null; AN.err = "";
+    if (AN.imgOwn && AN.img) URL.revokeObjectURL(AN.img);
+    AN.blob = blob; AN.exif = exif || null; AN.img = URL.createObjectURL(blob); AN.imgOwn = true; AN.res = null; AN.err = ""; AN.fromList = false;
     runAnalyze();
   }
   function openAnalyze(p) {
     $("anScr").hidden = false; $("anScr").scrollTop = 0; $("anBack").textContent = p ? "‹ Back" : "‹ Shotinerary";
     if (p) { fetch(blobUrl(p.fullId)).then((r) => r.blob()).then((b) => analyzeBlob(b, p.exif || null, p.id)).catch(() => { AN.img = null; renderAnalyze(); toast("Couldn't open that photo."); }); }
-    else { AN.img = null; AN.blob = null; AN.res = null; AN.err = ""; AN.busy = false; }
+    else { AN.img = null; AN.blob = null; AN.res = null; AN.err = ""; AN.busy = false; AN.fromList = false; AN.photo = null; }
     renderAnalyze();
   }
   $("anOpen").onclick = () => openAnalyze(null);
-  $("anBack").onclick = () => { if (AN.ctl) try { AN.ctl.abort(); } catch {} AN.busy = false; $("anScr").hidden = true; };
-  $("anFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let ex = null; try { ex = readExif(await f.arrayBuffer()); } catch {} analyzeBlob(f, ex); };
+  $("anBack").onclick = () => { if (AN.ctl) try { AN.ctl.abort(); } catch {} AN.busy = false;
+    if (AN.fromList) { AN.fromList = false; AN.img = null; AN.res = null; AN.blob = null; AN.recId = null; $("anBack").textContent = "‹ Shotinerary"; $("anScr").scrollTop = 0; renderAnalyze(); return; }
+    $("anScr").hidden = true; };
+  async function anFromFile(f) { let ex = null; try { ex = readExif(await f.arrayBuffer()); } catch {} openAnalyzeScreen(); analyzeBlob(f, ex); }
+  function openAnalyzeScreen() { if ($("anScr").hidden) { $("anScr").hidden = false; $("anBack").textContent = "‹ Shotinerary"; } $("anScr").scrollTop = 0; }
+  $("anFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; anFromFile(f); };
   $("setBack").onclick = () => { $("setScr").hidden = true; if (state.view === "home") renderHome(); };
   document.addEventListener("keydown", (e) => { if (tripCity && e.key === "Escape" && $("lb").hidden && $("sheet").hidden && $("zoom").hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeTrip(); } }, true);
   async function saveTrip(c, patch) {
@@ -4315,6 +4395,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
     if (!files.length) { toast("That only handed over a link, not the photo itself. Save the photo first, then add it."); return; }
     const imgs = files.filter((f) => !f.type || f.type.startsWith("image/"));
     if (files.length && !imgs.length) { toast("Only image files can be added."); return; }
+    if (!$("anScr").hidden) { if (imgs.length > 1) toast("Analyzing the first photo. Drop one at a time."); anFromFile(imgs[0]); return; } // v166: drop a photo on Analyze (Mac)
     if (imgs.length < files.length) toast(`Skipped ${files.length - imgs.length} file(s) that aren't images.`);
     addFiles(imgs);
   });
@@ -4394,6 +4475,7 @@ If you can't tell where it was taken, use "location":{"found":false,"clues":"why
       if (state.view === "city" && state.cityId !== UNSORTED && !state.cities.some((c) => c.id === state.cityId)) state.view = "home";
       render();
     }, (e) => showBanner("Lost connection to your cities (" + e.code + "). Reload the page."));
+    db.collection("analyses").onSnapshot((snap) => { state.analyses = snap.docs.map((d) => ({ id: d.id, ...d.data() })); if (!$("anScr").hidden && !AN.img) renderAnalyze(); }, () => {});
     db.collection("photos").onSnapshot((snap) => {
       state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       for (const p of state.photos) if (p.prio) { const patch = { prio: null }; if (p.prio === "must" && !p.star) patch.star = true; p.prio = null; if (patch.star) p.star = true; updatePhoto(p.id, patch); }
